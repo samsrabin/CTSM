@@ -139,7 +139,7 @@ property of the run in front of it, so neither can be redeemed by a better run:
 
     The second is that perturbing the moss fuel-moisture coefficients changes fire
     behaviour, which likewise compares this run against one with different coefficients
-    (Task 12 Step 3).
+    (Task 13 Step 3).
 
   * An error in FATES's own moisture-of-extinction formula. The moss fuel-moisture slope
     has to be checked against an MEF that does not come out of the fit, and the only one
@@ -541,7 +541,7 @@ WITNESS_MIN = 0.99
 # the whole verdict, so a lead that small must not do it.
 WITNESS_LEAD = 0.02
 
-# Task 12 Step 3. A final step this many times the median daily step, taken from this much
+# Task 13 Step 3. A final step this many times the median daily step, taken from this much
 # of the peak, is a cohort being removed rather than a decay tail arriving.
 DISCONTINUITY_STEP_RATIO = 10.0
 DISCONTINUITY_PEAK_FRACTION = 0.05
@@ -3500,7 +3500,7 @@ def treelai_prediction_mismatch(paramfile, moss):
 
 MOSS_AREA = "How much leaf and stem area does moss carry? (Task 10b, Task 12 Step 5)"
 MOSS_HEIGHT = "How tall does the moss stand? (Task 12 Step 4)"
-MOSS_COVER = "How much ground was moss given? (Task 12 Step 3)"
+MOSS_COVER = "How much ground was moss given? (Task 13 Step 3)"
 
 
 def check_moss_structure(
@@ -3628,7 +3628,7 @@ def check_moss_structure(
 
 
 def check_nocomp_cover(report, patch_area, moss, grass, pft_moss, pft_grass):
-    """The prescribed cover the rest of the run is read against (Task 12 Step 3).
+    """The prescribed cover the rest of the run is read against (Task 13 Step 3).
 
     Gated on the same decision non_bareground_fraction made, not on a second look at the
     tape: whether that variable is usable is one question, and answering it twice produced a
@@ -3853,9 +3853,9 @@ def check_fuel_burnt(report, data, fire_status):
     )
 
 
-FIRE_OCCURRED = "Did any fire occur at all? (Task 12 Step 3)"
-MOSS_MORTALITY = "What is killing moss? (Task 12 Step 3)"
-MOSS_SURVIVAL = "Did moss survive the run? (Task 12 Step 3)"
+FIRE_OCCURRED = "Did any fire occur at all? (Task 13 Step 3)"
+MOSS_MORTALITY = "What is killing moss? (Task 13 Step 3)"
+MOSS_SURVIVAL = "Did moss survive the run? (Task 13 Step 3)"
 
 
 def check_fire_occurred(report, data, fire_status):
@@ -3891,7 +3891,7 @@ def check_fire_occurred(report, data, fire_status):
 
 
 def check_moss_population(report, data, units, moss, when):
-    """Moss mortality and what the moss population actually did (Task 12 Step 3).
+    """Moss mortality and what the moss population actually did (Task 13 Step 3).
 
     This is the check most likely to say something the plan did not anticipate, so it
     reports the trajectory in enough detail to tell slow decline from seasonality from

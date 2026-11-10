@@ -1232,7 +1232,7 @@ the next reader.
 A tested generator for both files is written and handed to Sam:
 `./make_moss_pft4_fsurdat.py` at the top of the CTSM checkout. It was originally to be left
 untracked (Sam, 2026-08-21); Sam committed it instead on 2026-08-24, and it is **to be
-removed before any upstream merge** — Task 12 owns that. netCDF4 + numpy + stdlib, for the
+removed before any upstream merge** — Task 13 owns that. netCDF4 + numpy + stdlib, for the
 `ctsm_pylib` env. Every path is defaulted: `--fin-*` from `$INPUTDATA` (falling back to
 `$DIN_LOC_ROOT`), `--fout-*` into the invoking directory with a freshly minted `cYYMMDD`
 stamp. A bare invocation builds **both** outputs; there is no way to build only one.
@@ -1250,7 +1250,7 @@ stamp. A bare invocation builds **both** outputs; there is no way to build only 
   12 values (index 4 of `MONTHLY_HEIGHT_BOT`, one per month) plus the `history` attribute.
 - **Single-gridcell only.** Both inputs are checked and a multi-gridcell file is refused
   (Sam, 2026-08-24). Supporting more was judged not worth it for a script that only ever
-  sees the 1×1 ALP2 files and that Task 12 deletes. An earlier draft reported a per-gridcell
+  sees the 1×1 ALP2 files and that Task 13 deletes. An earlier draft reported a per-gridcell
   sum range instead; review found it silently produced `nan` whenever any gridcell carried
   the `_FillValue = NaN` these files declare, which would have hidden exactly the bad
   gridcell it was added to expose.
@@ -1997,7 +1997,7 @@ leaves and a clumping index of 10.
   concentrates it in soil layer 1, making it a top-soil water-stress index. Consequence to
   watch, not to fix here: btran still drives hydraulic-failure mortality
   (`EDMortalityFunctionsMod.F90:193`), so surface-concentrated roots mean moss crosses
-  `hf_sm_threshold` whenever the top layer dries. Flag it in Task 12 Step 3.
+  `hf_sm_threshold` whenever the top layer dries. Flag it in Task 13 Step 3.
 - **`fwet_moss` is a daily value read at the sub-daily photosynthesis timestep.** Task 8
   confined `UpdateMossFwet` to the daily dynamics sequence because `wrap_btran` overwrites
   `bc_in%h2o_liqvol_sl(1)` with liquid-only water during the canopy flux steps
@@ -2254,7 +2254,7 @@ Step 0 question answered: **is `fates_rad_leaf_clumping_index = 10.0` survivable
   warmer canopy. So: if moss sits inside one leaf layer (VAI < 1) there is nothing to
   redistribute and GPP should rise; if it spans several, GPP may well fall. **Report which
   way it went and the moss VAI alongside it — that pair is the measurement, not a pass/fail
-  criterion.** Task 12 Step 3 should decide whether 10.0 plus an SLA-derived multi-layer
+  criterion.** Task 13 Step 3 should decide whether 10.0 plus an SLA-derived multi-layer
   VAI is asserting the mat's optical thickness twice. `FATES_MOSS_WETNESS_SCALER` has no
   direct dependence on radiation — it is `min(1, fwet_moss/thresh)`, and `fwet_moss` is
   `max(top-soil-layer saturation, canopy wetted fraction)` (`UpdateMossFwet`,
@@ -2351,90 +2351,8 @@ four namelist/`hlm_` symbols as products of that task — see the note at its St
 science questions rather than allometry code: moss height parametrization (Step 4) and
 the inherited `fates_allom_d2bl1` under-leafing (Step 5).
 
-### Task 12: Final integration, science sanity, and test-suite consolidation
+### Task 12: Moss science — diagnosis, parametrization and tuning
 
-**Files:**
-- Modify: `cime_config/testdefs/testlist_clm.xml` (fill any gaps; the full `fates_nvp`
-  category)
-- Modify: `cime_config/testdefs/ExpectedTestFails.xml` (only if genuinely needed)
-- **Delete: `cime_config/testdefs/testmods_dirs/clm/FatesMossParams/`** (Sam, 2026-08-24).
-  It is identical to `FatesNvp` apart from comments and exists only as the transitional
-  Task 4 case; repoint its two testlist entries at `FatesNvp` or drop them if `FatesNvp`
-  coverage subsumes them.
-- **Delete: `make_moss_pft4_fsurdat.py`** at the CTSM repo root (Sam, 2026-08-24) — a
-  project-local helper that must not go upstream. The fsurdats it generated live in
-  `$INPUTDATA` and are unaffected.
-- **Delete: `verify_moss_history.py`** at the CTSM repo root (Sam, 2026-09-07) — same
-  reason. It checks a moss run's history against the verify steps of Tasks 6–10b and
-  Task 12 Step 3, so it is useful for as long as this branch is being developed and
-  has no place upstream. Anything it establishes that should outlive the branch has to
-  be written down before it goes.
-
-**Interfaces:**
-- Consumes: everything.
-- Produces: the complete spec §10 test matrix, green.
-
-- [ ] **Step 0 (orchestrator):** Review accumulated test coverage from Tasks 0, 5–11
-  against spec §10; list gaps. Ask Sam: any additional history variables or tests
-  wanted before calling the implementation complete?
-- [ ] **Step 1: consolidate the suite.** Ensure the `fates_nvp` category contains the
-  ALP2 baselines (Task 0) and the moss SMS + ERS tests (Task 5); run the full category on
-  the target machine — all PASS with fatal conservation checks.
-- [ ] **Step 2: b4b-off final sweep.** Re-run the Task 0 baseline compare and (if the
-  machine has an aux_clm baseline) a broader no-moss FATES test against baseline —
-  bit-for-bit. Against baselines generated after the ESCOMP/CTSM#4198 cherry-pick
-  (`2026-10-02-moss-fwet-subdaily.md` Task A): the Task 0 baselines predate a deliberate
-  answer change and will not match.
-- [ ] **Step 3: science sanity.** In the moss run's history: moss GPP > 0 and responds
-  to `FATES_MOSS_FWET` (after `2026-10-02-moss-fwet-subdaily.md`: to
-  `FATES_MOSS_FWET_LIQ` through capacity and `FATES_MOSS_FWET_TOT` through the CO₂ film)
-  — but see Step 8 before judging that response, because it is
-  **humped, not monotonic**, and a negative correlation above `fwet ~ 0.35` is the
-  expected result rather than a failure; `FATES_LIVEMOSS_FUEL` and `FATES_MOSS_FINES` nonzero and
-  seasonal; fire behavior responds to moss moisture (compare two short runs with
-  perturbed `fates_moss_fuel_moisture_*` coefficients); `FATES_NOCOMP_PATCHAREA_PF` reports
-  the prescribed moss cover. Also check moss mortality: Task 10 Step 0 found that moss's
-  surface-concentrated rooting profile makes its `btran_ft` a top-soil index, so moss
-  crosses `hf_sm_threshold` and takes hydraulic-failure mortality
-  (`EDMortalityFunctionsMod.F90:193`) whenever the top layer dries. Watch
-  `FATES_MORTALITY_HYDRAULIC_PF` for the moss PFT and judge whether the rate is credible.
-
-  **Established 2026-09-07, from the first suite run to carry the moss diagnostics**
-  (`fates_nvp` at CTSM `e3f12fa18`; checked with `verify_moss_history.py`). Read this
-  before spending time on the questions above, because it changes several of them:
-
-  - **Moss goes extinct, and it is removed rather than starved out.** In the 2-year
-    nocomp run, moss `FATES_LEAFC_PF` peaks on day 1 and falls on all 400 day-to-day
-    steps it exists for — zero rises — at a median of 3.9e-11 kg m-2 per day. But it
-    does not decay to zero: on day 401 it still holds **44.2% of its peak biomass**,
-    and on day 402 (2001-02-07) it is exactly 0, a single step 324x the median, with
-    `FATES_NCOHORTS` stepping 2 to 1 the same day. That is a discontinuous cohort
-    removal at a substantial standing biomass, not the arrival of a decay tail, and it
-    is the sharpest clue in this finding. **Nothing recruits it back**: the moss patch
-    keeps its prescribed 0.5 area with no plants in it for the remaining year.
-    Identical under intel and gnu, so there is no compiler dependence to chase.
-  - **It never grew at all.** `FATES_MOSS_HEIGHT` is exactly 0.02 m — the recruit
-    height — on every day moss exists, and `FATES_LAI_PF/FATES_CROWNAREA_PF` never
-    exceeds 0.0065, which Step 5 derives as the value at *recruit* size. Moss crown
-    area peaks at 1.2e-4 m2 m-2, 0.024% of the patch it owns. Grass in the same run
-    grows 6.8x over the same period, so this is moss-specific rather than the site or
-    the forcing.
-  - **Nothing on the tape records the death.** `FATES_MORTALITY_TERMINATION_PF` is
-    identically zero for every PFT on every day, day 402 included, and the hydraulic
-    mortality that does fire (19 days) is nowhere near it. Whatever removes the cohort
-    is not reaching a mortality diagnostic.
-  - **No fire occurred.** `FATES_BURNFRAC` is zero on every day, so every burn-side
-    diagnostic in this run is structurally zero and says nothing about the moss burn
-    path. The perturbed-coefficient comparison this step asks for has nothing to
-    measure until moss fuel can carry fire; patch-level live-moss effective moisture
-    is at or above extinction on 100% of days.
-  - **The GPP-versus-`FATES_MOSS_FWET` shape is seasonal, not the wetness hump Step 8
-    describes.** Moss GPP is nonzero only on days 190-360, which is when the soil is
-    driest, so the apparent peak in the lowest `fwet` decile is confounded by season.
-    The productive window *is* visited (46.7% of days) and yields nothing, because
-    there is almost no moss present to photosynthesize.
-
-  Diagnosing the extinction is **Step 3e**, and it gates Steps 4, 5 and 8.
 - [ ] **Step 3a: give moss photosynthesis a sub-daily wetness signal (carried forward from
   Task 10, 2026-09-01) — SUPERSEDED (Sam, 2026-10-02)** by
   `docs/superpowers/specs/2026-10-02-moss-fwet-subdaily-design.md` and its plan
@@ -2456,7 +2374,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 5).
   the fire path can keep using the daily value it was designed around. Confirm with Sam
   which of the two consumers (photosynthesis, fire) should move to sub-daily before
   implementing — fuel moisture may well want to stay daily.
-- [x] **Step 3e: diagnose why moss goes extinct — COMPLETE (2026-09-08).** Step 3 established that
+- [x] **Step 3e: diagnose why moss goes extinct — COMPLETE (2026-09-08).** Task 13 Step 3 established that
   the moss cohort declines monotonically from cold start and is gone by day 402 with no
   recruitment behind it. Find out why, and fix it. This is the central science question
   the branch now faces: a moss PFT that cannot hold the patch it is given does not have a
@@ -2641,22 +2559,15 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 5).
   (dbh ~0.032 cm) and nothing stops it growing the whole way there if it accumulates leaf
   carbon.
 
-  Two consequences follow, and both are robust — arithmetic over shipped parameters plus a
+  One consequence follows, and it is robust — arithmetic over shipped parameters plus a
   code path, with no assumed inputs:
-  - **Snow never buries moss.** FATES occludes leaf and stem area by comparing
-    `currentSite%snow_depth` against canopy-layer top and bottom heights derived from
-    cohort height and crown depth (`biogeochem/EDCanopyStructureMod.F90`, the
-    `fraction_exposed` block at ~line 1128). A 1.2 m moss is above any snowpack at these
-    sites, so the seasonal snow burial that spec §4 and §12 assume never actually happens,
-    and spec §12's "snow > moss height fully occludes photosynthesis" fiction is inert as
-    shipped.
   - **Moss is never systematically shaded by the grass it lives under.** Moss sorts into
     canopy layers as a peer of `arctic_c3_grass`, whose height allometry is *identical* —
     same `allom_hmode`, same `d2h1`/`d2h2`, same `dbh_maxheight` — so under full
     competition the two are separated by leaf carbon alone, not by a mat sitting beneath a
     sward.
 
-  Neither consequence follows from a moss-specific choice. `dbh_maxheight = 20` was
+  It does not follow from a moss-specific choice. `dbh_maxheight = 20` was
   inherited deliberately (spec §3) because `fates_allom_dbh_maxheight` doubles as the TRS tree test
   — see the upstream-observations note — so a moss-scale ceiling cannot be set without
   also reclassifying moss as a non-tree. A moss-specific 0.1 cm would cap height at
@@ -2810,7 +2721,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 5).
   two — the conventional ordering for dead versus live fuel — that argues for a lower dead
   slope. If the living mat is the sun- and wind-exposed surface while dead fines sit beneath
   it, the reverse may hold for moss specifically. Decide and record the reasoning.
-  Step 3's perturbed-coefficient comparison is the instrument for (b) and the check on (a).
+  The perturbed-coefficient comparison Task 13 Step 3 describes is the instrument for (b) and the check on (a).
 
   **Ordering is load-bearing: this runs after Steps 4–8 (Sam, 2026-10-28)**, for the reason Step 8 gives. Step 7 supplies the wetness (a) solves for. Step 6 settles SAV, which sets the MEF in (a)'s `MEF/slope`, and the fuel-bed density, which sets the packing ratio and so the rate of spread the perturbed-coefficient comparison measures. Steps 4, 5 and 8 set how much moss there is to burn, and Step 8 may change the wetness proxy these coefficients map from. Tune first and the coefficients are fitted to a fuel bed those steps then change.
 - [ ] **Step 10 (formerly 5): finish range validation of the moss namelist scalars (carried forward from
@@ -2861,7 +2772,94 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 5).
   365-day run, or the moss lines are flat by construction and show nothing.
   Worth doing because it is the only way the functional suite displays what Task 9 added:
   one figure showing flat moss lines against the classes tracking the Nesterov index.
-- [ ] **Step 12 (formerly 7): reviews, then commit** (including any ExpectedTestFails hygiene, with
+
+### Task 13: Final integration, science sanity, and test-suite consolidation
+
+Steps 0–3 were Task 12 Steps 0–3, and Step 4 was Task 12 Step 12 (Sam, 2026-11-10).
+
+**Files:**
+- Modify: `cime_config/testdefs/testlist_clm.xml` (fill any gaps; the full `fates_nvp`
+  category)
+- Modify: `cime_config/testdefs/ExpectedTestFails.xml` (only if genuinely needed)
+- **Delete: `cime_config/testdefs/testmods_dirs/clm/FatesMossParams/`** (Sam, 2026-08-24).
+  It is identical to `FatesNvp` apart from comments and exists only as the transitional
+  Task 4 case; repoint its two testlist entries at `FatesNvp` or drop them if `FatesNvp`
+  coverage subsumes them.
+- **Delete: `make_moss_pft4_fsurdat.py`** at the CTSM repo root (Sam, 2026-08-24) — a
+  project-local helper that must not go upstream. The fsurdats it generated live in
+  `$INPUTDATA` and are unaffected.
+- **Delete: `verify_moss_history.py`** at the CTSM repo root (Sam, 2026-09-07) — same
+  reason. It checks a moss run's history against the verify steps of Tasks 6–10b and 12
+  and of Step 3 below, so it is useful for as long as this branch is being developed and
+  has no place upstream. Anything it establishes that should outlive the branch has to
+  be written down before it goes.
+
+**Interfaces:**
+- Consumes: everything.
+- Produces: the complete spec §10 test matrix, green.
+
+- [ ] **Step 0 (orchestrator):** Review accumulated test coverage from Tasks 0, 5–12
+  against spec §10; list gaps. Ask Sam: any additional history variables or tests
+  wanted before calling the implementation complete?
+- [ ] **Step 1: consolidate the suite.** Ensure the `fates_nvp` category contains the
+  ALP2 baselines (Task 0) and the moss SMS + ERS tests (Task 5); run the full category on
+  the target machine — all PASS with fatal conservation checks.
+- [ ] **Step 2: b4b-off final sweep.** Re-run the Task 0 baseline compare and (if the
+  machine has an aux_clm baseline) a broader no-moss FATES test against baseline —
+  bit-for-bit. Against baselines generated after the ESCOMP/CTSM#4198 cherry-pick
+  (`2026-10-02-moss-fwet-subdaily.md` Task A): the Task 0 baselines predate a deliberate
+  answer change and will not match.
+- [ ] **Step 3: science sanity.** In the moss run's history: moss GPP > 0 and responds
+  to `FATES_MOSS_FWET` (after `2026-10-02-moss-fwet-subdaily.md`: to
+  `FATES_MOSS_FWET_LIQ` through capacity and `FATES_MOSS_FWET_TOT` through the CO₂ film)
+  — but see Task 12 Step 8 before judging that response, because it is
+  **humped, not monotonic**, and a negative correlation above `fwet ~ 0.35` is the
+  expected result rather than a failure; `FATES_LIVEMOSS_FUEL` and `FATES_MOSS_FINES` nonzero and
+  seasonal; fire behavior responds to moss moisture (compare two short runs with
+  perturbed `fates_moss_fuel_moisture_*` coefficients); `FATES_NOCOMP_PATCHAREA_PF` reports
+  the prescribed moss cover. Also check moss mortality: Task 10 Step 0 found that moss's
+  surface-concentrated rooting profile makes its `btran_ft` a top-soil index, so moss
+  crosses `hf_sm_threshold` and takes hydraulic-failure mortality
+  (`EDMortalityFunctionsMod.F90:193`) whenever the top layer dries. Watch
+  `FATES_MORTALITY_HYDRAULIC_PF` for the moss PFT and judge whether the rate is credible.
+
+  **Established 2026-09-07, from the first suite run to carry the moss diagnostics**
+  (`fates_nvp` at CTSM `e3f12fa18`; checked with `verify_moss_history.py`). Read this
+  before spending time on the questions above, because it changes several of them:
+
+  - **Moss goes extinct, and it is removed rather than starved out.** In the 2-year
+    nocomp run, moss `FATES_LEAFC_PF` peaks on day 1 and falls on all 400 day-to-day
+    steps it exists for — zero rises — at a median of 3.9e-11 kg m-2 per day. But it
+    does not decay to zero: on day 401 it still holds **44.2% of its peak biomass**,
+    and on day 402 (2001-02-07) it is exactly 0, a single step 324x the median, with
+    `FATES_NCOHORTS` stepping 2 to 1 the same day. That is a discontinuous cohort
+    removal at a substantial standing biomass, not the arrival of a decay tail, and it
+    is the sharpest clue in this finding. **Nothing recruits it back**: the moss patch
+    keeps its prescribed 0.5 area with no plants in it for the remaining year.
+    Identical under intel and gnu, so there is no compiler dependence to chase.
+  - **It never grew at all.** `FATES_MOSS_HEIGHT` is exactly 0.02 m — the recruit
+    height — on every day moss exists, and `FATES_LAI_PF/FATES_CROWNAREA_PF` never
+    exceeds 0.0065, which Task 12 Step 5 derives as the value at *recruit* size. Moss crown
+    area peaks at 1.2e-4 m2 m-2, 0.024% of the patch it owns. Grass in the same run
+    grows 6.8x over the same period, so this is moss-specific rather than the site or
+    the forcing.
+  - **Nothing on the tape records the death.** `FATES_MORTALITY_TERMINATION_PF` is
+    identically zero for every PFT on every day, day 402 included, and the hydraulic
+    mortality that does fire (19 days) is nowhere near it. Whatever removes the cohort
+    is not reaching a mortality diagnostic.
+  - **No fire occurred.** `FATES_BURNFRAC` is zero on every day, so every burn-side
+    diagnostic in this run is structurally zero and says nothing about the moss burn
+    path. The perturbed-coefficient comparison this step asks for has nothing to
+    measure until moss fuel can carry fire; patch-level live-moss effective moisture
+    is at or above extinction on 100% of days.
+  - **The GPP-versus-`FATES_MOSS_FWET` shape is seasonal, not the wetness hump Task 12 Step 8
+    describes.** Moss GPP is nonzero only on days 190-360, which is when the soil is
+    driest, so the apparent peak in the lowest `fwet` decile is confounded by season.
+    The productive window *is* visited (46.7% of days) and yields nothing, because
+    there is almost no moss present to photosynthesize.
+
+  Diagnosing the extinction is **Task 12 Step 3e**, and it gates Task 12 Steps 4, 5 and 8.
+- [ ] **Step 4: reviews, then commit** (including any ExpectedTestFails hygiene, with
   each entry justified).
 
 ---
@@ -2873,8 +2871,8 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 5).
    Steps 4/5); §5→Tasks 8, 10, 10b; §6→Tasks 4, 6, 7, 9;
    §7→Task 8; §8→Tasks 1 and 10 (the three physiology scalars); §9→history distributed
    into Tasks 6–10 (variables land with
-   their quantities) plus Task 12 review; §10→Tasks 0, 5, and the standing
-   verification rule, consolidated in Task 12. §11/§12 are non-goals/limitations — no
+   their quantities) plus Task 13 review; §10→Tasks 0, 5, and the standing
+   verification rule, consolidated in Task 13. §11/§12 are non-goals/limitations — no
    tasks required.
 2. **Placeholder scan:** none of the banned patterns; open decisions are assigned to a
    specific Step 0 with a suggested answer.
