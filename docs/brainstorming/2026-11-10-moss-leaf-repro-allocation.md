@@ -67,12 +67,12 @@ Short version of the smaller changes: dropping moss's sapwood takes one paramete
 - `h_allom` itself has to stay a function of dbh, because the leaf and stem allometries call it and use its derivative.
 - **The catch:** for a non-woody PFT, dbh is pushed up whenever leaf carbon exceeds its target (`EDCohortDynamicsMod.F90:1318-1331`). So leaf never exceeds target, and at target a bulk-density height is just another power law in dbh: the closed form Task 11 derived. Picking `d2h1`/`d2h2` to match ρ gets you the same height with no code. The code version differs only when leaf is below target: after turnover, after a burn, or while moss is starving, as it currently is.
 
-## 3. Neither route removes the allometry fit
+## 3. Bulk density is a better height parameter than `d2h1`/`d2h2`
 
-- At the current allometry a moss recruit carries about 0.5 g of dry leaf per m² of crown (that is what `treelai` 0.0065 means).
-- Any bulk-density height is therefore tiny: about 0.1 mm at ρ = 4 kg m⁻³ for a recruit, and only about 9 mm at the size whose grass-curve height is 1 m.
-- With Druel's ρ (about 10 kg dry m⁻³) and a realistic mat of about 200 gC m⁻² (their p. 4695), you get roughly 4 cm.
-- So realistic mat heights still depend on realistic leaf mass per crown area, which is Task 12 Step 4's leaf and crown fit. Bulk density replaces `d2h1`/`d2h2` as the height parameter; it doesn't make the fit unnecessary.
+- **ρ is a measured physical quantity with literature values;** Druel et al. take theirs from Yoshikawa et al. (2002) and O'Donnell et al. (2009). `d2h1`/`d2h2` are grass coefficients with no moss meaning and no moss measurements behind them.
+- **Height is leaf mass per area ÷ ρ, so it is as realistic as the leaf mass per area behind it.** With Druel's ρ (about 10 kg dry m⁻³) and a realistic mat of about 200 gC m⁻² (their p. 4695), you get roughly 4 cm.
+- **On the dbh-based routes, leaf mass per crown area comes from the grass allometry,** which gives a recruit about 0.5 g of dry leaf per m² of crown (that is what `treelai` 0.0065 means). That makes any bulk-density height tiny: about 0.1 mm at ρ = 4 kg m⁻³ for a recruit, and about 9 mm at the size whose grass-curve height is 1 m. Realistic heights on those routes would need Task 12 Step 4's leaf and crown fit as well.
+- **Under the current direction there is no leaf allometry to fit.** Leaf mass per area emerges from NPP, the 95/5 split and Druel's turnover terms, and Eq. 4 limits LAI, and so height, near `LAI_lim` (LAI 3 is a 7 cm mat with Druel's SLA and ρ). Every parameter involved (SLA, ρ, `LAI_lim`, `l_coef`, the footprint) is either a measured quantity or one Druel et al. supply.
 
 ## 4. Live versus dead density
 
