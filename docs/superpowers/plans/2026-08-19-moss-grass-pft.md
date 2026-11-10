@@ -2254,7 +2254,7 @@ Step 0 question answered: **is `fates_rad_leaf_clumping_index = 10.0` survivable
   warmer canopy. So: if moss sits inside one leaf layer (VAI < 1) there is nothing to
   redistribute and GPP should rise; if it spans several, GPP may well fall. **Report which
   way it went and the moss VAI alongside it — that pair is the measurement, not a pass/fail
-  criterion.** Task 13 Step 3 should decide whether 10.0 plus an SLA-derived multi-layer
+  criterion.** Task 12 Step 5 should decide whether 10.0 plus an SLA-derived multi-layer
   VAI is asserting the mat's optical thickness twice. `FATES_MOSS_WETNESS_SCALER` has no
   direct dependence on radiation — it is `min(1, fwet_moss/thresh)`, and `fwet_moss` is
   `max(top-soil-layer saturation, canopy wetted fraction)` (`UpdateMossFwet`,
@@ -2596,6 +2596,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 5).
   wide, so at LAI 0.61 moss occupies a single leaf layer and the clumping index of 10 has
   nothing to redistribute — raise moss LAI past 1.0 and the concave-light-response penalty
   that step describes switches on.
+  This step also decides the question Task 10b Step 2 hands it: whether the clumping index of 10.0 plus an SLA-derived multi-layer VAI asserts the mat's optical thickness twice (Sam, 2026-11-10).
 - [ ] **Step 6 (formerly 4a): settle the moss fuel-bed bulk density, and the two other moss fire
   fuel parameters copied with it (Sam, 2026-09-02).** SPITFIRE's moss fuel bed is
   4.0 kg/m3 (`fates_fire_FBD` indices 7-8 in `fates_params_moss.json`). Nobody chose
