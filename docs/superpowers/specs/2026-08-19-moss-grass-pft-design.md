@@ -195,8 +195,8 @@ not resurrected:
 
 Height feeds snow occlusion of leaf and stem area: `EDCanopyStructureMod` compares
 `currentSite%snow_depth` against canopy-layer top and bottom heights derived from cohort
-height. Under the grass power law moss saturates at 1.23 m (§12), which is well above any
-snowpack these sites see, so moss is never in fact buried. Moss height parametrization is
+height. Under the grass power law moss saturates at 1.23 m (§12).
+Moss height parametrization is
 an open science question, deferred to the plan's Task 12.
 
 ## 5. Physiology
@@ -483,9 +483,7 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
   of this bullet named the `mat_thickness` mode of §4 as the principled fix; that mode was
   abandoned — see §4.) A second consequence: with 20 cm, moss sits above
   `min_max_dbh_for_trees` (15 cm), so if TRS is ever enabled moss would be classified a
-  tree and routed through the tree-recruitment path. A third: at 1.2 m, moss is taller than
-  any snowpack at these sites, so the snow-occlusion fiction listed above never actually
-  engages.
+  tree and routed through the tree-recruitment path.
 - **Moss displaces an existing HLM PFT rather than adding one.** The host's `natpft`
   dimension is bare ground plus 14 natural PFTs, and `fates_hlm_pftno` stays 14, so there
   is no free HLM index to give moss. `fates_params_moss.json` therefore hands HLM PFT 4

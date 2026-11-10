@@ -2559,15 +2559,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 5).
   (dbh ~0.032 cm) and nothing stops it growing the whole way there if it accumulates leaf
   carbon.
 
-  One consequence follows, and it is robust — arithmetic over shipped parameters plus a
-  code path, with no assumed inputs:
-  - **Nothing in the allometry keeps moss beneath the grass it lives under.** Moss sorts into
-    canopy layers as a peer of `arctic_c3_grass`, whose height allometry is *identical* —
-    same `allom_hmode`, same `d2h1`/`d2h2`, same `dbh_maxheight` — so under full
-    competition the two are ranked by size alone. Grass overtops moss only while the grass
-    cohort is the larger; a moss cohort as large as a grass cohort stands as tall.
-
-  It does not follow from a moss-specific choice. `dbh_maxheight = 20` was
+  The 1.23 m ceiling does not follow from a moss-specific choice. `dbh_maxheight = 20` was
   inherited deliberately (spec §3) because `fates_allom_dbh_maxheight` doubles as the TRS tree test
   — see the upstream-observations note — so a moss-scale ceiling cannot be set without
   also reclassifying moss as a non-tree. A moss-specific 0.1 cm would cap height at
