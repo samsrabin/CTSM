@@ -19,7 +19,7 @@ liquid/total split, its sub-daily refresh, a second `bc_in` field (total soil wa
 the ESCOMP/CTSM#4198 cherry-pick are a separate spec and plan
 (`docs/superpowers/specs/2026-10-02-moss-fwet-subdaily-design.md`,
 `docs/superpowers/plans/2026-10-02-moss-fwet-subdaily.md`), which replace Task 12 Step 3a
-and run before Task 12 Step 3b.
+and run before Task 12 Step 8.
 
 **Tech Stack:** Fortran (CTSM + FATES submodule), CTSM build-namelist (Perl/XML), FATES
 functional tests (CMake/Python, `src/fates/testing/`). The FATES parameter file is
@@ -787,7 +787,7 @@ readable by the model until Task 4, so there is no test to run for it — see In
     allometry (§4); fire SAV/FBD for the new classes are paramfile arrays (spec §8).
     **Superseded 2026-09-02:** `fates_moss_bulk_density` was removed with the mat-thickness
     allometry (Task 11). Fire SAV/FBD stay paramfile arrays, and the moss fuel-bed bulk
-    density is now Task 12 Step 4a's open question.
+    density is now Task 12 Step 6's open question.
   - **Forward check.** Task 3 reads `fates_vascular` (now already present). Task 4 requires
     exactly 8 litterclass entries when `use_fates_moss` is on. Task 5 points
     `fates_paramfile` at this committed JSON — and needs a path CIME can resolve to an
@@ -2334,12 +2334,12 @@ thickness should start.
   regenerated. Sam confirms `0.001` is intentional; the reasoning is in Task 2 Step 1 and
   spec §3. This was assigned to Task 11 on the argument that a moss-scale dbh threshold
   only means something once moss dimensions are settled; those dimensions are now Task 12
-  Steps 3c/3d, so revisit `0.001` there if they move.
+  Steps 4/5, so revisit `0.001` there if they move.
 - [x] **`FATES_MOSS_HEIGHT`** — a new history variable, the crown-area weighted mean
   height over moss cohorts, registered per the Task 6 pattern, plus its
   `hist_fincl1 += 'FATES_MOSS_HEIGHT'` line in
   `cime_config/testdefs/testmods_dirs/clm/FatesNvp/user_nl_clm`. It is the instrument for
-  Task 12 Step 3c.
+  Task 12 Step 4.
 
 **What was removed** from both repositories: the `mat_thickness` `h_allom` mode and its
 closed-form `h2d_allom` inverse; the `fates_moss_height_allom` and `fates_moss_bulk_density`
@@ -2348,8 +2348,8 @@ and the pFUnit suite written for the new mode. Task 1's Interfaces list still na
 four namelist/`hlm_` symbols as products of that task — see the note at its Status.
 
 **Deferred to Task 12.** Two things this task would plausibly have addressed are now
-science questions rather than allometry code: moss height parametrization (Step 3c) and
-the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
+science questions rather than allometry code: moss height parametrization (Step 4) and
+the inherited `fates_allom_d2bl1` under-leafing (Step 5).
 
 ### Task 12: Final integration, science sanity, and test-suite consolidation
 
@@ -2388,7 +2388,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
 - [ ] **Step 3: science sanity.** In the moss run's history: moss GPP > 0 and responds
   to `FATES_MOSS_FWET` (after `2026-10-02-moss-fwet-subdaily.md`: to
   `FATES_MOSS_FWET_LIQ` through capacity and `FATES_MOSS_FWET_TOT` through the CO₂ film)
-  — but see Step 3b before judging that response, because it is
+  — but see Step 8 before judging that response, because it is
   **humped, not monotonic**, and a negative correlation above `fwet ~ 0.35` is the
   expected result rather than a failure; `FATES_LIVEMOSS_FUEL` and `FATES_MOSS_FINES` nonzero and
   seasonal; fire behavior responds to moss moisture (compare two short runs with
@@ -2415,7 +2415,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
     Identical under intel and gnu, so there is no compiler dependence to chase.
   - **It never grew at all.** `FATES_MOSS_HEIGHT` is exactly 0.02 m — the recruit
     height — on every day moss exists, and `FATES_LAI_PF/FATES_CROWNAREA_PF` never
-    exceeds 0.0065, which Step 3d derives as the value at *recruit* size. Moss crown
+    exceeds 0.0065, which Step 5 derives as the value at *recruit* size. Moss crown
     area peaks at 1.2e-4 m2 m-2, 0.024% of the patch it owns. Grass in the same run
     grows 6.8x over the same period, so this is moss-specific rather than the site or
     the forcing.
@@ -2428,13 +2428,13 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
     path. The perturbed-coefficient comparison this step asks for has nothing to
     measure until moss fuel can carry fire; patch-level live-moss effective moisture
     is at or above extinction on 100% of days.
-  - **The GPP-versus-`FATES_MOSS_FWET` shape is seasonal, not the wetness hump Step 3b
+  - **The GPP-versus-`FATES_MOSS_FWET` shape is seasonal, not the wetness hump Step 8
     describes.** Moss GPP is nonzero only on days 190-360, which is when the soil is
     driest, so the apparent peak in the lowest `fwet` decile is confounded by season.
     The productive window *is* visited (46.7% of days) and yields nothing, because
     there is almost no moss present to photosynthesize.
 
-  Diagnosing the extinction is **Step 3e**, and it gates Steps 3b, 3c and 3d.
+  Diagnosing the extinction is **Step 3e**, and it gates Steps 4, 5 and 8.
 - [ ] **Step 3a: give moss photosynthesis a sub-daily wetness signal (carried forward from
   Task 10, 2026-09-01) — SUPERSEDED (Sam, 2026-10-02)** by
   `docs/superpowers/specs/2026-10-02-moss-fwet-subdaily-design.md` and its plan
@@ -2456,137 +2456,13 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
   the fire path can keep using the daily value it was designed around. Confirm with Sam
   which of the two consumers (photosynthesis, fire) should move to sub-daily before
   implementing — fuel moisture may well want to stay daily.
-- [ ] **Step 3b: check that moss actually visits its productive wetness window (carried
-  forward from Task 10, 2026-09-01; Sam confirmed the deferral 2026-09-01 — leave the
-  Task 10 defaults alone and revisit here).** Task 10's code review established that the
-  two wetness responses do not overlap at the shipped defaults. The water film caps **net**
-  assimilation at `A_max = (ca - cp)*gb*co2_film_factor/(h2o_co2_bl_diffuse_ratio*can_press)`,
-  which falls below leaf maintenance respiration at `fwet ~ 0.39-0.50`, while full capacity
-  needs `fwet >= fates_moss_vcmax_fwet_thresh = 0.6`. So the `min(1, fwet/0.6)` plateau is
-  never reached in a state with meaningful net uptake, and the response is humped with its
-  productive window near `fwet ~ 0.3-0.4`.
-
-  **Those `fwet` figures are indicative only.** They come from assumed values for boundary
-  layer resistance (30-100 s/m), leaf maintenance respiration, canopy CO2 and the
-  compensation point, none of which has a source — the assumed `rb` range in particular was
-  never cited. They also depend on the shipped defaults for
-  `fates_moss_vcmax_fwet_thresh` and `fates_moss_co2_film_min`. What is robust without any
-  of those assumptions is the shape: the film cap collapses with wetness far faster than
-  the capacity scaler climbs, so the plateau is unreachable and the response is humped.
-  Take the actual window from the plotted output below, not from these numbers.
-
-  **One of those estimates has since been replaced by a measurement (Step 3f,
-  2026-09-08).** On the days moss's btran is exactly zero, the moss *patch's* top-layer
-  saturation (total layer-1 water over porosity, ice included by design) measures
-  **0.75-1.00**, not the 0.2-0.3 previously estimated from the wilting point. Zero btran at
-  this site never means dry soil; it means frozen soil, and moss is at full capacity on
-  those days rather than a third of it. The drought route to zero btran is never entered
-  here at all: on all 335 days when the patch's layer was drier than half saturation, btran
-  was exactly 1.0, and the driest it ever got was 0.399. Tune against that distribution,
-  not against the wilting-point estimate.
-
-  **But the history fields are not those patch numbers.** Every `FATES_MOSS_FWET*` variable
-  — including the `FATES_MOSS_FWET` this step plots — is an area-weighted mean over all
-  patches, and bareground, where the proxy is never diagnosed and stays 0, dilutes it
-  (`FatesHistoryInterfaceMod.F90`, at the `hlm_use_moss` block in the patch loop). The soil
-  ingredient is a soil-column quantity, identical on every vegetated patch, so the field is
-  exactly the vegetated area fraction times the patch value; at this site that factor is
-  0.8, and `FATES_MOSS_FWET_SOIL` reads **0.6005-0.8000** on the zero-btran days, bottoms
-  out at **0.3194**, and is below 0.5 on **393** days. Divide by the factor before comparing
-  the field against anything expressed as patch saturation, such as the 0.6 full-capacity
-  threshold or the 0.3-0.4 window above: undivided, the field sits inside that window on 335
-  days of the run, while the patch value it stands for is inside it on one. Read the factor
-  off `FATES_NOCOMP_PATCHAREA_PF` on the same tape (sum over the PFTs present) rather than
-  assuming 0.8 — the prescribed cover fractions are a property of the testmod's `fsurdat`
-  and are not portable to another surface dataset. The canopy ingredient is a per-patch
-  quantity, so for `FATES_MOSS_FWET` and `FATES_MOSS_WETNESS_SCALER` the clean rescaling
-  holds only while the soil ingredient dominates — which it does throughout this run, CTSM
-  capping the canopy wetted fraction at 0.05.
-
-  That shape is intended physiology, not a bug — moss photosynthesis does peak at
-  intermediate water content. The open question is whether **this** `fwet_moss` ever visits
-  the window. Because the cap binds net rather than gross assimilation, wet moss does not
-  drain carbon; it stalls, with `agross -> lmr` and net leaf uptake near zero. But Task 8
-  defines `fwet_moss = max(top-layer saturation, fwet_veg)`, and in wet arctic soil that may
-  sit high nearly all the time, which would park moss permanently in the suppressed limb —
-  contributing nothing to NPP year-round while stem and root respiration and growth costs
-  continue. That is slow starvation, not a fast conservation failure, so it will show up as
-  moss that never accumulates biomass rather than as a crashing test.
-
-  Do this: from the moss ALP2 run, plot moss `FATES_GPP_PF` against `FATES_MOSS_FWET`, and
-  plot the distribution of `FATES_MOSS_FWET` itself. Confirm a productive window is actually
-  visited. If it is not, the choice is between lowering `fates_moss_vcmax_fwet_thresh`
-  toward ~0.3, raising `fates_moss_co2_film_min` by two or three orders of magnitude, and
-  reopening the Task 8 question of whether `max(top-layer saturation, fwet_veg)` is the
-  right quantity to feed a relation calibrated against thallus water content — the NVP
-  branch feeds the same two relations a host-supplied `fwet_nvp` describing thallus water
-  status, which is not the same variable. Decide against the plotted distribution, not in
-  the abstract. Pairs with Step 3a, now superseded by
-  `2026-10-02-moss-fwet-subdaily.md`, which runs first: it changes the distribution this
-  step measures, and it splits the single proxy above into two. Capacity reads
-  `FATES_MOSS_FWET_LIQ` and the film reads `FATES_MOSS_FWET_TOT`, so the window is set by
-  two variables that diverge on frozen days, not one. In particular, Step 3f's frozen-day
-  saturation of 0.75-1.00 is a total-water figure. Under the liquid proxy those days read
-  near-dry.
-- [ ] **Step 3c: settle moss height parametrization (carried forward from Task 11,
-  2026-09-02).** Moss keeps the grass power law — `fates_allom_hmode = 3` with
-  `d2h1 = 0.1812`, `d2h2 = 0.6384` — and grass's `fates_allom_dbh_maxheight = 20` cm,
-  which is the only ceiling that mode has: `d2h_2pwr` computes
-  `h = d2h1*min(d,dbh_maxh)**d2h2`, so **moss saturates at 1.23 m**. Moss recruits at 2 cm
-  (dbh ~0.032 cm) and nothing stops it growing the whole way there if it accumulates leaf
-  carbon.
-
-  Two consequences follow, and both are robust — arithmetic over shipped parameters plus a
-  code path, with no assumed inputs:
-  - **Snow never buries moss.** FATES occludes leaf and stem area by comparing
-    `currentSite%snow_depth` against canopy-layer top and bottom heights derived from
-    cohort height and crown depth (`biogeochem/EDCanopyStructureMod.F90`, the
-    `fraction_exposed` block at ~line 1128). A 1.2 m moss is above any snowpack at these
-    sites, so the seasonal snow burial that spec §4 and §12 assume never actually happens,
-    and spec §12's "snow > moss height fully occludes photosynthesis" fiction is inert as
-    shipped.
-  - **Moss is never systematically shaded by the grass it lives under.** Moss sorts into
-    canopy layers as a peer of `arctic_c3_grass`, whose height allometry is *identical* —
-    same `allom_hmode`, same `d2h1`/`d2h2`, same `dbh_maxheight` — so under full
-    competition the two are separated by leaf carbon alone, not by a mat sitting beneath a
-    sward.
-
-  Neither consequence follows from a moss-specific choice. `dbh_maxheight = 20` was
-  inherited deliberately (spec §3) because `fates_allom_dbh_maxheight` doubles as the TRS tree test
-  — see the upstream-observations note — so a moss-scale ceiling cannot be set without
-  also reclassifying moss as a non-tree. A moss-specific 0.1 cm would cap height at
-  ~4.2 cm. Decide what moss height should be and how to get it without moving that
-  classification; spec §11 records the upstream fix (splitting the tree test onto its own
-  parameter or onto `woody`). Report diagnosed `FATES_MOSS_HEIGHT` from the moss ALP2 runs
-  alongside whatever is decided — Task 11 added that variable for this.
-- [ ] **Step 3d: settle moss's leaf-biomass allometry, `fates_allom_d2bl1` (carried
-  forward from Task 11, 2026-09-02).** Moss's `fates_allom_d2bl1` is still the
-  `arctic_c3_grass` value `0.0004`; it has never had moss-specific thought. Under
-  `dh2blmax_3pwr_grass` (`blmax = d2bl1*min(d,dbh_maxh)**d2bl2 * h**d2bl3 / c2b`, with
-  moss's `d2bl2 = 1.7092`, `d2bl3 = 0.3417`, `c2b = 2`) and `carea_2pwr` crown area, moss
-  reaches **LAI 0.0065 at recruit size and 0.61 at maximum size** — cohort leaf area per
-  unit crown area, i.e. `treelai`. Both figures are robust: every input is a shipped
-  parameter of `fates_params_moss.json`, and moss's two crown spread coefficients are both
-  0.0408, so site spread does not enter. For scale, the ALP2 moss surface datasets
-  prescribe LAI 2.0 in SP mode — the prognostic mat tops out below a third of that.
-
-  **This is inherited, not introduced here:** the NVP branch's moss column carries the
-  identical `0.0004`. So the first question is whether NVP ever needed moss leaf area to be
-  right — its moss LAI feeds `NVP_allom` and hence its mat thickness — or whether it
-  inherited the grass value for the same reason we did. Settle that before retuning.
-
-  Interacts with two other steps. Step 3c: height enters `blmax` through `d2bl3`, so the
-  two cannot be tuned independently. Task 10b's finding: FATES leaf layers are 1.0 VAI
-  wide, so at LAI 0.61 moss occupies a single leaf layer and the clumping index of 10 has
-  nothing to redistribute — raise moss LAI past 1.0 and the concave-light-response penalty
-  that step describes switches on.
 - [x] **Step 3e: diagnose why moss goes extinct — COMPLETE (2026-09-08).** Step 3 established that
   the moss cohort declines monotonically from cold start and is gone by day 402 with no
   recruitment behind it. Find out why, and fix it. This is the central science question
   the branch now faces: a moss PFT that cannot hold the patch it is given does not have a
   fuel-loading or fuel-moisture problem yet.
 
-  **Ordering is load-bearing: this runs before Steps 3b, 3c and 3d.** Each of those tunes
+  **Ordering is load-bearing: this runs before Steps 4, 5 and 8.** Each of those tunes
   a parameter against diagnosed moss — the wetness window against moss GPP, height against
   `FATES_MOSS_HEIGHT`, leaf allometry against moss LAI. Run them first and every number
   they read comes from a single recruit-size cohort that is starving, or from days when no
@@ -2665,7 +2541,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
   against the `calloc_abs_error = 1e-9` gate on reproductive allocation
   (`PRTAllometricCarbonMod.F90:718`), short by roughly a factor of two. **Sam, 2026-09-08:
   "no longer culled" in a two-year run is this step's deliverable and is met; the residual
-  decline goes to Step 3b**, whose CO2-film / wetness-window question is what still pins
+  decline goes to Step 8**, whose CO2-film / wetness-window question is what still pins
   moss GPP. Spec §3's `dbh_repro_threshold = 0.001` override is correct but not yet
   observable — recorded and left, not chased.
 
@@ -2713,11 +2589,11 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
   flag triggered on "layer 1 desiccated while thawed" would be true on exactly the days
   `hmort` fires. There is no `fates_moss_dormancy` namelist variable, no new Fortran state
   and no restart field. A genuine quiescent state would have to key on `fwet_moss`, which is
-  Step 3b's knob; the sub-plan records why.
+  Step 8's knob; the sub-plan records why.
 
-  **Ordering is load-bearing: this runs before Step 3b, for the same reason Step 3e did.**
-  3b tunes the wetness window against the distribution of `FATES_MOSS_FWET`, and this step
-  changes which soil layer moss draws from and therefore that distribution. Run 3b first
+  **Ordering is load-bearing: this runs before Step 8, for the same reason Step 3e did.**
+  Step 8 tunes the wetness window against the distribution of `FATES_MOSS_FWET`, and this step
+  changes which soil layer moss draws from and therefore that distribution. Run Step 8 first
   and its tuning is against a wetness signal this step then moves.
 
   This step has its own implementation plan, two tasks with a review gate between them, at
@@ -2740,7 +2616,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
   moss mortality falls 16% rather than 19%. **The decline is not stopped, only shallower:**
   moss density is still falling monotonically at day 730, ending 23% below day 1 rather
   than 28%, and LAI and biomass still lose about 62% over the two years. That residual is
-  Step 3b's, as Step 3e already assigned it. Grass moves as the shared soil column implies
+  Step 8's, as Step 3e already assigned it. Grass moves as the shared soil column implies
   and no further: its own hydraulic mortality fires on the same two days at the same rate
   to within 1e-8, its density differs by at most 1e-5 relative, and it ends 0.009% lower
   in biomass. The run completed cleanly with all balance checks fatal;
@@ -2749,30 +2625,67 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
 
 - [x] **Step 3g: make the moss proxies' canopy ingredient the filled fraction of canopy storage (Sam, 2026-10-23).** The canopy ingredient is CTSM's wetted fraction, `(liqcan/liqcanmx)^(2/3)`, capped at `maximum_leaf_wetted_fraction` = 0.05. The cap binds once the store is about 1% full, so interception never moves the proxies. Raising the cap would change canopy evaporation for every PFT. Instead, CTSM passes FATES canopy liquid and snow and their storage capacities, and FATES forms `liqcan/liqcanmx` for the liquid proxy and `max(liqcan/liqcanmx, snocan/snocanmx)` for the total, with a snow-buried patch reading 0 and 1 respectively. `fwet` is left alone.
 
-  **Ordering is load-bearing: this runs before Step 3b**, for the reason Step 3f did. 3b tunes the wetness window against the proxies' distribution, and this step lets the canopy ingredient win `max(soil, canopy)` for the first time. Run 3b first and its tuning is against a distribution this step then moves. 3b's note that the clean area-fraction rescaling holds "throughout this run, CTSM capping the canopy wetted fraction at 0.05" stops holding once this lands.
+  **Ordering is load-bearing: this runs before Step 8**, for the reason Step 3f did. Step 8 tunes the wetness window against the proxies' distribution, and this step lets the canopy ingredient win `max(soil, canopy)` for the first time. Run Step 8 first and its tuning is against a distribution this step then moves. Step 8's note that the clean area-fraction rescaling holds "throughout this run, CTSM capping the canopy wetted fraction at 0.05" stops holding once this lands.
 
   This step has its own implementation plan, three tasks with a review gate between each, at `docs/superpowers/plans/2026-10-23-moss-canopy-storage-fraction.md`.
 
-- [x] **Step 3h: decide what wets `moss_fines` litter on a patch with no moss foliage (Sam, 2026-10-23).** Runs immediately after Step 3g. On a patch with no foliage at all, such as the moss patch after the extinction Step 3e diagnosed, the moss total proxy's canopy ingredient has nothing real to read. The host's interception store there sits on the phantom canopy that FATES's 0.1 area-index floor creates (see the upstream-observations entry on `ai_min`). Decision (Sam, 2026-10-26): keep the canopy ingredient at 0 there, so both proxies, and the litter's fuel moisture, follow top-soil saturation and the litter is wetted only through the soil. Explicit dead-moss water content is out of scope. Answers do not change: the step pins the existing branch with unit tests, shown to bite by committed-and-reverted mutations, and documents it in code comments and spec §5 and §6. Because nothing moves, its position relative to Step 3b is conventional, not load-bearing.
+- [x] **Step 3h: decide what wets `moss_fines` litter on a patch with no moss foliage (Sam, 2026-10-23).** Runs immediately after Step 3g. On a patch with no foliage at all, such as the moss patch after the extinction Step 3e diagnosed, the moss total proxy's canopy ingredient has nothing real to read. The host's interception store there sits on the phantom canopy that FATES's 0.1 area-index floor creates (see the upstream-observations entry on `ai_min`). Decision (Sam, 2026-10-26): keep the canopy ingredient at 0 there, so both proxies, and the litter's fuel moisture, follow top-soil saturation and the litter is wetted only through the soil. Explicit dead-moss water content is out of scope. Answers do not change: the step pins the existing branch with unit tests, shown to bite by committed-and-reverted mutations, and documents it in code comments and spec §5 and §6. Because nothing moves, its position relative to Step 8 is conventional, not load-bearing.
 
   This step has its own implementation plan at `docs/superpowers/plans/2026-10-26-moss-litter-only-wetness.md`.
 
-- [ ] **Step 4: tune the four moss fuel-moisture coefficients (carried forward from
-  Task 9, 2026-09-01).** All four have been placeholders since Task 1 Step 0 and none has a
-  source. They now sit at intercept 0, slope 0.7 for **both** classes, chosen for simplicity
-  after the original live intercept of 0.3 turned out to exceed the moss moisture of
-  extinction and make live moss structurally unburnable. Two things to settle:
-  (a) **the extinction threshold.** With this map moss stops carrying fire at
-  fwet ~ 0.354, since extinction sits at `MEF/slope` = 0.2475/0.7. Pick the wetness at which
-  a moss mat should stop burning and let the slope follow from it; there is no evidence
-  behind 0.7.
-  (b) **whether live and dead moss should differ at all.** They are currently identical, so
-  the two namelist pairs are redundant at default. If dead moss should be the drier of the
-  two — the conventional ordering for dead versus live fuel — that argues for a lower dead
-  slope. If the living mat is the sun- and wind-exposed surface while dead fines sit beneath
-  it, the reverse may hold for moss specifically. Decide and record the reasoning.
-  Step 3's perturbed-coefficient comparison is the instrument for both.
-- [ ] **Step 4a: settle the moss fuel-bed bulk density, and the two other moss fire
+- [ ] **Step 4 (formerly 3c): settle moss height parametrization (carried forward from Task 11,
+  2026-09-02).** Moss keeps the grass power law — `fates_allom_hmode = 3` with
+  `d2h1 = 0.1812`, `d2h2 = 0.6384` — and grass's `fates_allom_dbh_maxheight = 20` cm,
+  which is the only ceiling that mode has: `d2h_2pwr` computes
+  `h = d2h1*min(d,dbh_maxh)**d2h2`, so **moss saturates at 1.23 m**. Moss recruits at 2 cm
+  (dbh ~0.032 cm) and nothing stops it growing the whole way there if it accumulates leaf
+  carbon.
+
+  Two consequences follow, and both are robust — arithmetic over shipped parameters plus a
+  code path, with no assumed inputs:
+  - **Snow never buries moss.** FATES occludes leaf and stem area by comparing
+    `currentSite%snow_depth` against canopy-layer top and bottom heights derived from
+    cohort height and crown depth (`biogeochem/EDCanopyStructureMod.F90`, the
+    `fraction_exposed` block at ~line 1128). A 1.2 m moss is above any snowpack at these
+    sites, so the seasonal snow burial that spec §4 and §12 assume never actually happens,
+    and spec §12's "snow > moss height fully occludes photosynthesis" fiction is inert as
+    shipped.
+  - **Moss is never systematically shaded by the grass it lives under.** Moss sorts into
+    canopy layers as a peer of `arctic_c3_grass`, whose height allometry is *identical* —
+    same `allom_hmode`, same `d2h1`/`d2h2`, same `dbh_maxheight` — so under full
+    competition the two are separated by leaf carbon alone, not by a mat sitting beneath a
+    sward.
+
+  Neither consequence follows from a moss-specific choice. `dbh_maxheight = 20` was
+  inherited deliberately (spec §3) because `fates_allom_dbh_maxheight` doubles as the TRS tree test
+  — see the upstream-observations note — so a moss-scale ceiling cannot be set without
+  also reclassifying moss as a non-tree. A moss-specific 0.1 cm would cap height at
+  ~4.2 cm. Decide what moss height should be and how to get it without moving that
+  classification; spec §11 records the upstream fix (splitting the tree test onto its own
+  parameter or onto `woody`). Report diagnosed `FATES_MOSS_HEIGHT` from the moss ALP2 runs
+  alongside whatever is decided — Task 11 added that variable for this.
+- [ ] **Step 5 (formerly 3d): settle moss's leaf-biomass allometry, `fates_allom_d2bl1` (carried
+  forward from Task 11, 2026-09-02).** Moss's `fates_allom_d2bl1` is still the
+  `arctic_c3_grass` value `0.0004`; it has never had moss-specific thought. Under
+  `dh2blmax_3pwr_grass` (`blmax = d2bl1*min(d,dbh_maxh)**d2bl2 * h**d2bl3 / c2b`, with
+  moss's `d2bl2 = 1.7092`, `d2bl3 = 0.3417`, `c2b = 2`) and `carea_2pwr` crown area, moss
+  reaches **LAI 0.0065 at recruit size and 0.61 at maximum size** — cohort leaf area per
+  unit crown area, i.e. `treelai`. Both figures are robust: every input is a shipped
+  parameter of `fates_params_moss.json`, and moss's two crown spread coefficients are both
+  0.0408, so site spread does not enter. For scale, the ALP2 moss surface datasets
+  prescribe LAI 2.0 in SP mode — the prognostic mat tops out below a third of that.
+
+  **This is inherited, not introduced here:** the NVP branch's moss column carries the
+  identical `0.0004`. So the first question is whether NVP ever needed moss leaf area to be
+  right — its moss LAI feeds `NVP_allom` and hence its mat thickness — or whether it
+  inherited the grass value for the same reason we did. Settle that before retuning.
+
+  Interacts with two other steps. Step 4: height enters `blmax` through `d2bl3`, so the
+  two cannot be tuned independently. Task 10b's finding: FATES leaf layers are 1.0 VAI
+  wide, so at LAI 0.61 moss occupies a single leaf layer and the clumping index of 10 has
+  nothing to redistribute — raise moss LAI past 1.0 and the concave-light-response penalty
+  that step describes switches on.
+- [ ] **Step 6 (formerly 4a): settle the moss fuel-bed bulk density, and the two other moss fire
   fuel parameters copied with it (Sam, 2026-09-02).** SPITFIRE's moss fuel bed is
   4.0 kg/m3 (`fates_fire_FBD` indices 7-8 in `fates_params_moss.json`). Nobody chose
   that for moss: `make_moss_params.py` grows every `fates_litterclass`-dimensioned
@@ -2798,13 +2711,109 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
   the other two moss fire entries that arrived by the same dead-leaves copy and have had
   no moss-specific thought: `fates_fire_SAV` (66.0 /cm) and
   `fates_fire_low_moisture_Coeff` (1.15). Note that SAV also sets the moisture of
-  extinction that Step 4(a) reasons about, so the two steps interact and SAV should be
+  extinction that Step 9(a) reasons about, so the two steps interact and SAV should be
   settled first.
 
   Do **not** treat the removed `fates_moss_bulk_density` namelist default of 10 kg/m3 as
   evidence for anything. It was introduced in CTSM commit `66266d8` purely to feed the
   mat-thickness height allometry, was never sourced, and went away with it.
-- [ ] **Step 5: finish range validation of the moss namelist scalars (carried forward from
+- [ ] **Step 7: find, in the literature, the wetness at which a moss mat stops carrying fire (Sam, 2026-10-28; split out of Step 9(a)).** Step 9 sets the slope of the moss fuel-moisture map so that moss reaches SPITFIRE's moisture of extinction at this wetness, so this one number decides when moss burns. It sits at fwet ~ 0.354 today only because the slope was set to 0.7 for simplicity.
+
+  Look for measured moisture limits on moss burning, such as ignition or sustained-combustion thresholds for moss mats. Keep flaming and smouldering limits apart: SPITFIRE's Rothermel spread models flaming surface fire. Sources usually report gravimetric moisture (water mass per dry mass), while `fwet_moss` is a saturation fraction, so converting needs the same mosses' water-holding capacity; record its source too. If the sources give live and dead moss different limits, record both, since that is evidence for Step 9(b).
+
+  **If the literature yields no defensible number, stop and report to Sam.** Do not fall back to tuning the threshold in Step 9: whether to tune it, keep a placeholder or search further is Sam's call.
+- [ ] **Step 8 (formerly 3b): check that moss actually visits its productive wetness window (carried
+  forward from Task 10, 2026-09-01; Sam confirmed the deferral 2026-09-01 — leave the
+  Task 10 defaults alone and revisit here).** Task 10's code review established that the
+  two wetness responses do not overlap at the shipped defaults. The water film caps **net**
+  assimilation at `A_max = (ca - cp)*gb*co2_film_factor/(h2o_co2_bl_diffuse_ratio*can_press)`,
+  which falls below leaf maintenance respiration at `fwet ~ 0.39-0.50`, while full capacity
+  needs `fwet >= fates_moss_vcmax_fwet_thresh = 0.6`. So the `min(1, fwet/0.6)` plateau is
+  never reached in a state with meaningful net uptake, and the response is humped with its
+  productive window near `fwet ~ 0.3-0.4`.
+
+  **Those `fwet` figures are indicative only.** They come from assumed values for boundary
+  layer resistance (30-100 s/m), leaf maintenance respiration, canopy CO2 and the
+  compensation point, none of which has a source — the assumed `rb` range in particular was
+  never cited. They also depend on the shipped defaults for
+  `fates_moss_vcmax_fwet_thresh` and `fates_moss_co2_film_min`. What is robust without any
+  of those assumptions is the shape: the film cap collapses with wetness far faster than
+  the capacity scaler climbs, so the plateau is unreachable and the response is humped.
+  Take the actual window from the plotted output below, not from these numbers.
+
+  **One of those estimates has since been replaced by a measurement (Step 3f,
+  2026-09-08).** On the days moss's btran is exactly zero, the moss *patch's* top-layer
+  saturation (total layer-1 water over porosity, ice included by design) measures
+  **0.75-1.00**, not the 0.2-0.3 previously estimated from the wilting point. Zero btran at
+  this site never means dry soil; it means frozen soil, and moss is at full capacity on
+  those days rather than a third of it. The drought route to zero btran is never entered
+  here at all: on all 335 days when the patch's layer was drier than half saturation, btran
+  was exactly 1.0, and the driest it ever got was 0.399. Tune against that distribution,
+  not against the wilting-point estimate.
+
+  **But the history fields are not those patch numbers.** Every `FATES_MOSS_FWET*` variable
+  — including the `FATES_MOSS_FWET` this step plots — is an area-weighted mean over all
+  patches, and bareground, where the proxy is never diagnosed and stays 0, dilutes it
+  (`FatesHistoryInterfaceMod.F90`, at the `hlm_use_moss` block in the patch loop). The soil
+  ingredient is a soil-column quantity, identical on every vegetated patch, so the field is
+  exactly the vegetated area fraction times the patch value; at this site that factor is
+  0.8, and `FATES_MOSS_FWET_SOIL` reads **0.6005-0.8000** on the zero-btran days, bottoms
+  out at **0.3194**, and is below 0.5 on **393** days. Divide by the factor before comparing
+  the field against anything expressed as patch saturation, such as the 0.6 full-capacity
+  threshold or the 0.3-0.4 window above: undivided, the field sits inside that window on 335
+  days of the run, while the patch value it stands for is inside it on one. Read the factor
+  off `FATES_NOCOMP_PATCHAREA_PF` on the same tape (sum over the PFTs present) rather than
+  assuming 0.8 — the prescribed cover fractions are a property of the testmod's `fsurdat`
+  and are not portable to another surface dataset. The canopy ingredient is a per-patch
+  quantity, so for `FATES_MOSS_FWET` and `FATES_MOSS_WETNESS_SCALER` the clean rescaling
+  holds only while the soil ingredient dominates — which it does throughout this run, CTSM
+  capping the canopy wetted fraction at 0.05.
+
+  That shape is intended physiology, not a bug — moss photosynthesis does peak at
+  intermediate water content. The open question is whether **this** `fwet_moss` ever visits
+  the window. Because the cap binds net rather than gross assimilation, wet moss does not
+  drain carbon; it stalls, with `agross -> lmr` and net leaf uptake near zero. But Task 8
+  defines `fwet_moss = max(top-layer saturation, fwet_veg)`, and in wet arctic soil that may
+  sit high nearly all the time, which would park moss permanently in the suppressed limb —
+  contributing nothing to NPP year-round while stem and root respiration and growth costs
+  continue. That is slow starvation, not a fast conservation failure, so it will show up as
+  moss that never accumulates biomass rather than as a crashing test.
+
+  Do this: from the moss ALP2 run, plot moss `FATES_GPP_PF` against `FATES_MOSS_FWET`, and
+  plot the distribution of `FATES_MOSS_FWET` itself. Confirm a productive window is actually
+  visited. If it is not, the choice is between lowering `fates_moss_vcmax_fwet_thresh`
+  toward ~0.3, raising `fates_moss_co2_film_min` by two or three orders of magnitude, and
+  reopening the Task 8 question of whether `max(top-layer saturation, fwet_veg)` is the
+  right quantity to feed a relation calibrated against thallus water content — the NVP
+  branch feeds the same two relations a host-supplied `fwet_nvp` describing thallus water
+  status, which is not the same variable. Decide against the plotted distribution, not in
+  the abstract. Pairs with Step 3a, now superseded by
+  `2026-10-02-moss-fwet-subdaily.md`, which runs first: it changes the distribution this
+  step measures, and it splits the single proxy above into two. Capacity reads
+  `FATES_MOSS_FWET_LIQ` and the film reads `FATES_MOSS_FWET_TOT`, so the window is set by
+  two variables that diverge on frozen days, not one. In particular, Step 3f's frozen-day
+  saturation of 0.75-1.00 is a total-water figure. Under the liquid proxy those days read
+  near-dry.
+
+  **Ordering is load-bearing: this runs after Steps 4–7 (Sam, 2026-10-28).** Everything that can be settled from the literature is settled before anything is tuned against model output. Steps 4 and 5 move the moss GPP this step plots: height decides whether snow buries moss, and leaf allometry sets its LAI. Tune the window first and it is tuned against a canopy those steps then change. Steps 6 and 7 are fire-only, so their place ahead of this step follows from the principle rather than from a dependency.
+- [ ] **Step 9 (formerly 4): tune the four moss fuel-moisture coefficients (carried forward from
+  Task 9, 2026-09-01).** All four have been placeholders since Task 1 Step 0 and none has a
+  source. They now sit at intercept 0, slope 0.7 for **both** classes, chosen for simplicity
+  after the original live intercept of 0.3 turned out to exceed the moss moisture of
+  extinction and make live moss structurally unburnable. Two things to settle:
+  (a) **the extinction threshold.** With this map moss stops carrying fire at
+  fwet ~ 0.354, since extinction sits at `MEF/slope` = 0.2475/0.7. Set the slope from the extinction
+  wetness Step 7 found, with the MEF that follows from Step 6's SAV; there is no evidence
+  behind 0.7.
+  (b) **whether live and dead moss should differ at all.** They are currently identical, so
+  the two namelist pairs are redundant at default. If dead moss should be the drier of the
+  two — the conventional ordering for dead versus live fuel — that argues for a lower dead
+  slope. If the living mat is the sun- and wind-exposed surface while dead fines sit beneath
+  it, the reverse may hold for moss specifically. Decide and record the reasoning.
+  Step 3's perturbed-coefficient comparison is the instrument for (b) and the check on (a).
+
+  **Ordering is load-bearing: this runs after Steps 4–8 (Sam, 2026-10-28)**, for the reason Step 8 gives. Step 7 supplies the wetness (a) solves for. Step 6 settles SAV, which sets the MEF in (a)'s `MEF/slope`, and the fuel-bed density, which sets the packing ratio and so the rate of spread the perturbed-coefficient comparison measures. Steps 4, 5 and 8 set how much moss there is to burn, and Step 8 may change the wetness proxy these coefficients map from. Tune first and the coefficients are fitted to a fuel bed those steps then change.
+- [ ] **Step 10 (formerly 5): finish range validation of the moss namelist scalars (carried forward from
   Task 9, 2026-09-01; rescoped 2026-09-02).** There are **seven** moss reals: the five from
   Tasks 1/9 (the four fuel-moisture coefficients and `fates_moss_max_burn_frac`) plus the
   two added by Task 10 (`fates_moss_vcmax_fwet_thresh`, `fates_moss_co2_film_min`).
@@ -2824,7 +2833,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
   - **The four fuel-moisture coefficients are unchecked, deliberately.** The form is
     `moisture = max(0, intercept + slope*fwet)`, so a negative intercept is a legitimate
     way to express "dry until a wetness threshold" rather than an error. Revisit after
-    Step 4 picks real values: if the tuned form fixes a sign for either coefficient, say so
+    Step 9 picks real values: if the tuned form fixes a sign for either coefficient, say so
     and check it; if not, the deliberate absence stands and this step closes on that.
   - **Nothing is expressed in `bld/namelist_files/namelist_definition_ctsm.xml`,** and
     before proposing `valid_values` there, note that it is an enumerated list and that
@@ -2835,7 +2844,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
 
   (The other Task 9 gap, the untested burn-fraction cap, was closed on 2026-09-01 — see
   Task 9's Step 0 findings.)
-- [ ] **Step 6: make moss moisture visible in the fuel functional test (carried forward
+- [ ] **Step 11 (formerly 6): make moss moisture visible in the fuel functional test (carried forward
   from Task 9, 2026-09-01).** The test cannot currently show it. `FatesTestFuel.F90` passes
   `fuel_moisture(time, fuel_model)` to `WriteFireData`, and that is
   `average_moisture_notrunks` — the loading-weighted mean over every non-trunk class — so
@@ -2852,7 +2861,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
   365-day run, or the moss lines are flat by construction and show nothing.
   Worth doing because it is the only way the functional suite displays what Task 9 added:
   one figure showing flat moss lines against the classes tracking the Nesterov index.
-- [ ] **Step 7: reviews, then commit** (including any ExpectedTestFails hygiene, with
+- [ ] **Step 12 (formerly 7): reviews, then commit** (including any ExpectedTestFails hygiene, with
   each entry justified).
 
 ---
@@ -2861,7 +2870,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 3d).
 
 1. **Spec coverage:** §3→Tasks 2–3; §4→Task 11 (the mat-thickness mode was abandoned
    2026-09-02; moss keeps the grass power law, and its parametrization is now Task 12
-   Steps 3c/3d); §5→Tasks 8, 10, 10b; §6→Tasks 4, 6, 7, 9;
+   Steps 4/5); §5→Tasks 8, 10, 10b; §6→Tasks 4, 6, 7, 9;
    §7→Task 8; §8→Tasks 1 and 10 (the three physiology scalars); §9→history distributed
    into Tasks 6–10 (variables land with
    their quantities) plus Task 12 review; §10→Tasks 0, 5, and the standing

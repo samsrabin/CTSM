@@ -5,7 +5,7 @@
 **Amends:** `docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md` (the "main spec";
 §5, §6, §7, §9, §10, §11 point here)
 **Plan:** `docs/superpowers/plans/2026-10-02-moss-fwet-subdaily.md` (to be written from this
-spec). It replaces Step 3a of Task 12 in the main plan and runs before Task 12 Step 3b.
+spec). It replaces Step 3a of Task 12 in the main plan and runs before Task 12 Step 8.
 **Upstream input:** ESCOMP/CTSM#4198 (resolves ESCOMP/CTSM#4197), commit `9040710b0`,
 fetched locally as `refs/remotes/escomp-pr/4198`.
 
@@ -142,7 +142,7 @@ The comments that tie the proxy to the daily call are removed with it. `UpdateMo
   moss at full capacity then. With the liquid proxy those days read near-dry. Until Task R
   gives the liquid proxy a liquid-only canopy ingredient, canopy snow can still hold it at
   the canopy cap, as on the frozen days of the post-Task-C nocomp run. Main plan
-  Task 12 Step 3b's productive-window analysis must be read against the two proxies, not
+  Task 12 Step 8's productive-window analysis must be read against the two proxies, not
   against the old single one.
 - **Fuel moisture is unchanged in meaning** (total water, instantaneous at the fire call). Between Task A and Task C it is temporarily liquid-based (§5). From Task D it reads the proxy refreshed earlier in the fire timestep, from soil water before that timestep's hydrology, rather than from end-of-timestep water.
 - **Snow-buried patches' proxies follow soil water every timestep** (Task D), rather than holding a once-daily value.
@@ -191,7 +191,7 @@ Five tasks, strictly in order.
   `H2OSOI`. Check, on the moss ALP2 tape:
   - every history field shared with the post-Task-A baseline is bit-for-bit;
   - `FATES_MOSS_FWET_SOIL_TOT` equals `min(1, H2OSOI/WATSAT)` for layer 1, times the
-    vegetated area fraction the main plan's Step 3b describes. It reads the same CTSM
+    vegetated area fraction the main plan's Task 12 Step 8 describes. It reads the same CTSM
     field, so the match is exact.
   - `FATES_MOSS_FWET_SOIL_LIQ` ≤ `FATES_MOSS_FWET_SOIL_TOT` on every day, with equality on
     thawed days.
@@ -223,5 +223,5 @@ not what §3.2 says. Do not document any of these as a limitation and carry on.
 
 - Moss fuel moisture from a daily mean of `fwet_moss_tot` (main spec §11).
 - Standing water and water-table depth as proxy ingredients (main spec §11).
-- Changing which quantity stands in for thallus water (main plan Task 12 Step 3b's open
+- Changing which quantity stands in for thallus water (main plan Task 12 Step 8's open
   question).

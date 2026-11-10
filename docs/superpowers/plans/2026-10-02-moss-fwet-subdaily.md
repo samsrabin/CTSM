@@ -240,7 +240,7 @@ The task makes three commits, in this order:
   conventions. If `f2hmap(nc)%fcolumn` does not cover every site, stop and report.
 - [x] **Step 4: build.** Claude builds CTSM-FATES. A build failure is fixed in Step 3's code,
   not worked around.
-- [ ] **Step 5: verify (Sam, during review).** Tests expected to change:
+- [x] **Step 5: verify (Sam, during review).** Tests expected to change:
   - **Every FATES test against its baseline: DIFF.** Daily `smp_sl` and `h2o_liqvol_sl` are
     now liquid, and daily `smp_sl` uses the unfloored effective porosity. That moves
     `smp_memory`, drought phenology, and `FATES_MEANLIQVOL_DROUGHTPHEN_PF`. New baselines are
@@ -250,6 +250,7 @@ The task makes three commits, in this order:
     Moss GPP on those days should fall with it.
   - **Moss ALP2 ERS test: PASS.** This exercises Review Focus 1 when the restart falls in a
     snow-covered period. If it fails, that is a stop.
+  - **Result (Sam, confirmed 2026-11-10):** as expected.
 - [x] **Step 6: reviews, then commit.** The spec-compliance and code reviewers see the
   cherry-pick, the FATES comment commit and the local fix together. Commit the local fix
   with the FATES pointer bump and matching `fxtag`.
@@ -838,7 +839,7 @@ A new interface method, `wrap_moss_wetness`, runs every timestep immediately aft
 - [x] **Step 0 (orchestrator):** each check is a stop if it fails. A one-step lag would be a design change for Sam, not something to adopt.
   - **Canopy wetted fraction is current.** Confirm that CTSM updates `waterdiagnosticbulk_inst%fwet_patch` for the current timestep (`CanopyHydrologyMod`, near line 429) before `CanopyFluxes` calls `wrap_btran`, and for every patch on the filter columns. Trace the call order in `src/main/clm_driver.F90`.
   - **History is written after photosynthesis.** Confirm that FATES's high-frequency history update (`wrap_update_hifrq_hist`, `clm_driver.F90` near line 1183) runs after photosynthesis in the same timestep.
-- [ ] **Step 1: real soil water and canopy inputs for every site (implementer agent), then a suite stop.** CTSM only. No FATES change and no proxy refresh in this step.
+- [x] **Step 1: real soil water and canopy inputs for every site (implementer agent), then a suite stop.** CTSM only. No FATES change and no proxy refresh in this step.
   - [x] **Liquid-water helper.** Move `dynamics_driv`'s inline computation of liquid volumetric water for every FATES column (`calc_effective_soilporosity`, then `calc_volumetric_h2oliq`; Task A) into a private helper of the interface type that returns both the effective porosity and the liquid volumetric water. `dynamics_driv` calls the helper in place of the inline code. This refactor must be bit-for-bit.
   - [x] **`wrap_moss_wetness`**, a new method taking `nc`, the clump bounds, `soilstate_inst`, `waterstatebulk_inst` and `waterdiagnosticbulk_inst`. `CanopyFluxes` calls it immediately after `wrap_btran`, inside the same `if (use_fates)` block, so it runs every timestep, including one where no patch on the clump is exposed. It is not gated on `use_fates_moss` (Sam, 2026-10-20), so moss-off tests exercise the fill. For every site:
     - if `bc_in(s)%filter_btran` is false, set `h2o_liqvol_sl(1:nlevsoil)` from the helper, `h2o_totvol_sl(1:nlevsoil)` from `waterstatebulk_inst%h2osoi_vol_col` and `watsat_sl(1:nlevsoil)` from `soilstate_inst%watsat_col`. Sites in the filter keep `wrap_btran`'s values untouched. `wrap_btran`'s fills of all three, -999 branch included, stay as they are, with their kin (Sam, 2026-10-20).
