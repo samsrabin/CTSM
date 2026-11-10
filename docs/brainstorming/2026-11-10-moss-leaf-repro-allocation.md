@@ -78,6 +78,11 @@ Short version of the smaller changes: dropping moss's sapwood takes one paramete
 
 - Dead moss is the `moss_fines` litter pool, and nothing in FATES gives it a depth. The only geometric quantities for either moss class are the SPITFIRE fuel-bed densities `fates_fire_FBD` (classes 7 and 8, both 4.0 kg m⁻³ now, Task 12 Step 6's parameter).
 - A live-moss ρ is physically the same quantity as the live-moss FBD and could be one parameter. A dead-moss ρ would have no consumer other than its FBD.
+- **Recommendation (not yet decided): two densities, but only one new parameter.**
+  - **Live moss:** one bulk density, used both for moss height and as SPITFIRE's live-moss fuel-bed density, so the two can never disagree. It is the same physical quantity, the mass of living mat per unit volume, pore space included. Druel's single ρ is this one: their `b` is living NVP biomass.
+  - **Dead moss:** keep it as `fates_fire_FBD` for the dead-moss class only, settled with the other fire fuel parameters in Task 12 Step 6. Nothing else needs a dead-moss depth, so there is no reason to give `moss_fines` a geometry.
+  - **Why separate values:** dead moss sits beneath the living mat, compressed and partly decomposed, so it is plausibly denser. That's to be checked in Step 6's literature search rather than assumed.
+  - **Open mechanics:** which parameter is the single source for the live value. Options: a new moss PFT parameter that the fire code reads in place of the live-moss `fates_fire_FBD` entry, or the reverse, with height reading the fire parameter. A third option keeps both, with a parameter-file check that they match. The first keeps moss height independent of whether fire is on.
 
 ## 5. Effects of short moss
 
