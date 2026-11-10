@@ -2561,11 +2561,11 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 5).
 
   One consequence follows, and it is robust — arithmetic over shipped parameters plus a
   code path, with no assumed inputs:
-  - **Moss is never systematically shaded by the grass it lives under.** Moss sorts into
+  - **Nothing in the allometry keeps moss beneath the grass it lives under.** Moss sorts into
     canopy layers as a peer of `arctic_c3_grass`, whose height allometry is *identical* —
     same `allom_hmode`, same `d2h1`/`d2h2`, same `dbh_maxheight` — so under full
-    competition the two are separated by leaf carbon alone, not by a mat sitting beneath a
-    sward.
+    competition the two are ranked by size alone. Grass overtops moss only while the grass
+    cohort is the larger; a moss cohort as large as a grass cohort stands as tall.
 
   It does not follow from a moss-specific choice. `dbh_maxheight = 20` was
   inherited deliberately (spec §3) because `fates_allom_dbh_maxheight` doubles as the TRS tree test
