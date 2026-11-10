@@ -9,7 +9,7 @@ Give moss its own growth system rather than adapting the dbh-based one. Sections
 - **No dbh and no allometric targets for moss.** Every day, 95% of NPP goes to leaf and 5% to reproduction. There is no storage and no sapwood, structure or fine-root pool.
 - **Decline and limits come from Druel's turnover terms:** Eq. 3 (stress turnover, rising and falling with `d_cum`) and Eq. 4 (self-shading turnover once LAI exceeds `LAI_lim`). A day with negative NPP takes its carbon from leaf.
 - **Each moss plant has a fixed footprint** (crown area per plant, a new parameter; 50 cm² to start, to be tuned later). Moss cover changes only through plant numbers, falling with mortality and rising with recruitment. Leaf area per crown area is leaf carbon × SLA ÷ footprint, and height is that LAI ÷ (SLA × ρ). Eq. 4 therefore limits height through LAI: with Druel's SLA and ρ, LAI 3 is a 7 cm mat.
-- **The reproductive 5% feeds the seed bank and recruitment,** which is the only way moss cover grows. **Recruitment stops at closure,** so moss recruits are never demoted beneath existing moss; reproductive carbon then stays in the seed bank, where it decays as usual.
+- **The reproductive 5% feeds the seed bank and recruitment,** which is the only way moss cover grows. **Recruitment stops at closure,** meaning when moss's own cover reaches the patch area, so moss recruits are never demoted beneath existing moss. Under full competition moss can still recruit beneath a closed grass canopy, in a lower canopy layer. Once moss is closed, reproductive carbon stays in the seed bank, where it decays as usual.
 - **FATES background mortality still applies to moss,** removing plants and so cover. Druel et al. don't mention changing it, though their runs used prescribed cover without dynamic vegetation (p. 4703).
 - **Where it lives in the code:** PARTEH gives each cohort its own polymorphic allocation object (`biogeochem/EDCohortDynamicsMod.F90:230-279`), chosen today by the global `hlm_parteh_mode`. A moss allocation class, chosen per PFT, would hold the split and the turnover terms. The bulk of the work is outside PARTEH: on the order of 15–25 places that read moss size from dbh or a leaf target (crown area and its inverse, SAI, C-starvation mortality, the maintenance-respiration throttle, trimming, dbh correction, fusion, recruitment, cold start, FATES-SP, history size bins), each needing a moss branch.
 - **Not yet checked:** that generic code asking such a cohort for sapwood, structure, fine-root or storage carbon gets a clean zero.
@@ -86,9 +86,8 @@ Short version of the smaller changes: dropping moss's sapwood takes one paramete
 
 ## Open questions
 
-Settled 2026-11-10: moss height responds to actual leaf mass (it is computed from it); no storage, with Eq. 3 for decline; fixed footprint per plant, 50 cm² to start; the reproductive 5% feeds recruitment, which stops at closure; background mortality still applies.
+Settled 2026-11-10: moss height responds to actual leaf mass (it is computed from it); no storage, with Eq. 3 for decline; fixed footprint per plant, 50 cm² to start; the reproductive 5% feeds recruitment, which stops when moss cover reaches the patch area; background mortality still applies.
 
 1. When should `d_cum` reset? And do Druel's Eq. 3 parameter values stand, given they remove about 94% of moss biomass in every stress season of 130 days or more?
 2. Does `d_cum` live on the cohort or on the patch?
 3. What leaf mass does a recruit start with: from a recruit height via ρ, or from a recruit LAI? Left open until we know which the literature supports better.
-4. Closure of what? Moss cover reaching the patch area, or the patch's whole canopy closing? Under full competition they differ: a grass sward closes the canopy, so stopping at total closure would mean moss can never recruit beneath grass.
