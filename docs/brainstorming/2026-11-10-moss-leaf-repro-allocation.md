@@ -29,7 +29,14 @@ Short version: dropping moss's sapwood takes one parameter, deriving height from
   - Every cohort is terminated the day after it recruits.
   - C-starvation mortality runs at its maximum permanently.
   - Maintenance respiration drops to zero.
-- **Size of the job:** most of those failures can be fixed with parameters or a guard. The real work is deciding where a negative-carbon day goes, and what kills moss, once storage is gone. Druel's Eq. 3 is one candidate.
+- **Druel's Eq. 3 supplies the decline rule** (p. 4696; parameters in Table 2, p. 4697). On top of normal senescence, moss loses `k_l·b` per day to turnover, where `b` is moss biomass and `k_l` depends on `d_cum`, the cumulative number of days with NPP ≤ 0. `k_l` is 0 until `d0` = 20 d, rises linearly to `k_l_max` = 0.05 d⁻¹ at `dm` = 60 d, and falls back to 0 at `df` = 130 d (the fall represents acquired resistance).
+- **What's left once Eq. 3 is adopted** is mostly plumbing:
+  - the negative carbon balance on a day with NPP < 0 still has to come out of some pool; leaf carbon is the obvious one, and the paper doesn't say how ORCHIDEE does it;
+  - `d_cum` becomes a cohort state variable: restart, a rule for fusion, a starting value for recruits;
+  - termination falls back to the leaf test (`sapw + leaf + fnrt < 1e-10`, which reduces to leaf);
+  - set moss's C-starvation mortality scalar and maintenance-respiration reduction intercept to 0, and guard the division at `:604`.
+- **Not specified in the paper:** when `d_cum` resets. The text says only "cumulative number of day when the NPP is negative or null", and Fig. 1 describes it as applying "during the non-growing season".
+- **Consequence at Druel's values:** a stress season of 130 days or more integrates `k_l` to 0.5 × 110 d × 0.05 d⁻¹ = 2.75, so moss keeps e⁻²·⁷⁵ ≈ 6% of its biomass, i.e. loses about 94% each such season. Days with NPP exactly 0 count. In the Task 12 Step 3e run, moss NPP was exactly 0 on 402 of 730 days, which is two winters each well past 130 days.
 
 ## 2. Height from bulk density is feasible, and smaller than it sounds
 
@@ -68,4 +75,5 @@ Short version: dropping moss's sapwood takes one parameter, deriving height from
 ## Open questions
 
 1. Does moss height need to respond to actual leaf mass (shrinking after fire or starvation)? If not, choosing `d2h1`/`d2h2` from ρ gives a bulk-density height with no code.
-2. Keep storage, i.e. leaf + storage + reproduction? That's parameter-only. Or go with Druel's leaf + reproduction, which means designing a carbon-deficit sink and a death rule?
+2. Keep storage, i.e. leaf + storage + reproduction (parameter-only)? Or go with Druel's leaf + reproduction, using Eq. 3 for decline?
+3. If Eq. 3: when should `d_cum` reset? And do Druel's parameter values stand, given they remove about 94% of moss biomass in every stress season of 130 days or more?
