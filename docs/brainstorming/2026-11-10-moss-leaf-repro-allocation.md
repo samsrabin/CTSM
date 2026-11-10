@@ -2,12 +2,12 @@
 
 Brainstorm, 2026-11-10. Started from Druel et al. (2017), GMD 10, 4693–4722 (ORC-HL-VEGv1.0). The question was how hard it would be to give the FATES moss PFT only leaf and reproductive carbon pools, and to replace the dbh-based height with one from a constant bulk density, possibly with separate live and dead densities. Code citations are to `src/fates` as of CTSM `dbdd68bcb`.
 
-Short version: dropping moss's sapwood takes one parameter, deriving height from a bulk density is a modest code change, and dropping storage is a real design job. Druel et al. never used bulk density for height.
+Short version: dropping moss's sapwood takes one parameter, deriving height from a bulk density is a modest code change, and dropping storage is a real design job. Druel et al. did compute a bulk-density moss height, but used it only for soil thermal properties, not for snow burial, roughness or light competition.
 
 ## What Druel et al. actually did
 
 - **Pools:** moss keeps only a leaf pool and a fruit pool. Root, reserve and sapwood pools are dropped, and NPP is split 95/5 between leaf and fruit (Table 2, p. 4697).
-- **Thickness, not height:** they compute `h = b/ρ`, with one density of ρ = 0.5×10⁴ gC m⁻³ (Eq. 7, p. 4699). That thickness is used only to set the soil layer given moss thermal properties. Roughness and snow interaction use the grass formulation. So a bulk-density height goes beyond their scheme.
+- **Height used only for heat transfer:** they compute moss height (the paper calls it thickness) as `h = b/ρ`, with one density of ρ = 0.5×10⁴ gC m⁻³ (Eq. 7, p. 4699). That height is used only to set the depth of the soil layer given moss thermal properties. Roughness and snow interaction ignore it and use the grass formulation. So using a bulk-density height for snow burial, roughness or competition goes beyond their scheme.
 - **No dead-moss pool or density:** buried biomass is turned over to litter by a self-shading term (Eq. 4), and moss litter goes straight below ground.
 - **No reserves:** their stand-in for carbon deficits is extra leaf turnover that scales with the cumulative number of days with NPP ≤ 0 (Eq. 3).
 
@@ -62,7 +62,7 @@ Short version: dropping moss's sapwood takes one parameter, deriving height from
 
 ## 6. The NVP reference branch
 
-- It kept height derived from dbh and carried thickness in a separate `nvp_dz` field.
+- It carried two moss heights: the dbh-based `cohort%height`, which snow occlusion and canopy layering use, and a leaf-mass ÷ bulk-density height in a separate `nvp_dz` field (NVP calls it mat thickness), which goes to CTSM as a moss-layer depth for soil temperature and snow hydrology.
 - An investigating agent reports that `nvp_dz` is fed per-plant leaf carbon, though `NVP_allom` documents per-m²-of-crown. Not checked.
 
 ## Open questions
