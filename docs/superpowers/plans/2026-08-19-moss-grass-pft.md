@@ -2254,7 +2254,7 @@ Step 0 question answered: **is `fates_rad_leaf_clumping_index = 10.0` survivable
   warmer canopy. So: if moss sits inside one leaf layer (VAI < 1) there is nothing to
   redistribute and GPP should rise; if it spans several, GPP may well fall. **Report which
   way it went and the moss VAI alongside it — that pair is the measurement, not a pass/fail
-  criterion.** Task 12 Step 5 should decide whether 10.0 plus an SLA-derived multi-layer
+  criterion.** Task 12 Step 4 should decide whether 10.0 plus an SLA-derived multi-layer
   VAI is asserting the mat's optical thickness twice. `FATES_MOSS_WETNESS_SCALER` has no
   direct dependence on radiation — it is `min(1, fwet_moss/thresh)`, and `fwet_moss` is
   `max(top-soil-layer saturation, canopy wetted fraction)` (`UpdateMossFwet`,
@@ -2334,7 +2334,7 @@ thickness should start.
   regenerated. Sam confirms `0.001` is intentional; the reasoning is in Task 2 Step 1 and
   spec §3. This was assigned to Task 11 on the argument that a moss-scale dbh threshold
   only means something once moss dimensions are settled; those dimensions are now Task 12
-  Steps 4/5, so revisit `0.001` there if they move.
+  Step 4, so revisit `0.001` there if they move.
 - [x] **`FATES_MOSS_HEIGHT`** — a new history variable, the crown-area weighted mean
   height over moss cohorts, registered per the Task 6 pattern, plus its
   `hist_fincl1 += 'FATES_MOSS_HEIGHT'` line in
@@ -2349,7 +2349,7 @@ four namelist/`hlm_` symbols as products of that task — see the note at its St
 
 **Deferred to Task 12.** Two things this task would plausibly have addressed are now
 science questions rather than allometry code: moss height parametrization (Step 4) and
-the inherited `fates_allom_d2bl1` under-leafing (Step 5).
+the inherited `fates_allom_d2bl1` under-leafing (also Step 4).
 
 ### Task 12: Moss science — diagnosis, parametrization and tuning
 
@@ -2380,7 +2380,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 5).
   the branch now faces: a moss PFT that cannot hold the patch it is given does not have a
   fuel-loading or fuel-moisture problem yet.
 
-  **Ordering is load-bearing: this runs before Steps 4, 5 and 8.** Each of those tunes
+  **Ordering is load-bearing: this runs before Steps 4 and 8.** Each of those tunes
   a parameter against diagnosed moss — the wetness window against moss GPP, height against
   `FATES_MOSS_HEIGHT`, leaf allometry against moss LAI. Run them first and every number
   they read comes from a single recruit-size cohort that is starving, or from days when no
@@ -2551,44 +2551,22 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 5).
 
   This step has its own implementation plan at `docs/superpowers/plans/2026-10-26-moss-litter-only-wetness.md`.
 
-- [ ] **Step 4 (formerly 3c): settle moss height parametrization (carried forward from Task 11,
-  2026-09-02).** Moss keeps the grass power law — `fates_allom_hmode = 3` with
-  `d2h1 = 0.1812`, `d2h2 = 0.6384` — and grass's `fates_allom_dbh_maxheight = 20` cm,
-  which is the only ceiling that mode has: `d2h_2pwr` computes
-  `h = d2h1*min(d,dbh_maxh)**d2h2`, so **moss saturates at 1.23 m**. Moss recruits at 2 cm
-  (dbh ~0.032 cm) and nothing stops it growing the whole way there if it accumulates leaf
-  carbon.
+- [ ] **Step 4 (formerly 3c and 3d): settle moss allometry as one fit (carried forward from Task 11, 2026-09-02; the height and leaf-biomass steps merged, Sam, 2026-11-10).** Apart from its fine-root profile mode, `fates_allom_l2fr = 0` and its 2 cm recruit height, moss carries every `arctic_c3_grass` allometry parameter, and none has had moss-specific thought. The parameters are linked, so they are settled together. FATES grows carbon, not height: dbh advances as the carbon pools reach their allometric targets, so the height moss reaches for a given amount of carbon depends on what every target costs per unit dbh, not on the height curve alone. The groups, at their shipped moss values:
+  - **Height:** `fates_allom_hmode = 3`, `h = d2h1*min(d,dbh_maxh)**d2h2` with `d2h1 = 0.1812`, `d2h2 = 0.6384`. The 2 cm recruit height fixes the recruit dbh (~0.032 cm) through this curve's inverse, so the curve also sets how much carbon a moss recruit is.
+  - **Leaf:** `dh2blmax_3pwr_grass`, `blmax = d2bl1*min(d,dbh_maxh)**d2bl2 * h**d2bl3 / c2b` with `d2bl1 = 0.0004`, `d2bl2 = 1.7092`, `d2bl3 = 0.3417`, `c2b = 2`. Height enters through `d2bl3`, so the height and leaf allometries cannot be fitted apart.
+  - **Crown:** `carea_2pwr`, with both spread coefficients 0.0408 and `blca_expnt_diff = -0.487`. Crown depth is `h2cd1*h` (`allom_dmode = 1`, `h2cd1 = 1.0`), so the moss crown runs from the ground to its top, which sets how a deepening snowpack buries it.
+  - **Stem:** the grass forms `allom_amode = 5` (`agb1`–`agb3`, with `agb_frac` splitting above- from belowground) and `allom_smode = 2`, under which sapwood is that stem biomass. Moss sapwood is an allocation sink (spec §3).
 
-  The 1.23 m ceiling does not follow from a moss-specific choice. `dbh_maxheight = 20` was
-  inherited deliberately (spec §3) because `fates_allom_dbh_maxheight` doubles as the TRS tree test
-  — see the upstream-observations note — so a moss-scale ceiling cannot be set without
-  also reclassifying moss as a non-tree. A moss-specific 0.1 cm would cap height at
-  ~4.2 cm. Decide what moss height should be and how to get it without moving that
-  classification; spec §11 records the upstream fix (splitting the tree test onto its own
-  parameter or onto `woody`). Report diagnosed `FATES_MOSS_HEIGHT` from the moss ALP2 runs
-  alongside whatever is decided — Task 11 added that variable for this.
-- [ ] **Step 5 (formerly 3d): settle moss's leaf-biomass allometry, `fates_allom_d2bl1` (carried
-  forward from Task 11, 2026-09-02).** Moss's `fates_allom_d2bl1` is still the
-  `arctic_c3_grass` value `0.0004`; it has never had moss-specific thought. Under
-  `dh2blmax_3pwr_grass` (`blmax = d2bl1*min(d,dbh_maxh)**d2bl2 * h**d2bl3 / c2b`, with
-  moss's `d2bl2 = 1.7092`, `d2bl3 = 0.3417`, `c2b = 2`) and `carea_2pwr` crown area, moss
-  reaches **LAI 0.0065 at recruit size and 0.61 at maximum size** — cohort leaf area per
-  unit crown area, i.e. `treelai`. Both figures are robust: every input is a shipped
-  parameter of `fates_params_moss.json`, and moss's two crown spread coefficients are both
-  0.0408, so site spread does not enter. For scale, the ALP2 moss surface datasets
-  prescribe LAI 2.0 in SP mode — the prognostic mat tops out below a third of that.
+  **What the shipped values give.** Moss reaches **LAI 0.0065 at recruit size and 0.61 at maximum size** — cohort leaf area per unit crown area, i.e. `treelai`. Both figures are robust: every input is a shipped parameter of `fates_params_moss.json`, and the two crown spread coefficients are equal, so site spread does not enter. For scale, the ALP2 moss surface datasets prescribe LAI 2.0 in SP mode. On the nocomp moss ALP2 run `tests_1026-100746de`, `FATES_MOSS_HEIGHT` is 0.02 m on every day and `treelai` is 0.0029–0.0065: moss has never grown past recruit size, so its diagnosed height and leaf area cannot test the fit until Step 8 makes it grow. Report them alongside the result anyway; Task 11 added `FATES_MOSS_HEIGHT` for this.
 
-  **This is inherited, not introduced here:** the NVP branch's moss column carries the
-  identical `0.0004`. So the first question is whether NVP ever needed moss leaf area to be
-  right — its moss LAI feeds `NVP_allom` and hence its mat thickness — or whether it
-  inherited the grass value for the same reason we did. Settle that before retuning.
+  **The height cap does not enter the fit.** The grass value `fates_allom_dbh_maxheight = 20` cm reaches height, the leaf target and crown area only through `min(d, dbh_maxh)` (`biogeochem/FatesAllometryMod.F90`), so below 20 cm dbh, a moss height of 1.23 m, its value has no effect. Its only other uses are the TRS tree test, each gated on `hlm_regeneration_model`. It was inherited deliberately because it doubles as that test (spec §3, §11; see the upstream-observations note).
 
-  Interacts with two other steps. Step 4: height enters `blmax` through `d2bl3`, so the
-  two cannot be tuned independently. Task 10b's finding: FATES leaf layers are 1.0 VAI
-  wide, so at LAI 0.61 moss occupies a single leaf layer and the clumping index of 10 has
-  nothing to redistribute — raise moss LAI past 1.0 and the concave-light-response penalty
-  that step describes switches on.
-  This step also decides the question Task 10b Step 2 hands it: whether the clumping index of 10.0 plus an SLA-derived multi-layer VAI asserts the mat's optical thickness twice (Sam, 2026-11-10).
+  Work in this order:
+  (a) **NVP's moss allometry.** The NVP branch's moss column carries the identical `d2bl1 = 0.0004`. Find out whether NVP ever needed moss leaf area to be right — its moss LAI feeds `NVP_allom` and hence its mat thickness — or inherited the grass value as we did, and likewise for any other allometry parameter its moss column shares with grass. That decides how much weight NVP's values carry.
+  (b) **Observed targets.** From the literature, for the mosses these sites represent: mat height, moss carbon or dry mass per m² of moss cover, LAI or VAI, and whether moss sits beneath the vascular canopy. Record each source. **If the literature yields no defensible targets, stop and report to Sam.** Do not fit to placeholders: whether to search further, keep the grass values or proceed some other way is Sam's call.
+  (c) **The joint fit.** Choose the moss allometry parameters so that a moss cohort at the observed carbon per m² has the observed height and leaf area, and record the reasoning for each parameter that moves. A parameter with no evidence keeps its grass value, and the step says so. If moss dimensions move, revisit `fates_recruit_seed_dbh_repro_threshold = 0.001` (Task 11).
+  (d) **The clumping index.** Task 10b Step 2 hands this step the question of whether the clumping index of 10.0 plus an SLA-derived multi-layer VAI asserts the mat's optical thickness twice (Sam, 2026-11-10). FATES leaf layers are 1.0 VAI wide, so at LAI 0.61 moss occupies a single leaf layer and the clumping index has nothing to redistribute; raise moss LAI past 1.0 and the concave-light-response penalty Task 10b describes switches on. Settle it once (c) has fixed moss LAI.
+- **Step 5: merged into Step 4 (Sam, 2026-11-10).**
 - [ ] **Step 6 (formerly 4a): settle the moss fuel-bed bulk density, and the two other moss fire
   fuel parameters copied with it (Sam, 2026-09-02).** SPITFIRE's moss fuel bed is
   4.0 kg/m3 (`fates_fire_FBD` indices 7-8 in `fates_params_moss.json`). Nobody chose
@@ -2699,7 +2677,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 5).
   saturation of 0.75-1.00 is a total-water figure. Under the liquid proxy those days read
   near-dry.
 
-  **Ordering is load-bearing: this runs after Steps 4–7 (Sam, 2026-10-28).** Everything that can be settled from the literature is settled before anything is tuned against model output. Steps 4 and 5 move the moss GPP this step plots: height decides whether snow buries moss, and leaf allometry sets its LAI. Tune the window first and it is tuned against a canopy those steps then change. Steps 6 and 7 are fire-only, so their place ahead of this step follows from the principle rather than from a dependency.
+  **Ordering is load-bearing: this runs after Steps 4–7 (Sam, 2026-10-28).** Everything that can be settled from the literature is settled before anything is tuned against model output. Step 4 moves the moss GPP this step plots: height decides how deep snow buries moss, and leaf allometry sets its LAI. Tune the window first and it is tuned against a canopy that step then changes. Steps 6 and 7 are fire-only, so their place ahead of this step follows from the principle rather than from a dependency.
 - [ ] **Step 9 (formerly 4): tune the four moss fuel-moisture coefficients (carried forward from
   Task 9, 2026-09-01).** All four have been placeholders since Task 1 Step 0 and none has a
   source. They now sit at intercept 0, slope 0.7 for **both** classes, chosen for simplicity
@@ -2716,7 +2694,7 @@ the inherited `fates_allom_d2bl1` under-leafing (Step 5).
   it, the reverse may hold for moss specifically. Decide and record the reasoning.
   The perturbed-coefficient comparison Task 13 Step 3 describes is the instrument for (b) and the check on (a).
 
-  **Ordering is load-bearing: this runs after Steps 4–8 (Sam, 2026-10-28)**, for the reason Step 8 gives. Step 7 supplies the wetness (a) solves for. Step 6 settles SAV, which sets the MEF in (a)'s `MEF/slope`, and the fuel-bed density, which sets the packing ratio and so the rate of spread the perturbed-coefficient comparison measures. Steps 4, 5 and 8 set how much moss there is to burn, and Step 8 may change the wetness proxy these coefficients map from. Tune first and the coefficients are fitted to a fuel bed those steps then change.
+  **Ordering is load-bearing: this runs after Steps 4–8 (Sam, 2026-10-28)**, for the reason Step 8 gives. Step 7 supplies the wetness (a) solves for. Step 6 settles SAV, which sets the MEF in (a)'s `MEF/slope`, and the fuel-bed density, which sets the packing ratio and so the rate of spread the perturbed-coefficient comparison measures. Steps 4 and 8 set how much moss there is to burn, and Step 8 may change the wetness proxy these coefficients map from. Tune first and the coefficients are fitted to a fuel bed those steps then change.
 - [ ] **Step 10 (formerly 5): finish range validation of the moss namelist scalars (carried forward from
   Task 9, 2026-09-01; rescoped 2026-09-02).** There are **seven** moss reals: the five from
   Tasks 1/9 (the four fuel-moisture coefficients and `fates_moss_max_burn_frac`) plus the
@@ -2832,7 +2810,7 @@ Steps 0–3 were Task 12 Steps 0–3, and Step 4 was Task 12 Step 12 (Sam, 2026-
     Identical under intel and gnu, so there is no compiler dependence to chase.
   - **It never grew at all.** `FATES_MOSS_HEIGHT` is exactly 0.02 m — the recruit
     height — on every day moss exists, and `FATES_LAI_PF/FATES_CROWNAREA_PF` never
-    exceeds 0.0065, which Task 12 Step 5 derives as the value at *recruit* size. Moss crown
+    exceeds 0.0065, which Task 12 Step 4 derives as the value at *recruit* size. Moss crown
     area peaks at 1.2e-4 m2 m-2, 0.024% of the patch it owns. Grass in the same run
     grows 6.8x over the same period, so this is moss-specific rather than the site or
     the forcing.
@@ -2851,7 +2829,7 @@ Steps 0–3 were Task 12 Steps 0–3, and Step 4 was Task 12 Step 12 (Sam, 2026-
     The productive window *is* visited (46.7% of days) and yields nothing, because
     there is almost no moss present to photosynthesize.
 
-  Diagnosing the extinction is **Task 12 Step 3e**, and it gates Task 12 Steps 4, 5 and 8.
+  Diagnosing the extinction is **Task 12 Step 3e**, and it gates Task 12 Steps 4 and 8.
 - [ ] **Step 4: reviews, then commit** (including any ExpectedTestFails hygiene, with
   each entry justified).
 
@@ -2861,7 +2839,7 @@ Steps 0–3 were Task 12 Steps 0–3, and Step 4 was Task 12 Step 12 (Sam, 2026-
 
 1. **Spec coverage:** §3→Tasks 2–3; §4→Task 11 (the mat-thickness mode was abandoned
    2026-09-02; moss keeps the grass power law, and its parametrization is now Task 12
-   Steps 4/5); §5→Tasks 8, 10, 10b; §6→Tasks 4, 6, 7, 9;
+   Step 4); §5→Tasks 8, 10, 10b; §6→Tasks 4, 6, 7, 9;
    §7→Task 8; §8→Tasks 1 and 10 (the three physiology scalars); §9→history distributed
    into Tasks 6–10 (variables land with
    their quantities) plus Task 13 review; §10→Tasks 0, 5, and the standing

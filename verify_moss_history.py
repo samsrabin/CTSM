@@ -444,7 +444,7 @@ MEF_B = 0.066
 # takes exactly this value in the total proxy. It is structural, not a parameter.
 CANOPY_INGREDIENT_CEILING = 1.0
 
-# The two treelai values Task 12 Step 5 predicts for a recruit and for a maximum-size moss
+# The two treelai values Task 12 Step 4 predicts for a recruit and for a maximum-size moss
 # cohort: cohort leaf area per unit crown area. Reference points to read the diagnosed values
 # against, not thresholds anything is tested against.
 #
@@ -462,7 +462,7 @@ CANOPY_INGREDIENT_CEILING = 1.0
 TREELAI_AT_RECRUIT = 0.0065
 TREELAI_AT_MAX = 0.61
 TREELAI_PREDICTION_SOURCE = (
-    "Task 12 Step 5, derived from src/fates/parameter_files/fates_params_moss.json"
+    "Task 12 Step 4, derived from src/fates/parameter_files/fates_params_moss.json"
 )
 TREELAI_PREDICTION_PARAMS = {
     "fates_allom_hmode": 3.0,
@@ -3480,7 +3480,7 @@ def moss_allometry_reference(moss_params, moss, treelai_mismatch):
 
 
 def treelai_prediction_mismatch(paramfile, moss):
-    """Why the Task 12 Step 5 treelai figures do not describe this run, or None where they do.
+    """Why the Task 12 Step 4 treelai figures do not describe this run, or None where they do.
 
     They are quoted rather than recomputed (see TREELAI_PREDICTION_PARAMS), so the quote is
     only honest while the run's own parameter file still holds the values they came from.
@@ -3498,7 +3498,7 @@ def treelai_prediction_mismatch(paramfile, moss):
     return None
 
 
-MOSS_AREA = "How much leaf and stem area does moss carry? (Task 10b, Task 12 Step 5)"
+MOSS_AREA = "How much leaf and stem area does moss carry? (Task 10b, Task 12 Step 4)"
 MOSS_HEIGHT = "How tall does the moss stand? (Task 12 Step 4)"
 MOSS_COVER = "How much ground was moss given? (Task 13 Step 3)"
 
@@ -3516,7 +3516,7 @@ def check_moss_structure(
     moss_params,
     treelai_valid,
 ):
-    """Moss leaf area, crown area and height (Task 10b, Task 12 Steps 4 and 5)."""
+    """Moss leaf area, crown area and height (Task 10b, Task 12 Step 4)."""
     # In FATES-SP, LAI, SAI and height are read straight off the surface dataset rather
     # than produced by the allometry, so the numbers below report the fsurdat and say
     # nothing about whether the moss allometry works.
@@ -4288,7 +4288,7 @@ def main():
             "fates_allom_dbh_maxheight",
         ),
     )
-    # The moss-index values of the allometry parameters the Task 12 Step 4 and 5 reference
+    # The moss-index values of the allometry parameters the Task 12 Step 4 reference
     # numbers are made of. Read here rather than assumed, so a retuned moss parameter file
     # gets its own numbers instead of the ones this script was written beside.
     moss_params = {
