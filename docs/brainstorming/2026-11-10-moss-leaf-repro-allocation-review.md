@@ -57,7 +57,9 @@ Skeptical review of `docs/brainstorming/2026-11-10-moss-leaf-repro-allocation.md
 - **So the stress term is tuned in FATES against moss persistence,** not taken from the paper as settled. That is Task 12's job; this only names the parameters that need it.
 - **For scale:** a plant of the design's geometry (about 1.75 gC at 7 cm) reaches FATES's absolute 1e-10 kgC termination threshold (`biogeochem/EDCohortDynamicsMod.F90:370-372`) after about six winters of 94% loss without regrowth. Once every cohort is gone the seed bank decays, and the only external sources are `fates_recruit_seed_supplement` (0 for moss) and dispersal from neighbouring grid cells (none in a single-point run), the same as for any PFT.
 
-### 4. A PARTEH class chosen per PFT collides with restart ordering
+### 4. ~~A PARTEH class chosen per PFT collides with restart ordering~~
+
+**Resolved (Sam, 2026-11-11): one class for every PFT, so no per-PFT allocation and no change to the restart read. The moss behaviour is a branch on PFT at the top of the carbon class's daily routine, where the PFT is already a registered boundary condition. Moss uses the leaf and repro pools of the global organ list and leaves the rest at zero, puts the Eq. 3 and Eq. 4 losses in the leaf turnover slot, and treats phases 2 and 3 as no-ops. `d_cum` stays on the cohort and enters as a boundary condition. Moss under CNP mode (`hlm_parteh_mode` = 2) is rejected at startup.**
 
 - **The object constructor takes no PFT** (`InitPRTObject`, `biogeochem/EDCohortDynamicsMod.F90:230-279`).
 - **On restart, objects are allocated and their state read before the cohort's PFT is read:** allocation in `create_patchcohort_structure` (`main/FatesRestartInterfaceMod.F90:3218`), PARTEH state read at `:3725`, PFT read at `:3800`.

@@ -92,7 +92,14 @@ Brainstorm, 2026-11-10. Decisions are Sam's, made on that date, unless noted. Co
 
 ### Where it goes in the code
 
-- **PARTEH already gives each cohort its own polymorphic allocation object** (`InitPRTObject`, `biogeochem/EDCohortDynamicsMod.F90:230-279`). The object is chosen today by the global `hlm_parteh_mode`. A moss allocation class, chosen per PFT, would hold the 95/5 split and the turnover terms.
+- **PARTEH already gives each cohort its own polymorphic allocation object** (`InitPRTObject`, `biogeochem/EDCohortDynamicsMod.F90:230-279`). The object is chosen today by the global `hlm_parteh_mode`.
+- **One PARTEH class for every PFT; moss is a branch on PFT inside its daily routine (Sam, 2026-11-11).** Every cohort keeps the carbon-only object it has today. The 95/5 split and the two turnover terms live in a moss routine that the daily routine dispatches to on entry, where the PFT is already a registered boundary condition (`biogeochem/FatesCohortMod.F90:878`, `parteh/PRTAllometricCarbonMod.F90:429`). No per-PFT class means no change to the restart read, which allocates the object and fills its pools before it reads the PFT (`main/FatesRestartInterfaceMod.F90:3218`, `:3725`, `:3800`).
+  - **Moss shares the global organ list, with zero pools.** It uses leaf and repro; fine root, sapwood, storage and structure stay at zero. Restart, history, litter, fusion and mass conservation loop over the global list and need no change.
+  - **Eq. 3 and Eq. 4 losses go into the leaf pool's turnover slot,** which the litter code already reads.
+  - **Phases 2 and 3 are no-ops for moss.** The three daily calls still arrive.
+  - **`d_cum` stays cohort state and reaches the routine as a registered boundary condition,** like PFT and dbh. If the moss routine is to update it, register it in-out, as dbh is.
+  - **Moss is rejected under CNP mode** (`hlm_parteh_mode` = 2) at startup. The CNP class has its own daily routine and gets no moss branch.
+  - **The moss routine takes the base PARTEH type, not the carbon class,** and finds the leaf and repro indices through the global organ map. Taking the carbon class would make its module and the carbon module use each other.
 - **Most of the work is outside PARTEH.** On the order of 15–25 places read moss size from dbh or a leaf target, and each needs a moss branch: crown area and its inverse, SAI, C-starvation mortality, the maintenance-respiration throttle, trimming, dbh correction, fusion, recruitment, cold start, FATES-SP and history size bins.
 
 ### Effects of centimetre-scale moss
