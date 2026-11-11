@@ -18,7 +18,7 @@ Brainstorm, 2026-11-10. Decisions are Sam's, made on that date, unless noted. Co
 
 - **Pools:** NVP keep only a leaf pool and a fruit (reproductive) pool. Root, reserve and sapwood pools are dropped. NPP is split 95/5 between leaf and fruit every day, with no allometric targets (Table 2, p. 4697). NVP are evergreen.
 - **Stress turnover, Eq. 3 (p. 4696):** NVP have no reserves. Carbon deficits are represented by extra leaf turnover `k_l·b`, where `b` is NVP biomass and `k_l` depends on `d_cum`, a count of stress days (NPP ≤ 0). `k_l` is 0 until `d0` = 20 d, rises linearly to `k_l_max` at `dm` = 60 d, and falls back to 0 at `df` = 130 d. The fall represents acquired resistance.
-- **Self-shading turnover, Eq. 4:** buried biomass is turned over to litter at a rate of `b·(exp(l_coef·(LAI − LAI_lim)) − 1)`, with `LAI_lim` = 2.4 and `l_coef` = 0.014. This is what limits standing biomass.
+- **Self-shading turnover, Eq. 4:** buried biomass is turned over to litter at a rate of `b·(exp(l_coef·(LAI − LAI_lim)) − 1)`, with `LAI_lim` = 2.4 and `l_coef` = 0.014. This is what limits standing biomass. The paper states it applies only if LAI > `LAI_lim`; below that the term is zero, not negative.
 - **Height from bulk density, Eq. 7 (p. 4699):** `h = b/ρ` with ρ = 0.5×10⁴ gC m⁻³ (the paper calls the result thickness). Druel et al. use it only to set the depth of a soil layer with moss thermal properties. Roughness and snow interaction use the grass formulation.
 - **Other values:** SLA = 0.84×10⁻² m² gC⁻¹. Moss litter goes straight below ground. There is no dead-moss pool or density.
 - **No background mortality:** ORCHIDEE's gap mortality is zero for every non-tree, non-shrub PFT, C3 grass included (`src_stomate/lpj_gap.f90:184-190`). With dynamic vegetation off, cover and plant density are re-prescribed at every call.
@@ -63,7 +63,9 @@ Brainstorm, 2026-11-10. Decisions are Sam's, made on that date, unless noted. Co
 - **Each moss plant has a fixed footprint:** a new crown-area-per-plant parameter, 50 cm² to start and tuned later.
 - **Moss cover changes only through plant numbers:** down through mortality, up through recruitment.
 - **LAI per crown area** = leaf carbon per plant × SLA ÷ footprint.
+  - **FATES's SLA depth profile is switched off for moss** by setting `fates_leaf_slatop` equal to `fates_leaf_slamax`, both at the chosen SLA. `tree_lai` then computes exactly this formula in every canopy layer, and there is one LAI to feed Eq. 4. The profile is a shade-acclimation model for vascular canopies, which a moss mat has no reason to inherit.
 - **Height** = leaf carbon per area ÷ ρ = LAI ÷ (SLA × ρ). So Eq. 4 limits height through LAI. With Druel's SLA and ρ, an LAI of 3 is a 7 cm mat.
+- **Under FATES-SP, height and LAI are taken as given.** Plant number = patch area ÷ footprint, leaf carbon from the prescribed LAI, height as prescribed; ρ is unused. SP exercises none of the growth system, since it skips allocation, turnover and recruitment, so the nocomp tests are its only coverage.
 - **Height responds to actual leaf mass, which a dbh scheme can't do.** Under the dbh scheme, leaf is pinned at its target, so any bulk-density height would collapse to another power law in dbh. Here, height drops after turnover, after a burn or during starvation.
 - **Every parameter in the geometry is measured or comes from Druel et al.:** SLA, ρ, `LAI_lim`, `l_coef` and the footprint. There is no leaf or crown allometry left to fit.
 - **ρ is the live-moss entry of `fates_fire_FBD`,** SPITFIRE's fuel-bed density for live moss. It is the same physical quantity: mass of living mat per unit volume, pore space included. Druel's `b` is living biomass, so their single ρ is this one. Consequences:
@@ -76,9 +78,9 @@ Brainstorm, 2026-11-10. Decisions are Sam's, made on that date, unless noted. Co
 ### Recruitment, mortality and fusion
 
 - **Recruitment is the only way moss cover grows,** fed by the seed bank.
-- **Recruitment stops at closure:** when moss's own cover reaches the patch area. This means moss recruits are never demoted beneath existing moss.
-  - Under full competition, moss can still recruit beneath a closed grass canopy, in a lower canopy layer.
-  - Once moss is closed, reproductive carbon stays in the seed bank and decays as usual.
+- **Recruitment is capped at the open area of the layer recruits enter.** FATES creates recruits in the patch's lowest existing canopy layer. The number of moss recruits created in a day is limited to the area of that layer not covered by any cohort, divided by the footprint. So moss recruits are never demoted beneath existing moss, and are never created only to be pushed out of the bottom layer by cohorts already there.
+  - Under full competition, moss can still recruit beneath a closed grass canopy, in a lower canopy layer, up to the area that layer has open.
+  - Once the layer is full, reproductive carbon stays in the seed bank and decays as usual.
 - **Background mortality starts at 0,** as in Druel's code. In FATES this is the per-PFT `fates_mort_bmort` (`biogeochem/EDMortalityFunctionsMod.F90:162`; moss currently carries the grass value, 0.014 yr⁻¹), so it can be raised later without code changes.
 - **Moss cohorts fuse on height.** The relative height difference replaces the relative dbh difference in FATES's fusion test, with the same self-loosening tolerance (`biogeochem/EDCohortDynamicsMod.F90:745-749`).
   - With a fixed footprint, height, LAI per crown and leaf carbon per plant are proportional, so this is the same as fusing on any of them.

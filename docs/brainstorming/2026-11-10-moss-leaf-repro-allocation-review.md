@@ -10,7 +10,9 @@ Skeptical review of `docs/brainstorming/2026-11-10-moss-leaf-repro-allocation.md
 
 ## Findings, in order of how much they change the design
 
-### 1. SP mode has no place for a bulk-density height, and SP is where most moss tests run
+### 1. ~~SP mode has no place for a bulk-density height, and SP is where most moss tests run~~
+
+**Resolved (Sam, 2026-11-10): under SP, moss takes height and LAI as given. Plant number = patch area ÷ footprint, leaf carbon from the prescribed LAI, ρ unused. SP then exercises none of the growth system, so the two nocomp tests are its only coverage.**
 
 - **Ten of the twelve moss tests in `cime_config/testdefs/testlist_clm.xml` use `FatesColdSatPhen`;** only two are nocomp.
 - **SP prescribes both height and LAI.** `calculate_SP_properties` sizes a cohort by height → dbh (`h2d_allom`) → crown area → plant number = patch area ÷ crown area → leaf carbon from LAI (`biogeochem/EDPhysiologyMod.F90:1904-1982`). Cold start in SP goes through the same routine (`main/EDInitMod.F90:1366`).
@@ -48,14 +50,18 @@ Skeptical review of `docs/brainstorming/2026-11-10-moss-leaf-repro-allocation.md
 - **The audit is larger than "15–25 places".** Allometry calls outside `FatesAllometryMod` land in about 40 routines. Excluding CNP, hydraulics, logging, damage, grazing and inventory still leaves about 25. Routines the design's list omits: `phenology_leafonoff`, `PromoteOrDemote`, `canopy_spread`, `CanopyLayerArea`, `UpdateCohortLAI`, `leaf_area_profile`, `NewRecruitTotalStoichiometry`, the storage-target `bleaf` calls in `mortality_rates` and `FatesPlantRespPhotosynthDrive`, `disturbance_rates`, the post-growth height update (`main/EDMainMod.F90:693`), and the post-fusion height updates (`biogeochem/EDCohortDynamicsMod.F90:909,921`).
 - **There are also 59 `woody(` branches** that need a third way.
 
-### 6. The closure rule is wrong under competition and leaky in nocomp
+### 6. ~~The closure rule is wrong under competition and leaky in nocomp~~
+
+**Resolved (Sam, 2026-11-10): recruits are capped at the open area of the layer they enter, divided by the footprint, instead of a binary stop on moss's own cover.**
 
 - **Recruits are created in the patch's lowest existing layer** (`currentPatch%NCL_p`, `biogeochem/EDPhysiologyMod.F90:2797`); `nclmax` is 3 (`main/EDParamsMod.F90:76`); demotion out of the bottom layer terminates the cohort.
 - **Under competition, "moss's own cover reaches the patch area" ignores grass already in that layer,** so recruits would be created and killed daily, seed straight to litter.
 - **In nocomp, a binary stop lets one day's recruit batch overshoot,** and the overshoot is demoted beneath existing moss, contrary to the design's claim that recruits are never demoted beneath moss.
 - **Fix:** cap recruits at the open area of the target layer instead of stopping.
 
-### 7. Eq. 4 as written is negative below LAI_lim
+### 7. ~~Eq. 4 as written is negative below LAI_lim~~
+
+**Resolved (Sam, 2026-11-10): Druel et al. state Eq. 4 applies only if LAI > LAI_lim. The design now says so; the term is zero below the limit.**
 
 - **For LAI under 2.4 the exponential term minus one is negative,** which is mass creation and would trip PARTEH's conservation check. ORCHIDEE presumably clamps; the design should say so (unverified, see finding 3).
 
@@ -67,7 +73,9 @@ Skeptical review of `docs/brainstorming/2026-11-10-moss-leaf-repro-allocation.md
 - **The consequence: cover is permanent once moss closes.** Cover changes only through plant numbers (design line 64), and the design leaves no path that removes plants: background mortality 0, C-starvation mortality off, fire mortality already 0 for non-woody PFTs, and the Eq. 3 stress turnover removes leaf, not plants. What remains is the absolute termination threshold (finding 3) and being pushed out of the bottom canopy layer (finding 6). A mat burned to a tenth of its height keeps all of its cover, and with it its footprint over soil, snow and light, and recovers only by regrowing leaf, because a closed mat cannot recruit.
 - **The design should say whether that is intended.** If not, a moss fire-mortality term is a small addition in the non-woody branch at `EDPatchDynamicsMod.F90:1080`, for example plant loss equal to the leaf burn fraction. Step 6 as written covers fuel-bed density, SAV and the low-moisture coefficient, not mortality.
 
-### 9. The design's LAI is not FATES's LAI, so Eq. 4, radiation and height would describe different mats
+### 9. ~~The design's LAI is not FATES's LAI, so Eq. 4, radiation and height would describe different mats~~
+
+**Resolved (Sam, 2026-11-10): moss sets `fates_leaf_slatop` equal to `fates_leaf_slamax`, discarding FATES's SLA depth profile for moss. `tree_lai` then equals the design's linear formula in every canopy layer, and there is one LAI to feed Eq. 4.**
 
 - **The design converts leaf carbon to LAI with one SLA:** LAI per crown area = leaf carbon per plant × SLA ÷ footprint (design line 65). FATES does not.
 - **What FATES does instead.** `tree_lai` (`biogeochem/FatesAllometryMod.F90:683-800`) assumes shaded leaves are thinner, so SLA rises with depth. SLA at the top of the plant is `fates_leaf_slatop`. It then grows exponentially with the amount of leaf area above a given leaf, counting both the LAI of canopy layers overhead and the plant's own leaves higher up, until it reaches `fates_leaf_slamax`, where it stops rising. How fast it rises is set by `vcmax25top` through the same nitrogen-decay coefficient that thins vcmax with depth. The plant's LAI is what you get by integrating that profile over its leaf carbon.
