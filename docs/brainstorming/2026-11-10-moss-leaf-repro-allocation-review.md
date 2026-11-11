@@ -21,10 +21,28 @@ Skeptical review of `docs/brainstorming/2026-11-10-moss-leaf-repro-allocation.md
 
 ### 2. Cover cannot grow from a cold start at a useful rate, and open question 1 is the control
 
-- **In nocomp the cold start gives moss cover of initial density × footprint,** well under 1% of the patch: `fates_recruit_init_density` is 0.2 m⁻², multiplied by the number of PFTs in use, times a 50 cm² footprint (`main/EDInitMod.F90:1321-1333`).
-- **Cover then grows only by recruits,** and recruits per mature plant per year = 5% of that plant's NPP ÷ recruit mass. The relative cover growth rate is therefore about `0.05 × NPP per m² of mat ÷ (recruit height × ρ)`.
-- **With the current 2 cm `fates_recruit_height_min`, the denominator is about 100 gC m⁻²,** so closure from under 1% takes decades, far beyond the 2-year tests. Germination (`fates_recruit_seed_germination_rate` = 0.29) and seed decay slow it further. A 1 mm recruit is 20 times faster.
-- **Druel never faced this because cover is prescribed.** Open question 1 (recruit leaf mass) is a spin-up question, not a literature nicety.
+- **In nocomp the cold start gives moss cover of initial density × footprint,** well under 1% of the patch: `fates_recruit_init_density` is 0.2 m⁻², multiplied by the number of PFTs in use, times a 50 cm² footprint (`main/EDInitMod.F90:1321-1333`). With three PFTs in use that is 0.3% cover.
+- **Cover then grows only by recruits.** Each mature plant with footprint A sends 5% of its NPP to seed, 0.05 × NPP × A per year with NPP per m² of mat; each recruit costs h_recruit × ρ × A; and each recruit adds one footprint. So the relative growth rate of cover is `r = 0.05 × NPP ÷ (h_recruit × ρ)` per year, before germination (`fates_recruit_seed_germination_rate` = 0.29) and seed decay, which slow it further. Closure from 0.3% needs ln(1 ÷ 0.003) ≈ 5.8 e-foldings, so time to closure ≈ 5.8 ÷ r.
+- **With the current 2 cm `fates_recruit_height_min` and ρ = 5000 gC m⁻³ the denominator is 100 gC m⁻²,** so r is 0.05 yr⁻¹ for every 100 gC m⁻² yr⁻¹ of NPP.
+- **Measured moss NPP,** per m² of ground in moss-bearing stands (see the note on that below):
+  - **Druel et al. (2017, p. 4707)** calibrate against the western Siberian field data of Peregon et al. (2008): observed NVP NPP 117 ± 61 gC m⁻² yr⁻¹ and summer living biomass 217 ± 105 gC m⁻². The observation mean in their Fig. 7 is 103.8 gC m⁻² yr⁻¹ against a model mean of 98.1. Their simulated NVP NPP along the Siberian transect is about 0.2 gC m⁻² d⁻¹ (Fig. 11b), roughly 70 gC m⁻² yr⁻¹. They also quote NVP living biomass of "around 200 g m⁻²" from Bond-Lamberty and Gower (2007) and Gornall et al. (2007) (p. 4695).
+  - **Turetsky et al. (2010)** compile Alaskan moss aboveground NPP: about 45 g dry mass m⁻² yr⁻¹ in uplands and 100–145 in wetlands (Fig. 3, p. 1242); upland feather moss "approximately 49 g m⁻² yr⁻¹" (p. 1244); Sphagnum "almost threefold" feather moss (p. 1245); single sites from about 10 to 380 g m⁻² yr⁻¹ (Figs. 4–5).
+  - **Busby et al. (1978):** Hylocomium splendens 79 g m⁻² yr⁻¹ and Tomenthypnum nitens 190, boreal forest, from the abstract.
+  - **Benscoter and Vitt (2007):** harvest methods miss about 25% of Pleurozium schreberi production, about 73 g m⁻² yr⁻¹, from the abstract. That implies a corrected rate near 290 g m⁻² yr⁻¹, an inference from those two numbers rather than a figure the abstract gives.
+  - **Gunnarsson (2005),** 55 studies and 31 Sphagnum species, as reported by Gaudig et al. (2018): global mean 260 g dry mass m⁻² yr⁻¹, maximum 1450.
+  - **Dry mass is converted at 0.45 gC g⁻¹.** That fraction is assumed, not sourced; anywhere in 0.40–0.50 moves the result by 10%, far less than the spread across sites. It gives about 20 gC m⁻² yr⁻¹ for upland feather moss, 45–85 for wetland moss and the two Busby et al. species, and 115–130 for Sphagnum and productive Pleurozium. The Siberian NVP mean is already in carbon, 100–120.
+- **Time to closure at those rates,** from 0.3% cover with 2 cm recruits:
+
+| NPP (gC m⁻² yr⁻¹) | which moss | r (yr⁻¹) | years to closure |
+|---|---|---|---|
+| 20 | upland feather moss (Turetsky et al.) | 0.01 | ~580 |
+| 50 | wetland moss, Hylocomium (Turetsky et al.; Busby et al.) | 0.025 | ~230 |
+| 100 | Siberian NVP mean (Druel et al.) | 0.05 | ~120 |
+| 150 | Sphagnum sites, upper range | 0.075 | ~80 |
+
+- **The year count is an order of magnitude, not a prediction.** These NPP values are per m² of ground in stands where moss cover is partial (Peregon et al. accepted sites with at least 10% NVP cover, p. 4704; Turetsky et al. report site means), so NPP per m² of mat is higher by the inverse of cover, and the model's own NPP under the new scheme will differ again. None of that reaches the factor of fifty that a 2-year closure would need.
+- **What survives: the lever is recruit size.** Closing in 2 years from 0.3% needs r ≈ 3 yr⁻¹, which at 100 gC m⁻² yr⁻¹ means a recruit of about 0.3 mm, and at 20 about 0.07 mm, rather than 2 cm. Open question 1 (recruit leaf mass) is therefore a spin-up question, not a literature nicety.
+- **Druel never faced this because cover is prescribed:** "we use ORCHIDEE without the dynamic vegetation module, but with a prescribed vegetation cover" (p. 4703), and their biomass spin-up was 10 years before the observation period (p. 4706).
 - **The nocomp "negative initial density starts closed" option** (`main/EDInitMod.F90:1335-1343`) would need a moss analogue if tests are to start with a mat.
 
 ### 3. ~~ORCHIDEE re-prescribes biomass when a PFT hits zero; FATES terminates and does not come back~~
@@ -129,3 +147,16 @@ Skeptical review of `docs/brainstorming/2026-11-10-moss-leaf-repro-allocation.md
 - **Height and crown area are restarted directly,** not recomputed from dbh (`main/FatesRestartInterfaceMod.F90:3772`, `:3830`).
 - **The post-fusion dbh push for non-woody PFTs** is at `biogeochem/EDCohortDynamicsMod.F90:1318-1331` as cited.
 - **`fates_mort_bmort` for moss is 0.014,** the grass value, as cited.
+- **The design's reading of Druel et al. (2017) holds** against the paper itself (read 2026-11-11, pp. 4693–4712 and the reference list): Table 2 (p. 4697) gives the 95/5 split, d0 = 20, dm = 60, df = 130, k_l_max = 0.05 (marked optimised), LAI_lim = 2.4, l_coef = 0.014, SLA = 0.84 × 10⁻² m² gC⁻¹ and ρ = 0.5 × 10⁴ gC m⁻³; Eq. 4 carries the condition "if LAI > LAI_lim" (p. 4698); Eq. 7 is h = b ÷ ρ, used for the NVP layer thickness in the soil thermal scheme (p. 4699); and vegetation cover is prescribed, not dynamic (p. 4703). Whether ORCHIDEE re-prescribes biomass at zero is a code question the paper does not answer (finding 3).
+
+## References
+
+Read in full or in the cited pages unless marked otherwise.
+
+- Benscoter, B. W. and Vitt, D. H.: Evaluating feathermoss growth: a challenge to traditional methods and implications for the boreal carbon budget, J. Ecol., 95, 151–158, https://doi.org/10.1111/j.1365-2745.2006.01180.x, 2007. Abstract only.
+- Busby, J. R., Bliss, L. C., and Hamilton, C. D.: Microclimate control of growth rates and habitats of the boreal forest mosses, Tomenthypnum nitens and Hylocomium splendens, Ecol. Monogr., 48, 95–110, https://doi.org/10.2307/2937294, 1978. Abstract only.
+- Druel, A., Peylin, P., Krinner, G., Ciais, P., Viovy, N., Peregon, A., Bastrikov, V., Kosykh, N., and Mironycheva-Tokareva, N.: Towards a more detailed representation of high-latitude vegetation in the global land surface model ORCHIDEE (ORC-HL-VEGv1.0), Geosci. Model Dev., 10, 4693–4722, https://doi.org/10.5194/gmd-10-4693-2017, 2017.
+- Gaudig, G., Krebs, M., Prager, A., Wichmann, S., and others: Sphagnum farming from species selection to the production of growing media: a review, Mires and Peat, 20, article 13, 1–30, https://doi.org/10.19189/MaP.2018.OMB.340, 2018. Search excerpt only; cited for its report of Gunnarsson (2005).
+- Gunnarsson, U.: Global patterns of Sphagnum productivity, J. Bryol., 27, 269–279, https://doi.org/10.1179/174328205X70029, 2005. Not read; values taken from Gaudig et al. (2018).
+- Peregon, A., Maksyutov, S., Kosykh, N. P., and Mironycheva-Tokareva, N. P.: Map-based inventory of wetland biomass and net primary production in western Siberia, J. Geophys. Res.-Biogeo., 113, G01007, https://doi.org/10.1029/2007JG000441, 2008. Not read; values taken from Druel et al. (2017).
+- Turetsky, M. R., Mack, M. C., Hollingsworth, T. N., and Harden, J. W.: The role of mosses in ecosystem succession and function in Alaska's boreal forest, Can. J. For. Res., 40, 1237–1264, https://doi.org/10.1139/X10-072, 2010. Pages 1242–1251 read.
