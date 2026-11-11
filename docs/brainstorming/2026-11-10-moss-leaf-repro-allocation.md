@@ -78,6 +78,7 @@ Brainstorm, 2026-11-10. Decisions are Sam's, made on that date, unless noted. Co
 ### Recruitment, mortality and fusion
 
 - **Recruitment is the only way moss cover grows,** fed by the seed bank.
+- **Cold start and tests (Sam, 2026-11-11).** FATES's cold start gives moss a token cover, initial density × footprint, under 1% of the patch, and closing it by recruitment takes about 5.8 ÷ r years with r the cover growth rate of open question 1: a spin-up cost in production, and out of reach in a 2-year test. A moss analogue of the nocomp negative-initial-density option starts a closed mat at a given height instead. At least one 2-year test starts closed, so that state is tested; the others start cold, so establishment is tested too.
 - **Recruitment is capped at the open area of the layer recruits enter.** FATES creates recruits in the patch's lowest existing canopy layer. The number of moss recruits created in a day is limited to the area of that layer not covered by any cohort, divided by the footprint. So moss recruits are never demoted beneath existing moss, and are never created only to be pushed out of the bottom layer by cohorts already there.
   - Under full competition, moss can still recruit beneath a closed grass canopy, in a lower canopy layer, up to the area that layer has open.
   - Once the layer is full, reproductive carbon stays in the seed bank and decays as usual.
@@ -123,7 +124,7 @@ Brainstorm, 2026-11-10. Decisions are Sam's, made on that date, unless noted. Co
 
 ## Open questions
 
-1. **What leaf mass does a recruit start with:** from a recruit height via ρ, or from a recruit LAI? Left open until we know which the literature supports better.
+1. **What leaf mass does a recruit start with:** from a recruit height via ρ, or from a recruit LAI? Left open until we know which the literature supports better. Whatever it is, recruit mass sets the one rate at which moss cover grows, r = 0.05 × NPP ÷ (recruit leaf mass per unit footprint), and that rate governs both recovery after fire and the climb from a cold start (Sam, 2026-11-11). Recovery sets its value, against observed post-fire moss recovery of years for colonizers to decades for feather moss and Sphagnum (Turetsky et al., 2010, Can. J. For. Res., 40, 1237–1264); the cold start is handled by initialization and spin-up, not by the recruit.
 2. **Not yet checked:** that generic FATES code asking a moss cohort for sapwood, structure, fine-root or storage carbon gets a clean zero.
 
 Possibly to revisit later:
