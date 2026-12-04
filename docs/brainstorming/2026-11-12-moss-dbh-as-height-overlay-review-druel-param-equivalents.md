@@ -60,7 +60,7 @@
 
 **Across groups.** Twelve of the 30 rows are marked as fitted jointly against only summertime biomass and annual NPP, with no flux or respiration data. Even where a counterpart exists, the fitted values compensate for ORCHIDEE's own structure. The agents couldn't tell whether the ORCHIDEE checkout matches the code the paper used, or whether run-time overrides were used, because the checkout has no run configuration.
 
-**Summary: are we using each parameter in FATES?** "Use" means a decision has been made or the overlay design requires it. "Undecided" means no decision has been recorded, and the last column gives the current lean and why.
+**Summary: are we using each parameter in FATES?** "Use" and "Don't use" mean a decision has been made, or in the case of "Use" the overlay design requires it. "Undecided" means no decision has been recorded, and the last column gives the current lean and why.
 
 | Parameter | Status | How and why |
 |---|---|---|
