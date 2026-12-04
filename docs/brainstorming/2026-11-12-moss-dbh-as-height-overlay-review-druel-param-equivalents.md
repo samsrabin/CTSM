@@ -37,13 +37,13 @@
         - The behavior of a guard against the negative humidity factor above about 2.07 kPa, for example clamping the factor at zero, capping VPD, or flooring it at a small positive value. ORCHIDEE has no guard to copy, and each choice gives moss a different conductance in dry air.
         - Whether the term should be scaled by btran, as the intercept is.
         - Whether `agross` is the right counterpart of ORCHIDEE's A + Rd, given that moss day respiration is computed differently in the two models.
-- B3. **Vc_max(25) = 28.** This is the maximum carboxylation rate at 25 °C, which sets the photosynthetic capacity per leaf area. It's the same quantity as FATES moss's 30. It was fitted to biomass and NPP, not gas exchange. What multiplies it differs between the two models:
+- ❌ B3. **Vc_max(25) = 28.** This is the maximum carboxylation rate at 25 °C, which sets the photosynthetic capacity per leaf area. It's the same quantity as FATES moss's 30. It was fitted to biomass and NPP, not gas exchange. What multiplies it differs between the two models:
     - ORCHIDEE has a leaf-age efficiency factor.
     - FATES has a daylength factor.
     - The Jmax:Vcmax ratio is about 2.2 versus 1.67.
     - The canopy decline and water limitation differ.
     - ORCHIDEE's day respiration is tied to Vcmax.
-    - **Decision: Undecided.** Lean: keep FATES moss's 30. Druel's 28 was fitted to biomass and NPP together with ORCHIDEE's own multipliers, so it doesn't transfer directly.
+    - **Decision: Don't use.** Keep FATES moss's 30. Druel's 28 was fitted to biomass and NPP together with ORCHIDEE's own multipliers, so it doesn't transfer directly.
 - B4. **fm_resp = 2.57 × 10⁻³.** This is the maintenance respiration coefficient. It's partly the same. ORCHIDEE's is per gram of carbon per day at 0 °C with a linear temperature response, while FATES's is per gram of nitrogen per second at 20 °C with an Arrhenius response. The magnitudes are close at the canopy top: about 0.0107 against 0.0129 at 25 °C, and about 0.0022 against 0.0026 at 0 °C. The fitted value sits at the upper bound of its allowed range. There were no respiration data in the fit. **Decision: Undecided.** Lean: don't use. The units, reference temperature, and temperature response all differ, the magnitudes are already close, and Druel's value sits at its fitting bound.
 - B5. **Open item.** The agent could not tell whether the design doc's "throttle intercept 0" describes the moss file's current 1.0. The proposal's parameter list shows it changing from 1.0 to 0, so I read the doc as describing the intended state.
 
@@ -74,7 +74,7 @@
 | LAI_max (A8) | Don't use | ORCHIDEE doesn't enforce it for this plant, so it carries no information. Eq. 4 is what limits LAI. |
 | g₀ (B1) | Use | Set `fates_leaf_stomatal_intercept` to 83,000 µmol H₂O m⁻² s⁻¹. The intercept is moss's whole transpiration conductance, and moss has no stomata to throttle it, so the current 0.0 (a placeholder) is the wrong direction. Moss will transpire like a vascular leaf, limited only by btran from soil layer 1. |
 | a₁, b₁ (B2) | Use | New code: moss conductance = g₀ plus Druel's photosynthesis-driven term scaled by the a₁/b₁ humidity factor, with new parameters for a₁ and b₁ and a guard for the negative humidity factor above about 2.07 kPa. The value of b₁ is unsettled. Initially evaluated after the carbon solve with the moss Ci and diagnostic only; to be revisited during parameterization, testing, and evaluation. Setting only g₀ would give a constant conductance with no response to photosynthesis or humidity, and nobody decided that moss should have none. |
-| Vc_max(25) (B3) | Undecided | Lean: keep FATES moss's 30. Druel's 28 was fitted to biomass and NPP together with ORCHIDEE's own multipliers, so it doesn't transfer directly. |
+| Vc_max(25) (B3) | Don't use | Keep FATES moss's 30. Druel's 28 was fitted to biomass and NPP together with ORCHIDEE's own multipliers, so it doesn't transfer directly. |
 | fm_resp (B4) | Undecided | Lean: don't use. The units, reference temperature, and temperature response all differ, the magnitudes are already close, and Druel's value sits at its fitting bound. |
 | r_p (C1) | Undecided | Lean: don't use. FATES moss uses `fates_allom_fnrt_prof_mode` = 5 (all roots in the top layer), so the profile parameters are not used. |
 | w_s min (C2) | Undecided | Lean: don't use. The nearest FATES quantity, `fates_moss_vcmax_fwet_thresh` (0.6), thresholds a different, instantaneous wetness measure. |
