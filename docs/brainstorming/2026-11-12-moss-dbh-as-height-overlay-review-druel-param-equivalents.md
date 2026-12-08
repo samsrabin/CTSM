@@ -71,11 +71,6 @@
 - ❌ C2. **w_s min = 0.8.** As I read it, this is a lower threshold on the moss water-content scaler. The nearest equivalent is `fates_moss_vcmax_fwet_thresh` (0.6), which thresholds a different, instantaneous wetness measure. **Decision: Don't use.** This is part of Druel's hydric stress response, which we are ignoring in favor of FATES's own moss wetness scaling. The nearest FATES quantity, `fates_moss_vcmax_fwet_thresh` (0.6), thresholds a different, instantaneous wetness measure.
 - ❌ C3. **d_off = 0.55.** As I read it, this is an offset or floor in the desiccation response. There's no counterpart. FATES's moss wetness scaler has no floor and goes to zero. **Decision: Don't use.** This is part of Druel's hydric stress response, which we are ignoring in favor of FATES's own moss wetness scaling. There is no FATES counterpart, and the moss wetness scaler has no floor.
 - ❌ C4. **Thermal values and m_c(0–3).** The thermal values are the moss layer's heat capacity and conductivity. m_c(0–3) are the constants of a decomposition moisture response. There's no counterpart for either. CTSM has no moss soil layer, and the m_c constants apply to all plant types (Moyano et al. 2012), not moss specifically. **Decision: Don't use.** CTSM has no moss soil layer, and m_c is a decomposition moisture response for all plant types.
-- C5. **Not determined.** The agent couldn't tell:
-    - Which r_p ORCHIDEE actually ran with, since its code default is 50 under the 11-layer hydrology.
-    - How C_ice (ice heat capacity) and λ_sat_ice (saturated-ice conductivity) were derived.
-    - CTSM's organic-soil thermal values, which it didn't read.
-    - The match against the cited sources, which needs web access.
 
 **Across groups.** Twelve of the 30 rows are marked as fitted jointly against only summertime biomass and annual NPP, with no flux or respiration data. Even where a counterpart exists, the fitted values compensate for ORCHIDEE's own structure. The agents couldn't tell whether the ORCHIDEE checkout matches the code the paper used, or whether run-time overrides were used, because the checkout has no run configuration.
 
