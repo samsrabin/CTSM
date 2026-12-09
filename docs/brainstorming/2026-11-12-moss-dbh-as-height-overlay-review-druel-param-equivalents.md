@@ -34,7 +34,7 @@
         - New parameters for a₁ and b₁, because FATES has none with this meaning, with names, units, and parameter-file handling to choose.
         - The unit conversions of B1 apply to this term as well.
     - Details that still need a decision:
-        - **The value of b₁ is unsettled.** b₁ = 0.41 looks inconsistent with the paper's text, which says the VPD dependence was made nearly flat, and the grass value is 0.14. Whether to use 0.41 at all is open. a₁ is less in doubt.
+        - **The value of b₁ is unsettled.** b₁ = 0.41 looks inconsistent with the paper's text, which says the VPD dependence was made nearly flat, and the grass value is 0.14. A [figure](../other/fvpd_vs_vpd.png) shows the humidity factor for both values. Whether to use 0.41 at all is open. a₁ is less in doubt.
         - The behavior of a guard against the negative humidity factor above about 2.07 kPa, for example clamping the factor at zero, capping VPD, or flooring it at a small positive value. ORCHIDEE has no guard to copy, and each choice gives moss a different conductance in dry air.
         - Whether the term should be scaled by btran, as the intercept is.
         - Whether `agross` is the right counterpart of ORCHIDEE's A + Rd, given that moss day respiration is computed differently in the two models.
