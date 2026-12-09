@@ -56,7 +56,7 @@ Skeptical review of `docs/brainstorming/2026-11-11-moss-dbh-as-height-overlay.md
 - **Two factors scale the leaf target, and the identity needs both at 1:** `blmax × canopy_trim` (`FatesAllometryMod.F90:628`), then `× elongf_leaf` (`:645`).
 - **A recruit starts at trim 0.8.** `init_recruit_trim` is 0.8 (`main/EDTypesMod.F90:45`); it sizes the recruit's pools (`EDPhysiologyMod.F90:2609-2617`) and becomes the new cohort's `canopy_trim` (`:2796`). A 2 cm recruit therefore has the leaf the identity gives a 1.6 cm mat.
 - **If the downward dbh step ignores trim, the recruit stops growing:**
-  1. The step of line 20 moves dbh to 1.6 cm, back on the identity.
+  1. The proposal's downward dbh step (line 20, `dbh = leaf ÷ (d2bl1 ÷ c2b)`) moves dbh to 1.6 cm, back on the untrimmed identity.
   2. The target there is still trimmed, so it sits below the leaf. The growth phase accepts that (`PRTAllometricCarbonMod.F90:1206-1216`) but does not grow leaf (`PRTAllometricCarbonMod.F90:1217`).
   3. Every other moss pool has a zero derivative, so all growth carbon goes to reproduction and dbh does not grow either (`PRTAllometricCarbonMod.F90:1097-1116`).
 - **If the step honors trim**, as the existing push's `ForceDBH` does (`EDCohortDynamicsMod.F90:1325-1326`), dbh stays at 2 cm and the recruit grows along the trimmed target, leaving leaf 20% below the identity.
