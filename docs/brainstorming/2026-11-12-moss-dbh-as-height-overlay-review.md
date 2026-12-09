@@ -75,7 +75,7 @@ Skeptical review of `docs/brainstorming/2026-11-11-moss-dbh-as-height-overlay.md
 - ~~**What it must add:** the zero-exponent test and the `fates_unset_r8` return written inside `carea_2pwr`, before `:2676`. Routing mode 2 through the capped path would not work, because that guard runs too late.~~
 - ~~**Confidence:** verified by reading; the outcome without trapping follows from IEEE arithmetic and was not run.~~
 
-### 7. Everything that reads moss dbh now sees a number about 60 times larger at recruit size; the sites checked do not care at present parameters, but the step needs a positive floor
+### 7. Everything that reads moss dbh now sees a number about 60 times larger at recruit size; the sites checked do not care at present parameters, but the proposal's downward dbh step needs a positive floor
 
 - **The scale change.** Moss dbh becomes mat height in centimeters: a 2 cm mat has a dbh of about 0.03 cm on today's grass height curve and 2 cm under the overlay, about 60 times larger (about 30 times at 7 cm).
 - **Readers checked, none affected at present parameters:**
@@ -86,8 +86,8 @@ Skeptical review of `docs/brainstorming/2026-11-11-moss-dbh-as-height-overlay.md
   - Reproduction threshold: 0.001 cm, below both 0.03 and 2 cm (`parteh/PRTAllometricCarbonMod.F90:1074-1078`).
   - Size-class bins: 2 to 7 cm mats fall in the 0–5 and 5–10 cm bins, as the proposal says.
   - Not re-walked: the roughly 25 allometry callers of 11-10 review finding 5.
-- **Required: the downward step needs a positive floor.** Two places abort on dbh ≤ 0 (`biogeochem/EDCanopyStructureMod.F90:887-891`; `EDMortalityFunctionsMod.F90:202`, abort at `:243-245`), and the step makes dbh proportional to leaf (line 20). A deficit draw larger than the leaf is the one way to a zero or negative leaf, and so dbh; the branch should clamp there.
-- **The ordinary path is safe.** Fractional losses never empty the leaf, and termination below 1e-10 kgC of leaf (`EDCohortDynamicsMod.F90:367-368`) comes at a dbh of 4 × 10⁻⁷ cm at Druel's ρ.
+- **Required: the proposal's downward dbh step needs a positive floor.** That step (line 20, `dbh = leaf ÷ (d2bl1 ÷ c2b)`) makes dbh proportional to leaf after any leaf loss, and two places abort on dbh ≤ 0 (`biogeochem/EDCanopyStructureMod.F90:887-891`; `EDMortalityFunctionsMod.F90:202`, abort at `:243-245`). A deficit draw larger than the leaf is the one way to a zero or negative leaf, and so dbh, so the proposal's code that applies the deficit draw should clamp it to keep leaf above zero.
+- **The ordinary path is safe.** The Eq. 3 and Eq. 4 fractional losses never empty the leaf, and termination below 1e-10 kgC of leaf (`EDCohortDynamicsMod.F90:367-368`) comes at a dbh of 4 × 10⁻⁷ cm at Druel's ρ.
 - **Cosmetic: negative "growth" on loss days.** `ddbhdt` goes negative when dbh falls (`EDMainMod.F90:696`); besides restart and fusion, only the `FATES_DDBH_*` history outputs read it (`main/FatesHistoryInterfaceMod.F90:4074-4076` and siblings), so nothing aborts.
 - **Confidence:** verified for the sites named; "nothing else" is a search result, not a proof.
 
