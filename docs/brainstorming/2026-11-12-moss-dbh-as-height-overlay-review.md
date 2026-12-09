@@ -121,19 +121,19 @@ Skeptical review of `docs/brainstorming/2026-11-11-moss-dbh-as-height-overlay.md
 - ~~**The proposal provides for neither.** Its section on where the overlay goes in the code (lines 75-84) lists parameter and code changes only, with no new test, testmod, or parameter file.~~
 - ~~**Confidence:** verified by reading; nothing run.~~
 
-### 11. A one-line identity check on history output is available once the overlay exists
+### ~~11. A one-line identity check on history output is available once the overlay exists, and the proposal should add it as a test~~
 
-- **The moss tests already write the three fields the check needs.** The `FatesNvp` testmod requests `FATES_LEAFC_PF` (leaf carbon per PFT, kgC per m² of land), `FATES_CROWNAREA_PF` (crown area per PFT, m² per m² of land), and `FATES_MOSS_HEIGHT` (m) (`cime_config/testdefs/testmods_dirs/clm/FatesNvp/user_nl_clm`); the proposal's list of outputs to save for the after-implementation Eq. 4 check (line 83) names the same three.
-- **Under the overlay, leaf per crown area divided by ρ is the moss PFT's crown-area-weighted mean height.** Each plant's leaf is its height times its footprint times ρ (proposal line 17, leaf = (dbh ÷ 100) × A × ρ), so `FATES_LEAFC_PF ÷ FATES_CROWNAREA_PF ÷ ρ` is Σ(height × crown area) ÷ Σ(crown area) over the PFT's cohorts, in meters. Both per-PFT sums include cohorts recruited that day (`main/FatesHistoryInterfaceMod.F90:3679-3680`, `:3763-3764`). The ρ to divide by is the one baked into `fates_allom_d2bl1`, that is 100 × `d2bl1` ÷ (`c2b` × A) (proposal line 17), which finding 3 concluded is still to be chosen and may not be Druel's 5 kgC m⁻³.
-- **`FATES_MOSS_HEIGHT` is the same weighted mean, taken from `cohort%height` directly.** It sums `cohort%height` × crown area over every non-vascular cohort, recruits of that day included, and divides by their total crown area (`FatesHistoryInterfaceMod.F90:3064-3067`, normalized at `:3115-3117`).
-- **The two should agree to rounding when all of these hold:**
-  - there is one moss PFT, since `FATES_MOSS_HEIGHT` pools every non-vascular PFT;
-  - every mat is below `fates_allom_dbh_maxheight`, since height caps there and the leaf allometry does not, which breaks the identity (finding 3; `biogeochem/FatesAllometryMod.F90:1987` and `:1588`);
-  - the run is full FATES, not FATES-SP, since SP sets leaf from the prescribed LAI rather than from the identity (proposal line 58);
-  - each history record carries a single day's values: instantaneous output, or the daily means that `clm/Fates` sets (`hist_nhtfrq = -24`), since FATES updates all three fields once a day, at its daily dynamics call.
-- **Over a multi-day mean the two differ wherever cover changes,** because the history ratio is then a ratio of means, not the mean of the daily ratios.
-- **Use:** under those conditions it is a one-line identity check on history output and the first thing to look at in a run.
-- **Confidence:** verified by reading; nothing run.
+- ~~**The moss tests already write the three fields the check needs.** The `FatesNvp` testmod requests `FATES_LEAFC_PF` (leaf carbon per PFT, kgC per m² of land), `FATES_CROWNAREA_PF` (crown area per PFT, m² per m² of land), and `FATES_MOSS_HEIGHT` (m) (`cime_config/testdefs/testmods_dirs/clm/FatesNvp/user_nl_clm`); the proposal's list of outputs to save for the after-implementation Eq. 4 check (line 83) names the same three.~~
+- ~~**Under the overlay, leaf per crown area divided by ρ is the moss PFT's crown-area-weighted mean height.** Each plant's leaf is its height times its footprint times ρ (proposal line 17, leaf = (dbh ÷ 100) × A × ρ), so `FATES_LEAFC_PF ÷ FATES_CROWNAREA_PF ÷ ρ` is Σ(height × crown area) ÷ Σ(crown area) over the PFT's cohorts, in meters. Both per-PFT sums include cohorts recruited that day (`main/FatesHistoryInterfaceMod.F90:3679-3680`, `:3763-3764`). The ρ to divide by is the one baked into `fates_allom_d2bl1`, that is 100 × `d2bl1` ÷ (`c2b` × A) (proposal line 17), which finding 3 concluded is still to be chosen and may not be Druel's 5 kgC m⁻³.~~
+- ~~**`FATES_MOSS_HEIGHT` is the same weighted mean, taken from `cohort%height` directly.** It sums `cohort%height` × crown area over every non-vascular cohort, recruits of that day included, and divides by their total crown area (`FatesHistoryInterfaceMod.F90:3064-3067`, normalized at `:3115-3117`).~~
+- ~~**The two should agree to rounding when all of these hold:**~~
+  - ~~there is one moss PFT, since `FATES_MOSS_HEIGHT` pools every non-vascular PFT;~~
+  - ~~every mat is below `fates_allom_dbh_maxheight`, since height caps there and the leaf allometry does not, which breaks the identity (finding 3; `biogeochem/FatesAllometryMod.F90:1987` and `:1588`);~~
+  - ~~the run is full FATES, not FATES-SP, since SP sets leaf from the prescribed LAI rather than from the identity (proposal line 58);~~
+  - ~~each history record carries a single day's values: instantaneous output, or the daily means that `clm/Fates` sets (`hist_nhtfrq = -24`), since FATES updates all three fields once a day, at its daily dynamics call.~~
+- ~~**Over a multi-day mean the two differ wherever cover changes,** because the history ratio is then a ratio of means, not the mean of the daily ratios.~~
+- ~~**Recommendation: add this check to the proposal's after-implementation checks.** The proposal saves the three fields (line 83) only for its Eq. 4 check, not for this identity check, so this is a new test for the proposal to specify. Under the conditions above, `FATES_LEAFC_PF ÷ FATES_CROWNAREA_PF ÷ ρ` should equal `FATES_MOSS_HEIGHT` to rounding, and a mismatch means the overlay identity has broken somewhere. It is the first thing to look at in a run.~~
+- ~~**Confidence:** verified by reading; nothing run.~~
 
 ### 12. Non-moss PFTs and their baselines should be bit-for-bit, if the shared guards are written as no-ops
 
