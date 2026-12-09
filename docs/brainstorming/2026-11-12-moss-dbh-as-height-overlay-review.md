@@ -65,15 +65,15 @@ Skeptical review of `docs/brainstorming/2026-11-11-moss-dbh-as-height-overlay.md
 - ~~**Evergreen is assumed, not stated.** `elongf_leaf` is 1 because moss's `fates_phen_leaf_habit` is 1, `ievergreen` (`main/FatesConstantsMod.F90:75`); a deciduous moss would break the identity the same way. Worth a line in the proposal. Evergreen is Druel's own choice and is used (A1 in the parameter-equivalents file; Sam, 2026-12-04).~~
 - ~~**Confidence:** verified by reading.~~
 
-### 6. The crown-area inverse guard has to live inside `carea_2pwr`, because the 1 ÷ 0 happens there, before the wrapper's `fates_unset_r8` path, which leaf mode 2 skips anyway
+### ~~6. The crown-area inverse guard has to live inside `carea_2pwr`, because the 1 ÷ 0 happens there, before the wrapper's `fates_unset_r8` path, which leaf mode 2 skips anyway~~
 
-- **Fusion runs the crown-area allometry backwards.** It adds the two cohorts' crown areas and asks the inverse for the dbh that gives the sum (`EDCohortDynamicsMod.F90:880-885`), the inverse's only caller.
-- **For moss no such dbh exists.** Crown area does not change with dbh under the overlay: the exponent `d2bl_p2 + d2bl_ediff` is 1 + (−1) = 0 (`FatesAllometryMod.F90:2647`), and the inverse computes `(c_area ÷ spreadterm) ** (1 ÷ exponent)` (`:2676`), a division by zero.
-- **Unguarded, debug builds abort and others get a wrong dbh.** CTSM debug builds trap division by zero (`-fpe0` and `-ffpe-trap=zero` in `ccs_config/machines/cmake_macros/`). Otherwise 1 ÷ 0 is +∞ and the quotient is 1 up to rounding, since every moss plant's crown area is the footprint, so the fused dbh is 0, 1 cm, or infinite, silently.
-- **The wrapper's guard cannot catch it.** The `fates_unset_r8` block in `carea_allom` (`FatesAllometryMod.F90:575-586`) is skipped for leaf mode 2, which sets `capped_allom = .false.` (`:552-555`); in the capped modes it runs only after `carea_2pwr` has returned, and fires only at or above `fates_allom_dbh_maxheight`.
-- **What the proposal got right:** the line (`FatesAllometryMod.F90:2676`, lines 72 and 79), the return value, and the caller's fallback, which on `fates_unset_r8` takes the number-weighted mean dbh (`EDCohortDynamicsMod.F90:887-889`) and recomputes height from it (`:909`).
-- **What it must add:** the zero-exponent test and the `fates_unset_r8` return written inside `carea_2pwr`, before `:2676`. Routing mode 2 through the capped path would not work, because that guard runs too late.
-- **Confidence:** verified by reading; the outcome without trapping follows from IEEE arithmetic and was not run.
+- ~~**Fusion runs the crown-area allometry backwards.** It adds the two cohorts' crown areas and asks the inverse for the dbh that gives the sum (`EDCohortDynamicsMod.F90:880-885`), the inverse's only caller.~~
+- ~~**For moss no such dbh exists.** Crown area does not change with dbh under the overlay: the exponent `d2bl_p2 + d2bl_ediff` is 1 + (−1) = 0 (`FatesAllometryMod.F90:2647`), and the inverse computes `(c_area ÷ spreadterm) ** (1 ÷ exponent)` (`:2676`), a division by zero.~~
+- ~~**Unguarded, debug builds abort and others get a wrong dbh.** CTSM debug builds trap division by zero (`-fpe0` and `-ffpe-trap=zero` in `ccs_config/machines/cmake_macros/`). Otherwise 1 ÷ 0 is +∞ and the quotient is 1 up to rounding, since every moss plant's crown area is the footprint, so the fused dbh is 0, 1 cm, or infinite, silently.~~
+- ~~**The wrapper's guard cannot catch it.** The `fates_unset_r8` block in `carea_allom` (`FatesAllometryMod.F90:575-586`) is skipped for leaf mode 2, which sets `capped_allom = .false.` (`:552-555`); in the capped modes it runs only after `carea_2pwr` has returned, and fires only at or above `fates_allom_dbh_maxheight`.~~
+- ~~**What the proposal got right:** the line (`FatesAllometryMod.F90:2676`, lines 72 and 79), the return value, and the caller's fallback, which on `fates_unset_r8` takes the number-weighted mean dbh (`EDCohortDynamicsMod.F90:887-889`) and recomputes height from it (`:909`).~~
+- ~~**What it must add:** the zero-exponent test and the `fates_unset_r8` return written inside `carea_2pwr`, before `:2676`. Routing mode 2 through the capped path would not work, because that guard runs too late.~~
+- ~~**Confidence:** verified by reading; the outcome without trapping follows from IEEE arithmetic and was not run.~~
 
 ### 7. Everything that reads moss dbh now sees a number about 60 times larger at recruit size; the sites checked do not care at present parameters, but the step needs a positive floor
 
