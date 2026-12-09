@@ -200,7 +200,12 @@ This review's own list, numbered separately from the proposal's.
 3. ~~**Decided (Sam, 2026-12-04), recorded in the proposal: 550 d for the initial implementation, which is Druel's effective residence at 20 °C; later parameterization work may change it or make it temperature-dependent (finding 2).**~~
 4. ~~**Decided, recorded in the parameter-equivalents file: Druel's SLA of 0.84 × 10⁻² m² gC⁻¹ is adopted (A7; Sam, 2026-12-04), and Druel's `fm_resp` is used (B4; Sam, 2026-12-08) by re-deriving moss's respiration baserate from it at the present leaf N:C of 0.04. Leaf N:C is left alone in the initial implementation; a later parameterization step reviews the literature for a realistic moss N:C, and the baserate is recomputed whenever N:C changes (findings 4 and 13).**~~
 5. ~~**Decided (Sam, 2026-12-09): the closed-mat test gets a `modify_fates_paramfile.py` step in its testmod's `shell_commands`, not a second moss parameter file.** The question was whether the closed-mat test gets a second moss parameter file or a `modify_fates_paramfile.py` step in its testmod's `shell_commands` (finding 10). The review's reasons for the `shell_commands` step: it follows the `FatesColdPRT2` pattern, the closed test then differs from the cold ones in one visible parameter, and `make_moss_params.py` stays the single source finding 3 asks for.~~
-6. Details of the moss conductance code that the B2 decision (Sam, 2026-12-04) leaves open (finding 13): the value of b₁ (0.41 conflicts with the paper's text about a nearly flat VPD dependence, and the grass value is 0.14); the guard for the humidity factor going negative above about 2.07 kPa; whether the photosynthesis-driven term is scaled by btran as the intercept is; whether `agross` is the right counterpart of ORCHIDEE's A + Rd; and whether to revisit, during parameterization, testing, and evaluation, the initial choice of evaluating the term after the carbon solve with the moss Ci.
+6. Details of the moss conductance code that the B2 decision (Sam, 2026-12-04) leaves open (finding 13):
+   - 6a. What value of b₁? 0.41 conflicts with the paper's text about a nearly flat VPD dependence, and the grass value is 0.14.
+   - 6b. What guard for the humidity factor going negative above about 2.07 kPa?
+   - 6c. Is the photosynthesis-driven term scaled by btran, as the intercept is?
+   - 6d. Is `agross` the right counterpart of ORCHIDEE's A + Rd?
+   - 6e. Should the initial choice of evaluating the term after the carbon solve with the moss Ci be revisited during parameterization, testing, and evaluation?
 
 ## References
 
