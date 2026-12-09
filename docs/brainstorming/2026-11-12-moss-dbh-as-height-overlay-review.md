@@ -75,22 +75,22 @@ Skeptical review of `docs/brainstorming/2026-11-11-moss-dbh-as-height-overlay.md
 - ~~**What it must add:** the zero-exponent test and the `fates_unset_r8` return written inside `carea_2pwr`, before `:2676`. Routing mode 2 through the capped path would not work, because that guard runs too late.~~
 - ~~**Confidence:** verified by reading; the outcome without trapping follows from IEEE arithmetic and was not run.~~
 
-### 7. Everything that reads moss dbh now sees a number about 60 times larger at recruit size; the sites checked do not care at present parameters, but the proposal's downward dbh step needs a positive floor
+### ~~7. Everything that reads moss dbh now sees a number about 60 times larger at recruit size; the sites checked do not care at present parameters, but the proposal's downward dbh step needs a positive floor~~
 
-- **The scale change.** Moss dbh becomes mat height in centimeters: a 2 cm mat has a dbh of about 0.03 cm on today's grass height curve and 2 cm under the overlay, about 60 times larger (about 30 times at 7 cm).
-- **Readers checked, none affected at present parameters:**
-  - Size-senescence mortality: off, because `fates_mort_ip_size_senescence` is unset for moss (`biogeochem/EDMortalityFunctionsMod.F90:124-133`).
-  - Fine-root profile: reads no dbh in any mode (`FatesAllometryMod.F90:2775`); moss's mode 5 puts all roots in layer 1 (`:2895-2896`).
-  - Grazing: reads height, not dbh, and scales by it only for woody PFTs; every grazing rate is 0 (`biogeochem/FatesLandUseChangeMod.F90:453-465`).
-  - Regeneration-model tests: compare the parameter `fates_allom_dbh_maxheight` (moss 20), not cohort dbh, with 15 cm, and under the default model moss takes the default branch at all eight (`EDPhysiologyMod.F90:2187`, `:2278`, `:2290`, `:2302`, `:2408`, `:2416`, `:2662`, `:2669`).
-  - Reproduction threshold: 0.001 cm, below both 0.03 and 2 cm (`parteh/PRTAllometricCarbonMod.F90:1074-1078`).
-  - Size-class bins: 2 to 7 cm mats fall in the 0–5 and 5–10 cm bins, as the proposal says.
-  - Not re-walked: the roughly 25 allometry callers of 11-10 review finding 5.
-- **Required: the proposal needs to specify guarding at every site that reads dbh.** Several readers above are safe only because a parameter is unset, zero, or in range (`fates_mort_ip_size_senescence`, the grazing rates, `fates_allom_dbh_maxheight`, the reproduction threshold), so a parameter change could make them read the mat height as a tree dbh. Sam's decision (2026-12-09) is that each such site gets an in-code guard that keeps it from being reached for a non-vascular PFT, not only a startup parameter check, so the proposal has to say so. Finding the sites is left to implementation, and the callers not re-walked, and plant hydraulics' dbh-dependent rooting depth (`FatesPlantHydraulicsMod.F90:4393-4397`, whose activity in the moss tests was not checked), are candidates.
-- **Required: the proposal's downward dbh step needs a positive floor.** That step (line 20, `dbh = leaf ÷ (d2bl1 ÷ c2b)`) makes dbh proportional to leaf after any leaf loss, and two places abort on dbh ≤ 0 (`biogeochem/EDCanopyStructureMod.F90:887-891`; `EDMortalityFunctionsMod.F90:202`, abort at `:243-245`). A deficit draw larger than the leaf is the one way to a zero or negative leaf, and so dbh, so the proposal's code that applies the deficit draw should clamp it to keep leaf above zero.
-- **The ordinary path is safe.** The Eq. 3 and Eq. 4 fractional losses never empty the leaf, and termination below 1e-10 kgC of leaf (`EDCohortDynamicsMod.F90:367-368`) comes at a dbh of 4 × 10⁻⁷ cm at Druel's ρ.
-- **Cosmetic: negative "growth" on loss days.** `ddbhdt` goes negative when dbh falls (`EDMainMod.F90:696`); besides restart and fusion, only the `FATES_DDBH_*` history outputs read it (`main/FatesHistoryInterfaceMod.F90:4074-4076` and siblings), so nothing aborts.
-- **Confidence:** verified for the sites named; "nothing else" is a search result, not a proof.
+- ~~**The scale change.** Moss dbh becomes mat height in centimeters: a 2 cm mat has a dbh of about 0.03 cm on today's grass height curve and 2 cm under the overlay, about 60 times larger (about 30 times at 7 cm).~~
+- ~~**Readers checked, none affected at present parameters:**~~
+  - ~~Size-senescence mortality: off, because `fates_mort_ip_size_senescence` is unset for moss (`biogeochem/EDMortalityFunctionsMod.F90:124-133`).~~
+  - ~~Fine-root profile: reads no dbh in any mode (`FatesAllometryMod.F90:2775`); moss's mode 5 puts all roots in layer 1 (`:2895-2896`).~~
+  - ~~Grazing: reads height, not dbh, and scales by it only for woody PFTs; every grazing rate is 0 (`biogeochem/FatesLandUseChangeMod.F90:453-465`).~~
+  - ~~Regeneration-model tests: compare the parameter `fates_allom_dbh_maxheight` (moss 20), not cohort dbh, with 15 cm, and under the default model moss takes the default branch at all eight (`EDPhysiologyMod.F90:2187`, `:2278`, `:2290`, `:2302`, `:2408`, `:2416`, `:2662`, `:2669`).~~
+  - ~~Reproduction threshold: 0.001 cm, below both 0.03 and 2 cm (`parteh/PRTAllometricCarbonMod.F90:1074-1078`).~~
+  - ~~Size-class bins: 2 to 7 cm mats fall in the 0–5 and 5–10 cm bins, as the proposal says.~~
+  - ~~Not re-walked: the roughly 25 allometry callers of 11-10 review finding 5.~~
+- ~~**Required: the proposal needs to specify guarding at every site that reads dbh.** Several readers above are safe only because a parameter is unset, zero, or in range (`fates_mort_ip_size_senescence`, the grazing rates, `fates_allom_dbh_maxheight`, the reproduction threshold), so a parameter change could make them read the mat height as a tree dbh. Sam's decision (2026-12-09) is that each such site gets an in-code guard that keeps it from being reached for a non-vascular PFT, not only a startup parameter check, so the proposal has to say so. Finding the sites is left to implementation, and the callers not re-walked, and plant hydraulics' dbh-dependent rooting depth (`FatesPlantHydraulicsMod.F90:4393-4397`, whose activity in the moss tests was not checked), are candidates.~~
+- ~~**Required: the proposal's downward dbh step needs a positive floor.** That step (line 20, `dbh = leaf ÷ (d2bl1 ÷ c2b)`) makes dbh proportional to leaf after any leaf loss, and two places abort on dbh ≤ 0 (`biogeochem/EDCanopyStructureMod.F90:887-891`; `EDMortalityFunctionsMod.F90:202`, abort at `:243-245`). A deficit draw larger than the leaf is the one way to a zero or negative leaf, and so dbh, so the proposal's code that applies the deficit draw should clamp it to keep leaf above zero.~~
+- ~~**The ordinary path is safe.** The Eq. 3 and Eq. 4 fractional losses never empty the leaf, and termination below 1e-10 kgC of leaf (`EDCohortDynamicsMod.F90:367-368`) comes at a dbh of 4 × 10⁻⁷ cm at Druel's ρ.~~
+- ~~**Cosmetic: negative "growth" on loss days.** `ddbhdt` goes negative when dbh falls (`EDMainMod.F90:696`); besides restart and fusion, only the `FATES_DDBH_*` history outputs read it (`main/FatesHistoryInterfaceMod.F90:4074-4076` and siblings), so nothing aborts.~~
+- ~~**Confidence:** verified for the sites named; "nothing else" is a search result, not a proof.~~
 
 ### 8. The zero-storage list is right; the mechanism given for its mortality and throttle entry is not
 
