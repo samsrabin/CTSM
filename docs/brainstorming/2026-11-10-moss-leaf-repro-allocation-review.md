@@ -134,6 +134,7 @@ Skeptical review of `docs/brainstorming/2026-11-10-moss-leaf-repro-allocation.md
   - **LAI:** `fates_leaf_slatop` = `fates_leaf_slamax` = SLA, per finding 9.
   - **Reproduction:** `fates_recruit_seed_alloc_mature` = 0.05; the repro threshold is already 0.001 cm for moss, so the mature fraction always applies (`parteh/PRTAllometricCarbonMod.F90:1074-1077`).
   - **Where the 5% is taken:** FATES first replaces the fraction `fates_alloc_store_priority_frac` of the day's turnover from the day's carbon (`:555-557`), and the 5% comes out of what is left (`:1119-1146`). At 0, where moss carries 0.6 today, nothing is replaced first and the split is Druel's 95/5 of the day's carbon; at any other value the 5% is of growth carbon after turnover replacement.
+    - **Update (2026-12-09):** with the downward dbh step in `EvaluateAndCorrectDBH`, as `docs/brainstorming/2026-11-11-moss-dbh-as-height-overlay.md` places it, a value above 0 does not leave reproduction with less than 5%: the leaf put back ends above its target, leaf is masked out of the growth step, and reproduction takes all the carbon that remains. Only 0 behaves as written here; see open question 3 of that proposal.
   - **Parameter checks:** nothing in `PRTCheckParams` rejects these values; the only height-coefficient check is for mode 2.
 - **What still needs code.**
   - **The downward dbh step for moss** in `EvaluateAndCorrectDBH`.
