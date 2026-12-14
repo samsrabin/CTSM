@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development
 > to implement this plan task-by-task, with the **custom orchestration loop** defined in the
-> main plan's "Process" section (`docs/superpowers/plans/2026-08-19-moss-grass-pft.md`),
+> main plan's "Process" section (`docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/execution-process.md`),
 > which overrides the sub-skill's defaults where they differ. Steps use checkbox (`- [ ]`)
 > syntax for tracking.
 

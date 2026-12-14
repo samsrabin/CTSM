@@ -22,7 +22,7 @@ under `src/fates/testing/` (CMake + pFUnit 4.8.0 + a Python runner), netCDF via
 
 **Spec:** `docs/superpowers/specs/2026-09-04-moss-fwet-tests-design.md`
 (parent spec: `docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md`, §5, §6, §9;
-parent plan: `docs/superpowers/plans/2026-08-19-moss-grass-pft.md`, Task 8).
+parent plan: `docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/task-08.md`, Task 8).
 
 ---
 
@@ -750,7 +750,7 @@ findings the work turned up.
    not complete, and the reasons are specific.
 
 **Files:**
-- Modify: `docs/superpowers/plans/2026-08-19-moss-grass-pft.md` (Task 8 Step 4; the
+- Modify: `docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/task-08.md` (Task 8 Step 4; the
   upstream-observations section)
 - Modify: `docs/superpowers/plans/2026-09-04-moss-fwet-tests.md` (this file — tick the
   boxes)

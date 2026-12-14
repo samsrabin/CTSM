@@ -1,6 +1,6 @@
 # Moss Litter-Only Patches: Total Wetness Proxy Follows Soil — Implementation Plan
 
-> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task, with the **custom orchestration loop** defined in the main plan's "Process" section (`docs/superpowers/plans/2026-08-19-moss-grass-pft.md`), which overrides the sub-skill's defaults where they differ. Steps use checkbox (`- [ ]`) syntax for tracking.
+> **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task, with the **custom orchestration loop** defined in the main plan's "Process" section (`docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/execution-process.md`), which overrides the sub-skill's defaults where they differ. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Make the total moss wetness proxy's behaviour on a patch with no foliage at all a decision rather than a placeholder: the canopy ingredient is 0, so the proxy, and with it the fuel moisture of the patch's `moss_fines` litter, is top-soil total saturation.
 
@@ -45,7 +45,7 @@ This is test-and-documentation work that must leave every answer bit-for-bit. Th
 - Test (FATES): `testing/tests/unit/moss_fwet_test/test_MossFwet.pf`
 - Modify (FATES): `biogeochem/FatesPatchMod.F90` (`UpdateMossFwetTot`: header and the no-foliage branch's comment; `UpdateMossFwetLiq`: the `exposed_vai <= 0` branch's comment)
 - Modify (FATES): `fire/FatesFuelMod.F90` (the moss fuel-moisture comment in `UpdateFuelMoisture`)
-- Modify (orchestrator): `docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md` §5, §6; `docs/superpowers/plans/2026-08-19-moss-grass-pft.md` Task 12 Step 3h
+- Modify (orchestrator): `docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md` §5, §6; `docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/task-12.md` Task 12 Step 3h
 
 **Interfaces:**
 - Consumes: `UpdateMossFwetTot(this, liqcan, liqcanmx, snocan, snocanmx, exposed_vai, total_vai, h2o_totvol_top, watsat_top)` as it stands after Step 3g.

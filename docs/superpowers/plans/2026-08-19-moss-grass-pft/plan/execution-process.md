@@ -1,0 +1,116 @@
+## Process (custom orchestration loop — REQUIRED)
+
+The main session is the **orchestrator**. For each task, in order:
+
+1. **Step 0 (orchestrator, not a subagent):** re-read the task and the spec sections it
+   cites; explore the relevant code as needed; verify the task's assumptions still hold
+   against the current state of the branch; check the task's "Produces" interfaces are
+   still what subsequent tasks expect (forward compatibility); ask Sam any clarifying
+   questions (each task's Step 0 lists known open questions — ask only what is genuinely
+   unresolved).
+2. **Dispatch an implementer subagent** with the task text plus any Step 0 resolutions.
+3. **Dispatch a spec-compliance reviewer subagent** (checks the diff against the spec and
+   the task's requirements) and a **code-review subagent** (correctness, conventions,
+   conservation). Address all reviewer findings — re-dispatching the implementer as
+   needed — before committing.
+4. **Commit** only after reviewer comments are accounted for (see Git choreography).
+5. **Present the commit to Sam for review**, including which system tests are relevant
+   and the expected outcome of each. **Running those CTSM-FATES tests is part of Sam's
+   review** — Sam may run them or skip them. Do not start the next task until Sam
+   approves.
+
+### Standing verification rule (every task)
+
+Testing and diagnostics land WITH the capability they verify, not at the end. **Division
+of labor:**
+
+- **Claude (required, every Fortran-touching task):** (a) verify CTSM-FATES **builds**:
+  from the top of the checkout, `cd test-bld-adrianna-moss-grass-pft && qcmd -- ./case.build` (the `test-bld-adrianna-moss-grass-pft/`
+  case will exist on the implementation machine; if it is missing, ask Sam rather than
+  creating one); (b) run the FATES functional/unit tests covering the touched code.
+  **Always invoke the functional tests as
+  `MPLBACKEND=Agg python run_functional_tests.py --save-figs -t <suite>`.** Without
+  `MPLBACKEND=Agg` the run ends at an unconditional `plt.show()`
+  (`testing/run_functional_tests.py:264`, outside any `--save-figs` guard) and blocks on X
+  windows, which reads as a hang; `--save-figs` then writes the figures to
+  `<run-dir>/plots/<test>/` (default run-dir `_run`) where they can actually be inspected.
+  `run_unit_tests.py` needs neither flag. **The `-t` is not optional either:** the suite is
+  selected only by `-t/--test-list`, there is no positional argument, and its default is
+  `all` — so omitting it runs every functional suite rather than the one intended.
+  **Run them in the `ctsm_pylib` conda env** (Sam, 2026-08-21) —
+  `/glade/work/samrabin/conda-envs/ctsm_pylib/bin/python3`. FATES's
+  `testing/environment.yml` names a `fates_testing` env; ignore it. **Never create or
+  modify a conda env, and if `ctsm_pylib` fails to run the tests, STOP and tell Sam rather
+  than troubleshooting it** — no installing, no swapping interpreters, no working around a
+  missing module.
+  Claude performs **no other testing** — nothing that runs CTSM-FATES.
+- **Sam (and Sam alone; may choose to skip):** all testing that actually RUNS
+  CTSM-FATES — the ALP2 baseline b4b comparisons, the moss smoke + exact-restart tests,
+  and science-sanity runs. **These happen as part of Sam's post-commit review (loop
+  step 5), not as a pre-commit gate.** Wherever a task's verification step names such
+  a test, read it as: Claude names which tests are relevant and states what outcome to
+  expect from each, and presents that with the commit; Sam decides whether to run them
+  during review, and approval proceeds on Sam's say-so either way. Claude does **not**
+  write `run_sys_tests` invocations, `--generate`/`--compare` flags, or baseline tags —
+  Sam owns how the tests are launched and how baselines are named.
+- The b4b intent stands throughout: `use_fates_moss` off must remain bit-for-bit; the ALP2
+  baselines (Task 0) are the instrument whenever Sam chooses to run them.
+- **A task's verify step records only the tests expected to CHANGE, never the ones
+  expected to be b4b (Sam, 2026-09-02).** The b4b requirement is a Global Constraint
+  below and does not need restating per task, so enumerating the tests it covers is
+  noise. Name what should move and what it should look like. (Tasks before 10b still
+  carry b4b listings in their verify steps; they are settled text and were left alone.)
+
+### Git choreography
+
+Work spans two repositories:
+
+- **CTSM branch:** `adrianna-moss-grass-pft` (already exists; spec committed there).
+- **FATES branch:** create `adrianna-moss-grass-pft` in `src/fates/`, branched from
+  `e027a4030` (the commit pinned by `ctsm5.4.028`). Push over **SSH** to Sam's fork:
+  remote `git@github.com:samsrabin/fates.git`. (The `.gitmodules` `url` entries stay in
+  their existing `https://` form for downstream consumers; only the push transport is
+  SSH.)
+
+Per task that touches FATES: commit in `src/fates/` first, then commit in CTSM (including
+the submodule pointer bump and the matching `.gitmodules` `fxtag` — see below; the first
+FATES-touching task also updates the `url` to `samsrabin/fates`). One logical task = one
+CTSM commit (which may carry a FATES pointer bump) + at most one FATES commit.
+
+**The `.gitmodules` `fxtag` must never lag the submodule pointer (Sam, 2026-08-25).**
+CTSM records the FATES hash in two independent places — the `src/fates` gitlink and
+`[submodule "fates"] fxtag` in `.gitmodules` — and `git commit` updates only the gitlink.
+So: every CTSM commit that moves the FATES pointer must edit that `fxtag` in the **same**
+commit, and, conversely, every commit that edits that `fxtag` must move the pointer to
+match. The same applies to any other submodule whose pointer a commit moves. Verify
+before committing — these two must print the same hash:
+
+```
+git ls-tree HEAD src/fates
+git config -f .gitmodules submodule.fates.fxtag
+```
+
+**Never run `git checkout`, `git restore`, `git stash` or `git clean` against a tracked
+file (Sam, 2026-09-02).** This loop routinely leaves work uncommitted on purpose — the
+CTSM-side plan and spec edits wait for Sam, and a task's FATES commits sit unsquashed —
+so a working tree that looks dirty is the normal state, not a mess to tidy. A Task 10b
+implementer reverted the plan file with `git checkout --` to undo one bad edit of its own
+and destroyed four rounds of accumulated uncommitted work with it; it happened to be
+reconstructible from that agent's transcript, and would not have been from a fresh one.
+To undo your own edit, edit it back. This binds implementer subagents as well as the
+orchestrator, and belongs in every dispatch.
+
+**CTSM history was rewritten on 2026-08-25** to repair exactly that drift: an interactive
+rebase replaced every CTSM commit after `5a350acf4`, and the pre-rewrite branch is
+preserved as `adrianna-moss-grass-pft-badgitmodules`. Commits at or before `5a350acf4` are
+unchanged and shared by both branches; the later SHAs recorded in this plan were updated to
+the rewritten ones. **FATES was not rebased** — every FATES SHA in this plan and the spec is
+still valid, as are the NVP-branch and fork SHAs.
+
+### Test-naming constraint: `ERS`/`ERP` need `STOP_N` >= 3
+
+**`ERS` and `ERP` tests have a minimum `STOP_N` of 3, whatever the `STOP_OPTION` is**
+(Sam, 2026-08-25). CIME rejects anything shorter during test setup. So a two-unit restart
+test has to be respelled in a finer unit: `ERS_Ly2` becomes `ERS_Ld731` (what Task 5 uses
+after Sam's fix in `ac7f14249`; `Ld730` would do as well). Applies whenever a task adds a
+restart test. `SMS` is unaffected — `SMS_Ly2` is fine.
