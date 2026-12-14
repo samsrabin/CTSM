@@ -194,7 +194,7 @@ leaves and a clumping index of 10.
 - [x] **Step 5: restore the six physiology parameters** and regenerate
   `fates_params_moss.json` (canonical invocation in `make_moss_params.py`'s header —
   byte-reproducibility is verified every round).
-- [ ] **Step 6: verify.** Claude: CTSM-FATES builds; FATES functional/unit suites covering
+- [x] **Step 6: verify.** Claude: CTSM-FATES builds; FATES functional/unit suites covering
   the touched code. Sam (post-commit review): moss ALP2 tests PASS; in history, moss-PFT
   GPP (`FATES_GPP_PF`) is nonzero and covaries with `FATES_MOSS_FWET`;
   `FATES_MOSS_WETNESS_SCALER` equals `min(1, FATES_MOSS_FWET/0.6)`; vascular-PFT GPP in the

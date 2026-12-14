@@ -78,7 +78,7 @@
 - [x] **Step 3: history.** Register and fill `FATES_MOSS_FWET` (the max),
   `FATES_MOSS_FWET_SOIL` (soil ingredient), `FATES_MOSS_FWET_CANOPY` (canopy wetted
   fraction as received) per the Task 6 pattern.
-- [ ] **Step 4: verify — SKIPPED (Sam, 2026-09-01).** Every machine Sam could build or run
+- [x] **Step 4: verify — SKIPPED (Sam, 2026-09-01); remaining checks DEFERRED TO TASK 13 (Sam's call, 2026-12-14).** Closed by doing what could be done once a machine was back and moving the rest to Task 13. Done: the CTSM-FATES case built and the new `moss_fwet` pFUnit suite passed (CTSM `d17080fa4`, 2026-09-04), and the 2026-09-07 `fates_nvp` suite at CTSM `e3f12fa18` passed every build, run, and exact-restart comparison, including both moss ERS tests. Moved: the rain-tracking expectation, restated for the current liquid and total proxies in Task 13 Step 3; the b4b expectation is Task 13 Step 2. The text below is the original skip, kept as written; its field names predate the proxy split. Every machine Sam could build or run
   on was down, so verification (build, run, FATES functional/unit tests, ALP2 b4b) is
   deferred until a machine is back. When run, expect: moss ALP2 tests PASS; in the
   history, `FATES_MOSS_FWET` tracks rain events (canopy ingredient spikes with

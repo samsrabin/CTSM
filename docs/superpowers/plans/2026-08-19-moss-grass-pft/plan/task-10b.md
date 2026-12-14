@@ -83,7 +83,7 @@ Step 0 question answered: **is `fates_rad_leaf_clumping_index = 10.0` survivable
   settled it on 2026-08-24 (Task 5 Step 4(C)); this step is only about whether the code
   survives it.
 - [x] **Step 1: delete the six keys, regenerate the parameter file.**
-- [ ] **Step 2: verify.** Claude: build — not possible on the implementation machine, so
+- [x] **Step 2: verify.** Claude: build — not possible on the implementation machine, so
   unattempted here. Sam (post-commit review): moss ALP2 tests PASS. Expected GPP direction,
   stated so it is falsifiable: the clumping index rises from grass's 0.75 to 10.0 and
   leaf/stem transmittance drops to 0.01, so both the direct-beam and diffuse extinction

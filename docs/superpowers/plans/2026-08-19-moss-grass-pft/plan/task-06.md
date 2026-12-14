@@ -58,9 +58,9 @@ end if
   (`vascular==ifalse`) instead take `frac_burnt(fuel_classes%live_moss())`.
 - [x] **Step 4: history.** Register and fill `FATES_LIVEMOSS_FUEL` (patch `livemoss`
   area-weighted to site), guarded by `hlm_use_moss`.
-- [ ] **Step 5: verify.** (a) Fuel functional test: with a moss live pool in the driver
+- [x] **Step 5: verify.** (a) Fuel functional test: with a moss live pool in the driver
   data, `loading(7)` equals the input moss biomass and `SumLoading` includes it; 6-class
   run unchanged; (b) moss ALP2 tests: PASS, and `FATES_LIVEMOSS_FUEL` in the history
   file is nonzero and equals what previously appeared in the live-grass fuel class for
   the moss patch (loading moved classes, total conserved); (c) ALP2 baselines b4b.
-- [ ] **Step 6: reviews, then commit.**
+- [x] **Step 6: reviews, then commit.**

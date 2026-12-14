@@ -48,6 +48,8 @@ Steps 0–3 were Task 12 Steps 0–3, and Step 4 was Task 12 Step 12 (Sam, 2026-
   (`EDMortalityFunctionsMod.F90:193`) whenever the top layer dries. Watch
   `FATES_MORTALITY_HYDRAULIC_PF` for the moss PFT and judge whether the rate is credible.
 
+  Two checks handed here from Tasks 8 and 9, whose verify steps were skipped in the 2026-09-01 outage and never recorded once a machine was back (Sam, 2026-12-14): (a) **the moss wetness proxies track rain** (from Task 8 Step 4). `FATES_MOSS_FWET_CANOPY_LIQ` and `FATES_MOSS_FWET_CANOPY_TOT` spike with precipitation and decay; `FATES_MOSS_FWET_SOIL_LIQ` and `FATES_MOSS_FWET_SOIL_TOT` vary smoothly; and `FATES_MOSS_FWET_LIQ` and `FATES_MOSS_FWET_TOT` are each at least both of their own ingredients. Runs before Task 12 Step 3g could not show this, because the capped wetted fraction then used as the canopy ingredient never set the proxy (`verify_moss_history.py` warns of this); check whether the canopy ingredient now sets it on some days, and if it never does, report that rather than passing the check. (b) **moss fuel moisture follows the total proxy** (from Task 9 Step 4). `FATES_FUEL_MOISTURE_FC` for classes 7–8 tracks `FATES_MOSS_FWET_TOT` linearly, scaled by 1/MEF, since that variable reports effective moisture rather than the raw map, while classes 1–6 keep tracking the Nesterov index.
+
   **Established 2026-09-07, from the first suite run to carry the moss diagnostics**
   (`fates_nvp` at CTSM `e3f12fa18`; checked with `verify_moss_history.py`). Read this
   before spending time on the questions above, because it changes several of them:

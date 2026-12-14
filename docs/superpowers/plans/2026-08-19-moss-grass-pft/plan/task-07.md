@@ -49,7 +49,7 @@
   `frac_burnt(fuel_classes%dead_moss())` with the same bookkeeping
   (`burned_mass` accounting) as `leaf_fines`.
 - [x] **Step 4: history.** Register and fill `FATES_MOSS_FINES` per the Task 6 pattern.
-- [ ] **Step 5: verify.** (a) Fuel functional test: nonzero `moss_fines` →
+- [x] **Step 5: verify.** (a) Fuel functional test: nonzero `moss_fines` →
   `loading(8)` matches; (b) FATES unit/patch tests (`python run_unit_tests.py`,
   `MPLBACKEND=Agg python run_functional_tests.py --save-figs -t patch`); (c) moss ALP2 SMS +
   **ERS** tests PASS —

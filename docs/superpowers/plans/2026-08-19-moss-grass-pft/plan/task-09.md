@@ -151,7 +151,7 @@ end if
   scalars to the CTSM namelist defaults; note it only writes the loading-weighted non-trunk
   average moisture, not per-class moisture, so the moss classes only ever show up there as a
   constant contribution to that average.
-- [ ] **Step 3b: run the tests — SKIPPED (2026-09-01).** Fortran cannot be built or run on
+- [x] **Step 3b: run the tests — SKIPPED (2026-09-01); DONE LATER.** Closed by running the tests once a machine was back: the fuel functional test under `parameter_files/fates_params_moss.json` ran on 2026-09-04 (`2026-09-04-moss-fwet-tests.md` Task 0 Step 0), and the `fire_fuel` pFUnit tests and the fuel functional test passed at CTSM `a6b338ad6` (2026-10-06), against `UpdateFuelMoisture` logic unchanged since this task apart from an argument rename. The text below is the original skip, kept as written. Fortran cannot be built or run on
   the implementation machine: Sam stated this directly on 2026-09-01, and `run_unit_tests.py`
   fails at CIME machine initialization (`Could not initialize machine object from
   ccs_config/machines/config_machines.xml. This machine is not available for the target
@@ -162,7 +162,7 @@ end if
   `MPLBACKEND=Agg python run_functional_tests.py --save-figs -t fuel -p parameter_files/fates_params_moss.json`
   (the moss branch of the functional test only runs with the 8-class parameter file; the
   default `-p` is the 6-class `fates_params_default.json`).
-- [ ] **Step 4: verify in-model — SKIPPED (2026-09-01).** Same outage as Step 3b and as
+- [x] **Step 4: verify in-model — SKIPPED (2026-09-01); remaining checks DEFERRED TO TASK 13 (Sam's call, 2026-12-14).** Closed by doing what could be done once a machine was back and moving the rest to Task 13. Done: the build, unit tests, and functional test (Step 3b), and the 2026-09-07 `fates_nvp` suite at CTSM `e3f12fa18`, which passed every build, run, and exact-restart comparison. Moved: the fuel-moisture expectation, restated for the current total proxy in Task 13 Step 3; the b4b expectation is Task 13 Step 2. The text below is the original skip, kept as written; its field names predate the proxy split. Same outage as Step 3b and as
   Task 8 — Fortran cannot be built or run on this machine — carried over rather than restated
   by Sam, so verification (build, run, FATES functional/unit tests,
   ALP2 b4b) is deferred until a machine is available. When run, expect:
