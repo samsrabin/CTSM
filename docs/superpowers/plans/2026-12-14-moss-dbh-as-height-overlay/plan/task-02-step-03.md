@@ -1,3 +1,8 @@
-#### Step 3: verify
+#### Step 3: mutations of the new guards
 
-- [ ] **Step 3 (Sam, during review).** Expected: no answer changes in any system test, moss included, because none of the guarded cases arises at the current moss parameters (storage target positive, crown-area exponent 1.2222, and no moss cohort terminated on storage since [main-plan Step 3e's fix](docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/task-12-step-03e.md)). A moss answer that changes is a finding to report before Task 3.
+- [ ] **Step 3 (test-writing agent, re-dispatched).** Invoke `writing-tests-before-the-implementer`, `pfunit-tests`, and `designing-unit-test-cases` first. Do not edit any test file. After Step 2's FATES commit, run each mutation of code Step 2 wrote: commit it, run the `moss_overlay` executable directly with `--filter <test name>`, show the named test red, and `git revert` the mutation.
+  - `carea_inverse_nonzeroExponent_roundTrips`: make the new zero-exponent return in `carea_2pwr` unconditional.
+  - `phase1_positiveStorageTarget_refillUnchanged`: raise the `nearzero` floor in the storage-target fraction to a value above the test's target.
+  - The exemption test's grass mirror, if Step 1 wrote it: apply the `terminate_cohorts` storage exemption to every PFT.
+
+  Report which assertion each mutation reddened, or the abort it caused. Then commit CTSM (pointer, `fxtag`, ticks).

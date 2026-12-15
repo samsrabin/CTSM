@@ -5,4 +5,4 @@ The spec makes this an early task, so that a reply has time to arrive before Tas
 **Files:** none.
 
 **Interfaces:**
-- Produces: the date the message was sent, recorded in Step 1, and later the reply, which Task 13 Step 0 checks for.
+- Produces: the date the message was sent, recorded in Step 1, and later the reply's arrival date and answers, also recorded in Step 1, which Task 13 Step 0 checks for.

@@ -1,6 +1,6 @@
 ## Review Focus
 
-1. **A moss cohort whose daily deficit exceeds its leaf.** A dying mat must not reach dbh ≤ 0, which two sites abort on; the draw stops at a floor, the cohort is culled the next day by the leaf test, and mass is conserved. *Task 3 Step 2: unit test.*
+1. **A moss cohort whose daily deficit exceeds its leaf.** A dying mat must not reach dbh ≤ 0, which two sites abort on; the draw stops at a floor, the cohort is culled by the leaf test in `terminate_cohorts` later the same day, and mass is conserved. *Task 3 Step 2: unit test.*
 2. **A non-moss PFT passing through the shared guards.** A positive storage target must give exactly today's refill, and a nonzero crown-area exponent today's inverse. *Task 2 Step 1: mirror unit tests.*
 3. **Moss under snow.** NPP exactly 0 must count as a stress day, so a long winter integrates Eq. 3 to its full loss. *Task 6 Step 2: unit test.*
 4. **A VPD above a₁ ÷ b₁.** Druel's conductance term must be 0, not negative, and no light or a non-positive Ci − Γ* must give 0 rather than a division. *Task 10 Step 2: unit test.*

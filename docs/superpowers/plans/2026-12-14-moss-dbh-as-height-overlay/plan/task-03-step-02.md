@@ -1,11 +1,14 @@
 #### Step 2: tests
 
 - [ ] **Step 2 (test-writing agent).** Invoke `writing-tests-before-the-implementer`, `pfunit-tests`, and `designing-unit-test-cases` first. Apply the overlay parameters to the moss column in memory, as the phase-3 test does: leaf mode 2, `d2bl1` 5e-4, `d2bl2` 1, `c2b` 2, `agb1` 0, `l2fr` 0, storage cushion 0, `fates_alloc_store_priority_frac` 0.
-  - **`test_MossDbhFromLeaf.pf`:** for dbh 0.4, 2, and 13 cm, `bleaf` then `dbh_from_bleaf` returns the starting dbh to 1e-12 relative, at trim 1 and at trim 0.8, with `elongf_leaf` 1. Red-first against the scaffold.
-  - **`test_MossDeficitDraw.pf`,** phase 1 on a moss cohort on the identity (with `ZeroRates()` and `PRTDerivedParams()` as in Task 2):
+  - **`test_MossDbhFromLeaf.pf`:** for dbh 0.4, 2, and 13 cm, `bleaf` then `dbh_from_bleaf` returns the starting dbh to 1e-12 relative, at trim 1 and at trim 0.8, with `elongf_leaf` 1; then with `elongf_leaf` 0.5, which is exact in binary; then with `d2bl2` other than 1; and then with a crown-damage class above 1, if the fixture can set `ED_val_history_damage_bin_edges`, which `EDParamsMod` declares `protected`, so only the parameter reader can set it. If the fixture cannot, the test says so, and Step 3's requirement and the Interfaces are narrowed to what is tested. Red-first against the scaffold.
+  - **`test_MossDeficitDraw.pf`,** phase 1 on a moss cohort on the identity (with `prt%ZeroRates()` after setting state, as in Task 2, and globals initialized through `MossOverlayFixtureMod`):
     - `phase1_mossDeficit_drawsFromLeaf`: a deficit of a quarter of the leaf. After phase 1, leaf has fallen by exactly the deficit, storage is still 0, the balance is 0, dbh is `leaf ÷ (d2bl1 ÷ c2b)`, and `CheckMassConservation` passes. Red-first: today the deficit goes to storage.
-    - `phase1_mossDeficitExceedsLeaf_stopsAtFloor`: a deficit twice the leaf. Leaf ends at the floor Step 3 defines, dbh is positive and on the identity, the rest of the deficit is in storage, and mass is conserved. Red-first.
-    - `phase1_mossSurplus_leafUnchanged`: a positive balance leaves leaf and dbh unchanged in phase 1. Green-throughout; its mutation applies the draw to any nonzero balance.
-    - `phase1_grassDeficit_drawsFromStorage`: a grass mirror with storage: the deficit comes from storage, as today. Green-throughout; its mutation removes the vascular test from the draw.
+    - `phase1_mossDeficitExceedsLeaf_stopsAtFloor`: a deficit twice the leaf. Leaf ends at `moss_leaf_floor`, which the test `use`s from `FatesConstantsMod`, dbh is positive and on the identity, the rest of the deficit is in storage, and mass is conserved. Red-first.
+    - `phase1_mossSurplus_leafUnchanged`: a positive balance leaves leaf and dbh unchanged in phase 1. Green-throughout; its mutation, run in Step 4, draws `min(−carbon_balance, leaf_c(1) − moss_leaf_floor)` for any moss balance, without the sign test or the never-negative clamp, so that a positive balance adds itself to leaf and the "leaf unchanged" assertion catches it.
+    - `phase1_grassDeficit_drawsFromStorage`: a grass mirror with storage: the deficit comes from storage, as today. Green-throughout; its mutation, run in Step 4, removes the vascular test from the draw.
+  - **`test_MossRecruitTrim.pf`,** on `recruit_canopy_trim` in the module Step 0 chose:
+    - `recruitTrim_moss_isOne`: for the moss column it returns 1. Red-first: the scaffold returns `init_recruit_trim`.
+    - `recruitTrim_vascular_isInitRecruitTrim`: for a vascular column it returns `init_recruit_trim`. Green-throughout; its mutation makes the scaffold return 1 for every PFT.
 
-  Run, confirm the new tests ran, and commit the tests alone in FATES.
+  Run, confirm the new tests ran, and commit the tests alone in FATES. The two green-throughout deficit tests are committed with the red ones, but their mutations act on the draw Step 3 writes, so their mutation evidence is deferred to Step 4.

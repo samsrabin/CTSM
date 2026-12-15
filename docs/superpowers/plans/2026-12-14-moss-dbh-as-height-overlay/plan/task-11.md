@@ -5,5 +5,5 @@ A science check that the spec asks for after implementation (spec §5.8; Sam, 20
 **Files:** Create `diagnostics/YYYY-MM-DD-moss-eq4-check/` (dated when written) with a script and README.
 
 **Interfaces:**
-- Consumes: Tasks 6 and 7's history variables; `FATES_NPP_PF`, `FATES_LEAFC_PF`, `FATES_CROWNAREA_PF`, `FATES_MOSS_HEIGHT`.
+- Consumes: Tasks 6 and 7's history variables, including Task 6's `FATES_MOSS_LONGEVITY_TURNOVER_PF`; `FATES_NPP_PF`, `FATES_LEAFC_PF`, `FATES_CROWNAREA_PF`, `FATES_MOSS_HEIGHT`.
 - Produces: for Task 13, whether and when Eq. 4 removed leaf, its share of total leaf loss, and moss LAI against `LAI_lim`.
