@@ -5,7 +5,7 @@ Guard work that must leave every answer bit-for-bit, moss included: none of the 
 **Files (FATES, paths relative to `src/fates/`):**
 - Modify: `parteh/PRTAllometricCarbonMod.F90` (the storage-target fraction in phase 1, `:604`)
 - Modify: `biogeochem/FatesAllometryMod.F90` (`carea_2pwr`, before the inverse at `:2676`)
-- Modify: `biogeochem/EDCohortDynamicsMod.F90` (`terminate_cohorts`, the storage disjunct at `:366-367`)
+- Modify: `biogeochem/EDCohortDynamicsMod.F90` (`terminate_cohorts`, the storage disjunct at `:367-368`)
 - Modify: `main/EDPftvarcon.F90` (`FatesCheckParams`, after the moss/vascular consistency check at `:1007-1020`)
 - Test: `testing/tests/unit/moss_prt_phase3_test/` (existing, untracked) and its registrations in `testing/CMakeLists.txt` and `testing/config/unit.cfg` (existing, uncommitted)
 - Test (new): `testing/tests/unit/moss_overlay_test/` with `CMakeLists.txt`, `test_MossCrownAreaInverse.pf`, and `test_MossStorageRefill.pf`; register it as `moss_overlay` in `testing/CMakeLists.txt` and `testing/config/unit.cfg`

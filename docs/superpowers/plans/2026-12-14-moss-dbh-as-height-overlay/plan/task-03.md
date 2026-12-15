@@ -3,7 +3,7 @@
 The answer-changing task. Moss's parameters become the overlay's, so dbh is mat height in centimetres and leaf, height, and crown area are one quantity; the pools other than leaf and reproduction become zero; moss recruits start at full trim; and a deficit day takes its carbon from leaf instead of from the storage moss no longer has. A startup check pins the parameter settings the moss code relies on.
 
 1. **The deficit draw cannot land later than the parameters.** With zero storage and no draw from leaf, phase 1 sends each deficit to storage (`PRTAllometricCarbonMod.F90:591-596`) and drives it negative.
-2. **The recruit trim is set in five places, not one.** `bleaf`, `bfineroot`, `bsap_allom`, and `bstore_allom` at `EDPhysiologyMod.F90:2609-2617`, the `create_cohort` call at `:2796`, and `UpdateRecruitStoich` at `parteh/PRTParamsFATESMod.F90:1359-1365` all read `init_recruit_trim`.
+2. **The recruit trim is read in two routines, not one.** In `recruitment`, the `bleaf`, `bfineroot`, `bsap_allom`, and `bstore_allom` calls at `EDPhysiologyMod.F90:2609-2617` and the `create_cohort` call at `:2796` read `init_recruit_trim`; so do the same four allometry calls in `NewRecruitTotalStoichiometry` at `parteh/PRTParamsFATESMod.F90:1359-1365`, which `UpdateRecruitStoich` (`EDPhysiologyMod.F90:3412`) calls.
 
 **Files (FATES):**
 - Modify: `tools/make_moss_params.py`; regenerate `parameter_files/fates_params_moss.json`
