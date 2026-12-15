@@ -87,5 +87,5 @@ Steps 0–3 were Task 12 Steps 0–3, and Step 4 was Task 12 Step 12 (Sam, 2026-
     there is almost no moss present to photosynthesize.
 
   Diagnosing the extinction is **Task 12 Step 3e**, and it gates Task 12 Steps 4 and 8.
-- [ ] **Step 4: reviews, then commit** (including any ExpectedTestFails hygiene, with
-  each entry justified).
+- [ ] **Step 4: sweep for plan-document references, then reviews, then commit** (including any ExpectedTestFails hygiene, with
+  each entry justified). Plan and design documents are not merged (`AGENTS.md`, "General rules"; Sam, 2026-12-15), so first find every code comment, docstring, test description, namelist description, README, and other file outside `docs/` that cites a plan task, a spec section, a design line, or a file under `docs/superpowers/` or `docs/brainstorming/`, in CTSM and in `src/fates`, and rewrite each to stand on its own. Known case: `src/fates/tools/make_moss_params.py:336-337` cites "Task 10", "Task 10b", and "Task 11".

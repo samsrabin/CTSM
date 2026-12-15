@@ -3317,8 +3317,8 @@ there is almost no moss present to photosynthesize.</li>
 <p>Diagnosing the extinction is <strong><a href="#step-3e-diagnose-why-moss-goes-extinct" class="task-ref">Task 12 Step 3e</a></strong>, and it gates <a href="#task-12-moss-science--diagnosis-parametrization-and-tuning" class="task-ref">Task 12</a> Steps 4 and 8.</p>
 </li>
 <li class="task-list-item">
-<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4: reviews, then commit</strong> (including any ExpectedTestFails hygiene, with
-each entry justified).</p>
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4: sweep for plan-document references, then reviews, then commit</strong> (including any ExpectedTestFails hygiene, with
+each entry justified). Plan and design documents are not merged (<code>AGENTS.md</code>, &quot;General rules&quot;; Sam, 2026-12-15), so first find every code comment, docstring, test description, namelist description, README, and other file outside <code>docs/</code> that cites a plan task, a spec section, a design line, or a file under <code>docs/superpowers/</code> or <code>docs/brainstorming/</code>, in CTSM and in <code>src/fates</code>, and rewrite each to stand on its own. Known case: <code>src/fates/tools/make_moss_params.py:336-337</code> cites &quot;<a href="#task-10-moss-physiology--no-stomatal-solve-wetness-limited-vcmax-and-respiration-scaler-history" class="task-ref">Task 10</a>&quot;, &quot;<a href="#task-10b-restore-the-six-deferred-moss-radiation-parameters" class="task-ref">Task 10b</a>&quot;, and &quot;<a href="#task-11-mat-thickness-height-allometry--abandoned" class="task-ref">Task 11</a>&quot;.</p>
 </li>
 </ul>
 </div>
