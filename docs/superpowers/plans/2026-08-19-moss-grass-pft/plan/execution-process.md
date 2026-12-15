@@ -37,8 +37,8 @@ of labor:**
   `run_unit_tests.py` needs neither flag. **The `-t` is not optional either:** the suite is
   selected only by `-t/--test-list`, there is no positional argument, and its default is
   `all` — so omitting it runs every functional suite rather than the one intended.
-  **Run them in the `ctsm_pylib` conda env** (Sam, 2026-08-21) —
-  `/glade/work/samrabin/conda-envs/ctsm_pylib/bin/python3`. FATES's
+  **Run them in the `ctsm_pylib` conda env** (Sam, 2026-08-21).
+  FATES's
   `testing/environment.yml` names a `fates_testing` env; ignore it. **Never create or
   modify a conda env, and if `ctsm_pylib` fails to run the tests, STOP and tell Sam rather
   than troubleshooting it** — no installing, no swapping interpreters, no working around a
