@@ -1,3 +1,3 @@
-#### Step 4: leaf N:C and the respiration baserate
+#### Step 4: mutation evidence
 
-- [ ] **Step 4: N:C.** Find a realistic moss leaf N:C (0.04 today, a grass value). The generator recomputes the baserate from it (Task 3), so only N:C is set by hand. The generator's `MOSS_PFT_OVERRIDES` sets the moss element of every row of a parameter, which for `fates_stoich_nitr` (organ × PFT) would write the leaf value to every organ, so extend the generator to override only the leaf row of `fates_stoich_nitr`.
+- [ ] **Step 4 (test-writing agent, re-dispatched).** Invoke `writing-tests-before-the-implementer`, `pfunit-tests`, and `designing-unit-test-cases` first. Do not edit any test file. Against Step 3's commit, commit in FATES the mutation that makes `MossFilmWetness` return `this%fwet_moss_tot`, run `env -u __NCARENV_TMPDIR python run_unit_tests.py -t moss_fwet` from `src/fates/testing/`, show `MossFilmWetness_SoilSaturatedCanopyDry_NoAttenuation` red (`MossFilmWetness()` returns 1, not 0; the film factor would be 4e-6, not 1), and `git revert` the mutation. Report which assertion caught it.
