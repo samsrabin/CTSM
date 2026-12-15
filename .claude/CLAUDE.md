@@ -107,7 +107,7 @@ them (a fresh implementer per task, then reviewers):
 - A task's review gate is never delegated: subagents cannot ask the user
   anything.
 - When a subagent is lost, stopped, or returns nothing, re-dispatch the same
-  prompt. The orchestrator dispatches and adjudicates; it does not take over the
+  prompt. The orchestrator dispatches; it does not evaluate reviewer findings itself (a review-reviewer subagent judges them, and the orchestrator decides only where the two disagree; Sam, 2026-12-15), and it does not take over the
   implementation work. Reading files to verify a claim or to write a dispatch
   prompt is fine; editing the target files is not.
 - Long, deep, read-heavy investigation goes to a subagent as well, on Opus,
