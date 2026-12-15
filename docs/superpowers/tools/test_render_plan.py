@@ -221,6 +221,25 @@ class StepFileTests(unittest.TestCase):
         )
         self.assertIn('id="step-1-first" data-status="dropped"', html)
 
+    def test_task_step_range_links_task_only(self):
+        # A step range names no single step, so only "Task 1" links, as "Task 1a-1c" links nothing.
+        html = self.render_ok({"overview": "# Plan\n\nSee Task 1 Step 1–2a and Task 1 Step 1-2a.\n", **TASK_1_FILES})
+        self.assertIn(
+            'See <a href="#task-1-one" class="task-ref">Task 1</a> Step 1–2a and '
+            '<a href="#task-1-one" class="task-ref">Task 1</a> Step 1-2a.',
+            html,
+        )
+
+    def test_bare_step_range_not_linked(self):
+        html = self.render_ok(
+            {
+                "task-01": T1,
+                "task-01-step-01": S1 + "\nSee Step 1–2a, and Task 1\nStep 1-2a.\n",
+                "task-01-step-02a": S2A,
+            }
+        )
+        self.assertIn('See Step 1–2a, and <a href="#task-1-one" class="task-ref">Task 1</a>\nStep 1-2a.', html)
+
     def test_plain_task_refs(self):
         # How "Task N" mentions link in a plan with no step files.
         html = self.render_ok(

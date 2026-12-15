@@ -372,17 +372,20 @@ def load_section(md, section, path):
 # optionally followed by " Step 3" or " Step 3a", with or without a possessive
 # between ("Task 5's Step 3", "Task 5's own Step 3"), so that a step named
 # after another task is never read as a bare one; or a bare "Step 3a", which
-# only a step file's text links. "Tasks 1-3" and "Steps 3 and 4" never match,
-# because "Tasks" is not "Task " and "Steps" is not "Step ".
+# only a step file's text links. A step range names no single step, so
+# "Task 5 Step 3-4" links as "Task 5" alone and a bare "Step 3-4" not at all.
+# "Tasks 1-3" and "Steps 3 and 4" never match, because "Tasks" is not "Task "
+# and "Steps" is not "Step ".
+NOT_A_RANGE = r"(?!\w)(?!\s*[-\u2013\u2014]\s*\d)"
 REF_RE = re.compile(
-    r"(?<![\w-])Task (?P<task>\d+[a-z]?)(?!\w)(?!\s*[-\u2013\u2014]\s*\d)"
-    r"(?:['\u2019]s(?: own)?)?(?: Step (?P<step>\d+[a-z]?)(?!\w))?"
-    r"|(?<![\w-])Step (?P<bare>\d+[a-z]?)(?!\w)"
+    rf"(?<![\w-])Task (?P<task>\d+[a-z]?){NOT_A_RANGE}"
+    rf"(?:['\u2019]s(?: own)?)?(?: Step (?P<step>\d+[a-z]?){NOT_A_RANGE})?"
+    rf"|(?<![\w-])Step (?P<bare>\d+[a-z]?){NOT_A_RANGE}"
 )
 # A "Step M" opening a text token, read as part of a "Task N" that ended an
 # earlier one, with only markup between them: a line break, emphasis, or the
 # end of a link ("Task 2\nStep 1", "Task 2 **Step 1**", "[Task 2](...) Step 1").
-LEADING_STEP_RE = re.compile(r"(?:['\u2019]s(?: own)?)?\s*(?P<ref>Step (?P<step>\d+[a-z]?)(?!\w))")
+LEADING_STEP_RE = re.compile(rf"(?:['\u2019]s(?: own)?)?\s*(?P<ref>Step (?P<step>\d+[a-z]?){NOT_A_RANGE})")
 # Tokens that may sit between such a "Task N" and its "Step M".
 BETWEEN_TASK_AND_STEP = {"softbreak", "strong_open", "strong_close", "em_open", "em_close", "link_open", "link_close"}
 
