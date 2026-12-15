@@ -1,0 +1,1409 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Moss dbh-as-height overlay: Implementation Plan</title>
+<style>
+:root {
+  color-scheme: light;
+  --page: #f9f9f9;
+  --surface: #ffffff;
+  --ink: #191919;
+  --ink-2: #666666;
+  --hairline: rgba(11,11,11,0.10);
+  --grid: #e7e7e7;
+  --code-bg: #efefef;
+  --link: #1b64be;
+  --meter-fill: #257de0;
+  --meter-track: #cce3fd;
+  --done: #0aac23;
+  --in-progress: #257de0;
+  --todo: #666666;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: dark;
+    --page: #0b0b0b;
+    --surface: #191919;
+    --ink: #efefef;
+    --ink-2: #9c9c9c;
+    --hairline: rgba(255,255,255,0.10);
+    --grid: #303030;
+    --code-bg: #262626;
+    --link: #6aabf1;
+    --meter-fill: #338ced;
+    --meter-track: #0e3d7e;
+    --done: #0aac23;
+    --in-progress: #338ced;
+    --todo: #9c9c9c;
+  }
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0; background: var(--page); color: var(--ink);
+  font: 15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+.layout { display: grid; grid-template-columns: 340px minmax(0, 1fr); min-height: 100vh; }
+.side {
+  position: sticky; top: 0; height: 100vh; overflow-y: auto; padding: 20px 16px;
+  background: var(--surface); border-right: 1px solid var(--hairline);
+}
+main { max-width: 1100px; min-width: 0; padding: 20px 28px 64px; }
+@media (max-width: 900px) {
+  .layout { display: block; }
+  .side { position: static; height: auto; border-right: none; border-bottom: 1px solid var(--hairline); }
+  main { padding: 16px; }
+}
+a { color: var(--link); }
+a.task-ref { text-decoration: none; border-bottom: 1px dotted var(--link); }
+code, pre { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.9em; }
+code { background: var(--code-bg); border-radius: 4px; padding: 0.1em 0.3em; overflow-wrap: anywhere; }
+pre { background: var(--code-bg); border-radius: 6px; padding: 10px 12px; overflow-x: auto; }
+pre code { background: none; padding: 0; font-size: 1em; overflow-wrap: normal; }
+blockquote { margin: 0.8em 0; padding: 0 1em; border-left: 3px solid var(--grid); color: var(--ink-2); }
+table { display: block; overflow-x: auto; border-collapse: collapse; margin: 0.8em 0; }
+th, td { border: 1px solid var(--grid); padding: 4px 8px; vertical-align: top; }
+th { text-align: left; }
+
+header.page { margin-bottom: 16px; }
+.page-title { font-size: 1.15em; line-height: 1.3; font-weight: 600; margin: 0 0 8px; }
+.tally { color: var(--ink-2); margin: 0 0 8px; }
+.tally strong { color: var(--ink); font-weight: 600; }
+.overall { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.buttons { margin-top: 12px; display: flex; gap: 8px; }
+button {
+  font: inherit; font-size: 0.9em; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--hairline); border-radius: 6px; padding: 3px 10px; cursor: pointer;
+}
+
+.meter { display: inline-block; position: relative; border-radius: 999px; background: var(--meter-track); overflow: hidden; }
+.meter .fill { position: absolute; inset: 0 auto 0 0; background: var(--meter-fill); border-radius: 999px; }
+.meter.big { width: min(420px, 100%); height: 8px; }
+.meter.mini { width: 64px; height: 4px; flex: none; }
+.count { color: var(--ink-2); font-variant-numeric: tabular-nums; font-size: 0.9em; }
+
+.pill {
+  display: inline-flex; align-items: center; gap: 5px; flex: none;
+  font-size: 12px; line-height: 1; padding: 3px 8px; border-radius: 999px;
+  border: 1px solid var(--hairline); color: var(--ink); background: var(--surface); white-space: nowrap;
+}
+.icon { display: inline-block; width: 9px; height: 9px; border-radius: 50%; flex: none; }
+.pill.done .icon, .icon.done { background: var(--done); }
+.pill.in-progress .icon, .icon.in-progress { border: 2px solid var(--in-progress); background: linear-gradient(90deg, var(--in-progress) 50%, transparent 50%); }
+.pill.todo .icon, .icon.todo { border: 2px solid var(--todo); }
+.pill.dropped .icon, .icon.dropped { border: 2px solid var(--todo); background: linear-gradient(135deg, transparent 40%, var(--todo) 40%, var(--todo) 60%, transparent 60%); }
+
+nav.toc ul { list-style: none; margin: 0; padding: 0; }
+nav.toc ul ul { padding-left: 16px; }
+nav.toc .toc-heading { font-weight: 600; margin: 0 0 6px; }
+a.toc-link {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 8px; align-items: baseline;
+  padding: 3px 6px; border-radius: 6px; color: var(--ink); text-decoration: none; font-size: 0.9em;
+}
+.toc-plain a.toc-link { grid-template-columns: minmax(0, 1fr); }
+a.toc-link:hover { background: var(--code-bg); }
+a.toc-link > .icon { align-self: start; margin-top: 6px; }
+nav.toc li.done > a.toc-link .toc-title { color: var(--ink-2); }
+nav.toc li.dropped > a.toc-link .toc-title, details.sec[data-status="dropped"] > summary .sec-title { color: var(--ink-2); text-decoration: line-through; }
+
+details.sec { background: var(--surface); border: 1px solid var(--hairline); border-radius: 8px; margin: 10px 0; }
+details.sec details.sec { margin: 10px 0; }
+details.sec > summary {
+  list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px;
+  flex-wrap: wrap; padding: 8px 14px;
+}
+details.sec > summary::-webkit-details-marker { display: none; }
+details.sec:target > summary { outline: 2px solid var(--link); outline-offset: -2px; border-radius: 8px; }
+.chev { width: 0; height: 0; border-style: solid; border-width: 5px 0 5px 7px; border-color: transparent transparent transparent var(--ink-2); transition: transform 0.1s; flex: none; }
+details.sec[open] > summary .chev { transform: rotate(90deg); }
+.sec-title { font-size: 1.05em; font-weight: 600; margin: 0; flex: 1 1 320px; }
+.sec-body { padding: 0 18px 10px 18px; border-top: 1px solid var(--hairline); }
+.source { margin: 8px 0 0; color: var(--ink-2); font-size: 12px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+.source a { color: inherit; }
+.source-links { margin: 10px 0 0; font-size: 0.9em; color: var(--ink-2); }
+
+ul.contains-task-list { padding-left: 1.6em; }
+li.task-list-item { list-style: none; }
+.task-list-item-checkbox { margin: 0 0.4em 0 -1.4em; vertical-align: middle; }
+li.task-list-item.checked { color: var(--ink-2); }
+li.task-list-item:not(.checked) { color: var(--ink); }
+</style>
+</head>
+<body>
+<div class="layout">
+<aside class="side">
+<header class="page">
+<p class="page-title">Moss dbh-as-height overlay: Implementation Plan</p>
+<p class="tally"><strong>0</strong> done · <strong>0</strong> in progress · <strong>13</strong> to do</p>
+<div class="overall"><span class="meter big" role="img" aria-label="0 of 70 steps ticked" title="0 of 70 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span><span class="count">0 of 70 steps ticked</span></div>
+<p class="source-links"><a href="plan">Plan sources</a> · <a href="../../../brainstorming/2026-11-11-moss-dbh-as-height-overlay.md">Spec</a></p>
+<div class="buttons"><button type="button" id="expand-all">Expand all</button><button type="button" id="collapse-all">Collapse all</button></div>
+</header>
+<nav class="toc" aria-label="Contents">
+<p class="toc-heading">Contents</p>
+<ul>
+<li class="toc-plain"><a class="toc-link" href="#moss-dbh-as-height-overlay-implementation-plan"><span class="toc-title">Moss dbh-as-height overlay: Implementation Plan</span></a></li>
+<li class="toc-plain"><a class="toc-link" href="#process"><span class="toc-title">Process</span></a></li>
+<li class="toc-plain"><a class="toc-link" href="#global-constraints"><span class="toc-title">Global Constraints</span></a></li>
+<li class="toc-plain"><a class="toc-link" href="#review-focus"><span class="toc-title">Review Focus</span></a></li>
+<li class="todo"><a class="toc-link" href="#task-1-ask-druel-et-al-about-the-conductance-terms-vpd-parameters"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 1: Ask Druel et al. about the conductance term's VPD parameters</span><span class="count">0/2</span></a>
+<ul>
+<li class="todo"><a class="toc-link" href="#step-0-give-sam-the-points-to-raise"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: give Sam the points to raise</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-1-send-the-message"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: send the message</span><span class="count">0/1</span></a>
+</li>
+</ul>
+</li>
+<li class="todo"><a class="toc-link" href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 2: Make the shared paths safe for zero storage and a zero crown-area exponent</span><span class="count">0/4</span></a>
+<ul>
+<li class="todo"><a class="toc-link" href="#step-0-re-check-the-guarded-sites"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: re-check the guarded sites</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-1-tests"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: tests</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-2-implement-the-guards"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: implement the guards</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-3-verify"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: verify</span><span class="count">0/1</span></a>
+</li>
+</ul>
+</li>
+<li class="todo"><a class="toc-link" href="#task-3-switch-moss-to-the-overlay"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 3: Switch moss to the overlay</span><span class="count">0/7</span></a>
+<ul>
+<li class="todo"><a class="toc-link" href="#step-0-check-the-assumptions"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: check the assumptions</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-1-scaffold-the-new-routines"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: scaffold the new routines</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-2-tests"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: tests</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-3-implement-the-code"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: implement the code</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-4-the-overlay-parameters"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 4: the overlay parameters</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-5-amend-the-main-spec"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 5: amend the main spec</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-6-verify"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 6: verify</span><span class="count">0/1</span></a>
+</li>
+</ul>
+</li>
+<li class="todo"><a class="toc-link" href="#task-4-a-closed-mat-start-test"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 4: A closed-mat start test</span><span class="count">0/4</span></a>
+<ul>
+<li class="todo"><a class="toc-link" href="#step-0-check-the-testmod-mechanics"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: check the testmod mechanics</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-1-write-the-testmod-and-the-test-entry"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: write the testmod and the test entry</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-2-amend-the-main-spec"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: amend the main spec</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-3-verify-1"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: verify</span><span class="count">0/1</span></a>
+</li>
+</ul>
+</li>
+<li class="todo"><a class="toc-link" href="#task-5-height-falls-with-leaf"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 5: Height falls with leaf</span><span class="count">0/6</span></a>
+<ul>
+<li class="todo"><a class="toc-link" href="#step-0-check-the-call-and-its-outputs"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: check the call and its outputs</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-1-tests-1"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: tests</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-2-implement-the-two-way-step"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: implement the two-way step</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-3-the-identity-script"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: the identity script</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-4-amend-the-main-spec"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 4: amend the main spec</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-5-verify"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 5: verify</span><span class="count">0/1</span></a>
+</li>
+</ul>
+</li>
+<li class="todo"><a class="toc-link" href="#task-6-stress-turnover-eq-3-and-its-counter-d_cum"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 6: Stress turnover (Eq. 3) and its counter <code>d_cum</code></span><span class="count">0/7</span></a>
+<ul>
+<li class="todo"><a class="toc-link" href="#step-0-check-the-sites"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: check the sites</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-1-scaffold"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: scaffold</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-2-tests-1"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: tests</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-3-implement-in-fates"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: implement in FATES</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-4-ctsm-namelist-and-testmod"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 4: CTSM namelist and testmod</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-5-amend-the-main-spec-1"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 5: amend the main spec</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-6-verify-1"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 6: verify</span><span class="count">0/1</span></a>
+</li>
+</ul>
+</li>
+<li class="todo"><a class="toc-link" href="#task-7-self-shading-turnover-eq-4"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 7: Self-shading turnover (Eq. 4)</span><span class="count">0/6</span></a>
+<ul>
+<li class="todo"><a class="toc-link" href="#step-0-check-the-lai"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: check the LAI</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-1-scaffold-1"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: scaffold</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-2-tests-2"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: tests</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-3-implement"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: implement</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-4-amend-the-main-spec-1"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 4: amend the main spec</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-5-verify-1"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 5: verify</span><span class="count">0/1</span></a>
+</li>
+</ul>
+</li>
+<li class="todo"><a class="toc-link" href="#task-8-cap-moss-recruitment-at-the-open-area-of-the-layer-recruits-enter"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 8: Cap moss recruitment at the open area of the layer recruits enter</span><span class="count">0/6</span></a>
+<ul>
+<li class="todo"><a class="toc-link" href="#step-0-choose-how-to-sum-the-layer"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: choose how to sum the layer</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-1-scaffold-2"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: scaffold</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-2-tests-3"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: tests</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-3-implement-1"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: implement</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-4-amend-the-main-spec-2"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 4: amend the main spec</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-5-verify-2"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 5: verify</span><span class="count">0/1</span></a>
+</li>
+</ul>
+</li>
+<li class="todo"><a class="toc-link" href="#task-9-fire-kills-moss-plants-instead-of-defoliating-them"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 9: Fire kills moss plants instead of defoliating them</span><span class="count">0/5</span></a>
+<ul>
+<li class="todo"><a class="toc-link" href="#step-0-find-a-test-route"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: find a test route</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-1-tests-2"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: tests</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-2-implement"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: implement</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-3-amend-the-main-spec"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: amend the main spec</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-4-verify"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 4: verify</span><span class="count">0/1</span></a>
+</li>
+</ul>
+</li>
+<li class="todo"><a class="toc-link" href="#task-10-druels-conductance-for-moss-water-loss"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 10: Druel's conductance for moss water loss</span><span class="count">0/7</span></a>
+<ul>
+<li class="todo"><a class="toc-link" href="#step-0-check-the-solve"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: check the solve</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-1-scaffold-3"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: scaffold</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-2-tests-4"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: tests</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-3-implement-in-fates-1"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: implement in FATES</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-4-ctsm-namelist"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 4: CTSM namelist</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-5-amend-the-main-spec-2"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 5: amend the main spec</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-6-verify-2"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 6: verify</span><span class="count">0/1</span></a>
+</li>
+</ul>
+</li>
+<li class="todo"><a class="toc-link" href="#task-11-does-eq-4-ever-act"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 11: Does Eq. 4 ever act?</span><span class="count">0/3</span></a>
+<ul>
+<li class="todo"><a class="toc-link" href="#step-0-specify-the-run"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: specify the run</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-1-write-the-analysis-script"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: write the analysis script</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-2-run-and-read"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: run and read</span><span class="count">0/1</span></a>
+</li>
+</ul>
+</li>
+<li class="todo"><a class="toc-link" href="#task-12-guards-at-the-sites-that-read-dbh"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 12: Guards at the sites that read dbh</span><span class="count">0/4</span></a>
+<ul>
+<li class="todo"><a class="toc-link" href="#step-0-find-the-sites"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: find the sites</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-1-write-the-guard-spec"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: write the guard spec</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-2-sam-reviews-the-guard-spec"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: Sam reviews the guard spec</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-3-write-the-sub-tasks"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: write the sub-tasks</span><span class="count">0/1</span></a>
+</li>
+</ul>
+</li>
+<li class="todo"><a class="toc-link" href="#task-13-parameterization"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 13: Parameterization</span><span class="count">0/9</span></a>
+<ul>
+<li class="todo"><a class="toc-link" href="#step-0-is-there-a-reply"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: is there a reply?</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-1-the-live-mat-carbon-density-and-what-depends-on-it"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: the live-mat carbon density, and what depends on it</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-2-the-footprint-and-the-recruit-height"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: the footprint and the recruit height</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-3-leaf-longevity"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: leaf longevity</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-4-leaf-nc-and-the-respiration-baserate"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 4: leaf N:C and the respiration baserate</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-5-the-conductance-parameters"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 5: the conductance parameters</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-6-k_l_max"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 6: <code>k_l_max</code></span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-7-the-clumping-index"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 7: the clumping index</span><span class="count">0/1</span></a>
+</li>
+<li class="todo"><a class="toc-link" href="#step-8-regenerate-review-and-verify"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 8: regenerate, review, and verify</span><span class="count">0/1</span></a>
+</li>
+</ul>
+</li>
+<li class="toc-plain"><a class="toc-link" href="#self-review-checklist-run-after-writing-completed-2026-12-14"><span class="toc-title">Self-review checklist (run after writing; completed 2026-12-14)</span></a></li>
+</ul>
+</nav>
+</aside>
+<main>
+<details class="sec" id="moss-dbh-as-height-overlay-implementation-plan">
+<summary><span class="chev" aria-hidden="true"></span><h1 class="sec-title">Moss dbh-as-height overlay: Implementation Plan</h1></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/overview.md">plan/overview.md</a></p>
+<blockquote>
+<p><strong>For agentic workers:</strong> REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development to implement this plan task-by-task, with the <strong>custom orchestration loop</strong> defined in the main plan's &quot;Process&quot; section (<code>docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/execution-process.md</code>), as adapted in this plan's &quot;Process&quot; section. Steps use checkbox (<code>- [ ]</code>) syntax for tracking.</p>
+</blockquote>
+<p><strong>Goal:</strong> Give FATES moss a growth scheme built from quantities moss has: dbh becomes mat height in centimetres, leaf carbon, height, and crown area become one quantity tied by a fixed footprint and a live-mat carbon density, height falls as well as rises with leaf mass, and Druel et al.'s (2017) stress and self-shading losses limit standing biomass.</p>
+<p><strong>Architecture:</strong> Moss keeps dbh as its only size state and FATES's carbon-only PARTEH allocation. Parameters alone make every allometry the bulk-density identity, <code>leaf = (dbh ÷ 100) × A × ρ</code>, and zero every pool but leaf and reproduction. A handful of moss-only branches, each testing <code>prt_params%vascular == ifalse</code>, supply what parameters cannot: a downward dbh step after leaf loss, a deficit draw from leaf, the two Druel loss terms with their cohort counter <code>d_cum</code>, a recruitment cap, a fire kill rule, and Druel's conductance term. Guards on two shared divisions make zero storage and a zero crown-area exponent safe. Nothing that reads dbh needs a moss branch for correctness, because dbh is a real size; a later task in this plan adds guards at those sites so a future parameter change cannot make them read mat height as a tree diameter.</p>
+<p><strong>Tech Stack:</strong> Fortran (FATES submodule and CTSM), FATES pFUnit unit tests (<code>src/fates/testing/run_unit_tests.py</code>), the moss parameter generator <code>src/fates/tools/make_moss_params.py</code> and the JSON parameter file it writes, CTSM namelist plumbing (Perl/XML), CTSM testmods.</p>
+<p><strong>Spec:</strong> <code>docs/brainstorming/2026-11-11-moss-dbh-as-height-overlay.md</code>, accepted 2026-12-14. Where it cites the companion design (<code>docs/brainstorming/2026-11-10-moss-leaf-repro-allocation.md</code>, &quot;design line N&quot;) for a decision that carries over, that design is part of the spec too. Code citations in the spec are to FATES <code>aad460bd8</code>. The main spec, <code>docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md</code>, is amended section by section by the task whose change makes its text untrue, in that task's own commit (Sam, 2026-12-14).</p>
+<p><strong>Where this sits:</strong> this plan is <a href="../2026-08-19-moss-grass-pft/plan/task-12-step-04.md">Step 4 of the main plan's Task 12</a>. It runs after main-plan Step 3h, and every later step of <a href="../2026-08-19-moss-grass-pft/plan/task-12.md">the main plan's Task 12</a> waits for all of it, its parameterization task included. That ordering is load-bearing: <a href="../2026-08-19-moss-grass-pft/plan/task-12-step-06.md">main-plan Step 6</a> takes ρ from this plan's <a href="#task-13-parameterization" class="task-ref">Task 13</a>, and <a href="../2026-08-19-moss-grass-pft/plan/task-12-step-08.md">main-plan Step 8</a> tunes the moss wetness window against moss GPP, which this plan's geometry, SLA, respiration, and conductance changes all move.</p>
+</div>
+</details>
+<details class="sec" id="process">
+<summary><span class="chev" aria-hidden="true"></span><h2 class="sec-title">Process</h2></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/execution-process.md">plan/execution-process.md</a></p>
+<p>This plan runs under the main plan's custom orchestration loop (<code>docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/execution-process.md</code>): an orchestrator Step 0 per task, an implementer subagent, spec-compliance and code-review subagents, a commit, then Sam's review, which may include running the system tests the task names. The main plan's standing verification rule, its git choreography (FATES first, then the CTSM commit that moves the <code>src/fates</code> pointer and <code>fxtag</code> together), its rule against <code>git checkout</code>/<code>restore</code>/<code>stash</code>/<code>clean</code> on tracked files, and its <code>ERS</code>/<code>ERP</code> <code>STOP_N</code> rule all apply unchanged. What differs or is added here:</p>
+<ul>
+<li><strong>Branches (Sam, 2026-12-14).</strong> CTSM work is committed on <code>moss-dbh-as-height-overlay</code>, branched from <code>adrianna-moss-grass-pft</code>. FATES work is committed on a FATES branch of the same name, created from the tip of <code>daily-wetness-proxy</code> (<code>5597c5222</code>) before the first FATES commit. That tip is ahead of the CTSM pointer (<code>aad460bd8</code>), so the first CTSM commit that moves the pointer also records it.</li>
+<li><strong>Tests are written before the implementer.</strong> Wherever a task's step says &quot;test-writing agent&quot;, that agent is dispatched before the implementer, runs its tests, commits them on their own, and supplies the red or mutation evidence the <code>writing-tests-before-the-implementer</code> skill requires. Mutation checks are committed, shown red, then <code>git revert</code>ed. Where a task adds a new routine or field, its tests cannot compile before it exists, so a scaffold step lands the interface first (bodies that do nothing or return 0) and the tests are written against the scaffold.</li>
+<li><strong>Spec amendments.</strong> The main spec, <code>docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md</code>, is amended by the orchestrator, section by section, in the commit of the task whose change makes the old text untrue, with an &quot;Amended YYYY-MM-DD&quot; note in the style the spec already uses (Sam, 2026-12-14).</li>
+<li><strong>Plan pages.</strong> Every commit that changes a file in this plan's <code>plan/</code> re-renders this plan's page, as the main plan's &quot;Git choreography&quot; says for its own: <code>conda run -n plan_render python docs/superpowers/tools/render_plan.py docs/superpowers/plans/2026-12-14-moss-dbh-as-height-overlay</code>, or, where <code>conda run</code> fails, the same script under the <code>plan_render</code> env's own interpreter. A commit that changes the main plan re-renders the main plan's page too.</li>
+<li><strong>Ticks.</strong> Tick a step's box inside the commit that completes it. Steps run by Sam are ticked by the orchestrator once Sam reports the outcome.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="global-constraints">
+<summary><span class="chev" aria-hidden="true"></span><h2 class="sec-title">Global Constraints</h2></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/global-constraints.md">plan/global-constraints.md</a></p>
+<ul>
+<li><strong>Tasks run strictly in order, and several orderings are load-bearing.</strong>
+<ul>
+<li><a href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" class="task-ref">Task 2</a> before <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>: <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>'s parameters give moss a storage target of 0 and a crown-area exponent of 0, which reach the two divisions <a href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" class="task-ref">Task 2</a> guards on the first day and at the first fusion, and give moss a storage pool of 0, which the termination test <a href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" class="task-ref">Task 2</a> exempts moss from would cull the day after each cohort is created.</li>
+<li>Within <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>, the deficit draw lands with the parameters: with zero storage and no draw from leaf, every deficit day drives moss storage negative.</li>
+<li><a href="#task-4-a-closed-mat-start-test" class="task-ref">Task 4</a> after <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>: a negative <code>fates_recruit_init_density</code> is a mat height only under <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>'s height allometry. <a href="#task-4-a-closed-mat-start-test" class="task-ref">Task 4</a> before Tasks 5–10: their expected system-test outcomes are read from the closed-mat test, where moss has a full canopy rather than a token cover.</li>
+<li><a href="#task-5-height-falls-with-leaf" class="task-ref">Task 5</a> before Tasks 6 and 7: without the downward dbh step their losses are refilled before height can fall, and <a href="#task-5-height-falls-with-leaf" class="task-ref">Task 5</a>'s identity check is the instrument their verify steps use.</li>
+<li><a href="#task-6-stress-turnover-eq-3-and-its-counter-d_cum" class="task-ref">Task 6</a> before <a href="#task-7-self-shading-turnover-eq-4" class="task-ref">Task 7</a>: <a href="#task-6-stress-turnover-eq-3-and-its-counter-d_cum" class="task-ref">Task 6</a> adds the extra-turnover argument to <code>PRTMaintTurnover</code> that <a href="#task-7-self-shading-turnover-eq-4" class="task-ref">Task 7</a> adds to.</li>
+<li><a href="#task-11-does-eq-4-ever-act" class="task-ref">Task 11</a> before <a href="#task-13-parameterization" class="task-ref">Task 13</a>: <a href="#task-11-does-eq-4-ever-act" class="task-ref">Task 11</a> measures whether Eq. 4 acts at the 550-day longevity, which <a href="#task-13-parameterization" class="task-ref">Task 13</a>'s longevity choice needs.</li>
+<li><a href="#task-13-parameterization" class="task-ref">Task 13</a> last, and not before Druel et al. have replied to <a href="#task-1-ask-druel-et-al-about-the-conductance-terms-vpd-parameters" class="task-ref">Task 1</a> (Sam, 2026-12-14).</li>
+</ul>
+</li>
+<li><strong>Non-moss PFTs stay bit-for-bit,</strong> and so does every run with <code>use_fates_moss = .false.</code>, including restart and history file shapes with a standard parameter file (main plan's Global Constraints). Every moss-only branch tests <code>prt_params%vascular(ft) == ifalse</code>. A guard on a path every PFT takes is written so that it cannot change a value for a PFT that never reached the guarded case.</li>
+<li><strong><code>fates_alloc_store_priority_frac</code> stays 0 for moss</strong> as long as the downward dbh step sits in <code>EvaluateAndCorrectDBH</code> (spec, open question 3). <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>'s startup check enforces it.</li>
+<li><strong>New moss scalars go on the CTSM namelist</strong> (<code>clm_inparm</code> → <code>set_fates_ctrlparms</code> → <code>hlm_*</code>), with defaults in <code>namelist_defaults_ctsm.xml</code>, an entry in <code>namelist_definition_ctsm.xml</code> whose description states the valid range, and a range check in <code>src/main/controlMod.F90</code>'s <code>if (use_fates_moss)</code> block, all in the task that adds the scalar (Sam, 2026-12-14). Per-PFT values go in the FATES parameter file, through <code>src/fates/tools/make_moss_params.py</code>. Code in PARTEH and in <code>LeafBiophysicsMod</code> receives such scalars through arguments or <code>lb_params</code>, as <code>moss_co2_film_min</code> does, and never reads <code>hlm_*</code> directly.</li>
+<li><strong>The moss parameter file is generated.</strong> Change <code>fates_params_moss.json</code> only by editing <code>make_moss_params.py</code> and rerunning it with the command in its header; the output must be byte-reproducible.</li>
+<li><strong>New history variables</strong> follow the main plan's rule: registered unconditionally in <code>main/FatesHistoryInterfaceMod.F90</code> with <code>use_default='active'</code> and the <code>! TODO: Before merge, change these to default 'inactive'</code> comment, per-PFT (<code>_PF</code>) where the quantity is per PFT, and appended to the <code>FatesNvp</code> testmod with <code>hist_fincl1 += 'VAR'</code> in the same task. New moss restart variables are registered only under <code>hlm_use_moss == itrue</code>, as <code>fates_moss_fines</code> is.</li>
+<li><strong>Code citations</strong> in the spec and in this plan are to FATES <code>aad460bd8</code>. Each task's Step 0 re-checks the ones that task relies on.</li>
+<li><strong>No whitespace-only changes.</strong> Do not re-align declarations, <code>use</code> blocks, <code>=</code>, <code>::</code>, or trailing comments to fit a new line; do not strip trailing whitespace or reindent untouched lines. Before committing, <code>git diff --numstat</code> and <code>git diff -w --numstat</code> must agree for every file, in both repositories.</li>
+<li><strong>Never push.</strong> Commit only.</li>
+<li><strong>Commit messages:</strong> body at most 200 words, wrapped at 72 columns; no restated code comments, derivations, unsourced numbers, or development history; verification status stated honestly, including &quot;not run&quot;. End with the co-author trailer from the session's own attribution instructions, naming whichever model wrote the commit.</li>
+<li><strong>Testing division of labour.</strong> Claude builds CTSM-FATES (<code>cd test-bld-adrianna-moss-grass-pft &amp;&amp; qcmd -- ./case.build</code> from the top of the checkout; if the case is missing, ask Sam rather than creating one) and runs the FATES unit tests covering touched code. Claude runs nothing that runs CTSM-FATES, and does not run new diagnostics scripts on model output: Sam runs them, after a review-agent pass on each script.</li>
+<li><strong>FATES unit tests</strong> run from <code>src/fates/testing/</code> as <code>env -u __NCARENV_TMPDIR python run_unit_tests.py -t &lt;name&gt;</code>, with <code>python</code> from the <code>ctsm_pylib</code> env. Never create or modify a conda env; if <code>ctsm_pylib</code> cannot run the tests, stop and tell Sam.</li>
+<li><strong>Skills to invoke before starting, named in every dispatch:</strong> any agent whose work involves <code>.pf</code> files (writing, making pass, or reviewing) invokes <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code>; any agent touching <code>testlist_clm.xml</code>, a testmod, or <code>ExpectedTestFails.xml</code> invokes <code>ctsm-system-tests</code>.</li>
+<li><strong>A false claim is cut; a failed capability is a stop.</strong> When a citation or a statement in the spec or this plan turns out false, correct it, record it, report it, and carry on. When a step that exists to confirm something comes back negative and the task can no longer do what it is scoped to do, stop and report to Sam. Do not document the failure as a limitation, drop the affected part, or work around it.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="review-focus">
+<summary><span class="chev" aria-hidden="true"></span><h2 class="sec-title">Review Focus</h2></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/review-focus.md">plan/review-focus.md</a></p>
+<ol>
+<li><strong>A moss cohort whose daily deficit exceeds its leaf.</strong> A dying mat must not reach dbh ≤ 0, which two sites abort on; the draw stops at a floor, the cohort is culled the next day by the leaf test, and mass is conserved. <em><a href="#step-2-tests" class="task-ref">Task 3 Step 2</a>: unit test.</em></li>
+<li><strong>A non-moss PFT passing through the shared guards.</strong> A positive storage target must give exactly today's refill, and a nonzero crown-area exponent today's inverse. <em><a href="#step-1-tests" class="task-ref">Task 2 Step 1</a>: mirror unit tests.</em></li>
+<li><strong>Moss under snow.</strong> NPP exactly 0 must count as a stress day, so a long winter integrates Eq. 3 to its full loss. <em><a href="#step-2-tests-1" class="task-ref">Task 6 Step 2</a>: unit test.</em></li>
+<li><strong>A VPD above a₁ ÷ b₁.</strong> Druel's conductance term must be 0, not negative, and no light or a non-positive Ci − Γ* must give 0 rather than a division. <em><a href="#step-2-tests-4" class="task-ref">Task 10 Step 2</a>: unit test.</em></li>
+<li><strong>A patch split, a fusion, or a restart in the middle of a stress run.</strong> <code>d_cum</code> must survive all three: copied on split, taken from the larger-biomass parent on fusion, restored on restart. <em><a href="#step-2-tests-1" class="task-ref">Task 6 Step 2</a>: unit test of <code>Copy</code>; <a href="#step-6-verify-1" class="task-ref">Task 6 Step 6</a>: the nocomp <code>ERS_Ld731</code> moss test.</em></li>
+</ol>
+</div>
+</details>
+<details class="sec" id="task-1-ask-druel-et-al-about-the-conductance-terms-vpd-parameters" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 1: Ask Druel et al. about the conductance term's VPD parameters</h3><span class="count">0/2</span><span class="meter mini" role="img" aria-label="0 of 2 steps ticked" title="0 of 2 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-01.md">plan/task-01.md</a></p>
+<p>The spec makes this an early task, so that a reply has time to arrive before <a href="#task-13-parameterization" class="task-ref">Task 13</a> needs it. <a href="#task-13-parameterization" class="task-ref">Task 13</a> does not start without one (Sam, 2026-12-14). No code changes.</p>
+<p><strong>Files:</strong> none.</p>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Produces: the date the message was sent, recorded in Step 1, and later the reply, which <a href="#step-0-is-there-a-reply" class="task-ref">Task 13 Step 0</a> checks for.</li>
+</ul>
+<details class="sec" id="step-0-give-sam-the-points-to-raise" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: give Sam the points to raise</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-01-step-00.md">plan/task-01-step-00.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator): give Sam bullet points, not prose, for a message to Druel et al.</strong> Cover:</p>
+<ul>
+<li>b₁ = 0.41 kPa⁻¹ against the paper's text, which says a₁ and b₁ were chosen so that conductance is almost independent of VPD, while 0.41 is three times the grass value of 0.14 and gives a steeper response (&quot;Parameters from Druel et al. beyond the allometry&quot; in the spec). The question is what they meant, and which values their runs used.</li>
+<li><code>x = a₁ − b₁ × VPD</code> reaches 0 at a VPD of 2.07 kPa and <code>fvpd</code> is negative above it; ORCHIDEE's <code>diffuco.f90</code> has no guard. Did their runs ever reach that VPD?</li>
+<li>Which <code>k_l_max</code> their runs used: Table 2 prints 0.05 d⁻¹, while the supplement's search range (0.005–0.025) and posterior (0.0050) and the code default (<code>npp0_c(4)</code>) all give 0.005 (spec, &quot;Decline: Eq. 3 and Eq. 4&quot;). The spec asks to revisit the 0.005 if their runs used 0.05.</li>
+</ul>
+<p>Wording, recipients, and channel are Sam's.</p>
+</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-1-send-the-message" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: send the message</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-01-step-01.md">plan/task-01-step-01.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (Sam): send it.</strong> The orchestrator records the date here when Sam reports it, and ticks this box. <a href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" class="task-ref">Task 2</a> does not wait for a reply.</li>
+</ul>
+</div>
+</details>
+</div>
+</details>
+<details class="sec" id="task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 2: Make the shared paths safe for zero storage and a zero crown-area exponent</h3><span class="count">0/4</span><span class="meter mini" role="img" aria-label="0 of 4 steps ticked" title="0 of 4 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-02.md">plan/task-02.md</a></p>
+<p>Guard work that must leave every answer bit-for-bit, moss included: none of the guarded cases is reached at the current moss parameters. It exists so that <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>'s parameters can run. Four changes: a floor on the storage target in the refill fraction, a zero-exponent return in the crown-area inverse, a moss exemption from the storage termination test, and a startup error for moss under CNP mode. It also commits the phase-3 unit test written 2026-12-14 (spec, open question 6), which is uncommitted in the FATES tree today.</p>
+<p><strong>Files (FATES, paths relative to <code>src/fates/</code>):</strong></p>
+<ul>
+<li>Modify: <code>parteh/PRTAllometricCarbonMod.F90</code> (the storage-target fraction in phase 1, <code>:604</code>)</li>
+<li>Modify: <code>biogeochem/FatesAllometryMod.F90</code> (<code>carea_2pwr</code>, before the inverse at <code>:2676</code>)</li>
+<li>Modify: <code>biogeochem/EDCohortDynamicsMod.F90</code> (<code>terminate_cohorts</code>, the storage disjunct at <code>:366-367</code>)</li>
+<li>Modify: <code>main/EDPftvarcon.F90</code> (<code>FatesCheckParams</code>, after the moss/vascular consistency check at <code>:1007-1020</code>)</li>
+<li>Test: <code>testing/tests/unit/moss_prt_phase3_test/</code> (existing, untracked) and its registrations in <code>testing/CMakeLists.txt</code> and <code>testing/config/unit.cfg</code> (existing, uncommitted)</li>
+<li>Test (new): <code>testing/tests/unit/moss_overlay_test/</code> with <code>CMakeLists.txt</code>, <code>test_MossCrownAreaInverse.pf</code>, and <code>test_MossStorageRefill.pf</code>; register it as <code>moss_overlay</code> in <code>testing/CMakeLists.txt</code> and <code>testing/config/unit.cfg</code></li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Produces: <code>carea_allom(dbh, nplant, site_spread, ipft, crowndamage, c_area, inverse=.true.)</code> sets <code>dbh = fates_unset_r8</code> when <code>fates_allom_d2bl2 + fates_allom_blca_expnt_diff</code> is 0, which fusion's existing fallback (<code>EDCohortDynamicsMod.F90:887-889</code>) turns into the number-weighted mean dbh. The phase-1 storage refill sends nothing to storage when the storage target is 0. A cohort of a non-vascular PFT is never terminated for low storage. A run with a non-vascular PFT and <code>hlm_parteh_mode == prt_cnp_flex_allom_hyp</code> stops at startup.</li>
+<li>Produces for later tasks: the <code>moss_overlay</code> unit-test directory, which Tasks 3, 5, 6, 7, and 10 add <code>.pf</code> files to.</li>
+</ul>
+<details class="sec" id="step-0-re-check-the-guarded-sites" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: re-check the guarded sites</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-02-step-00.md">plan/task-02-step-00.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator).</strong> Re-check, at the FATES head:
+<ul>
+<li>The refill at <code>PRTAllometricCarbonMod.F90:603-607</code> is <code>store_target_fraction = max(0.0_r8, store_c/target_store_c)</code> and runs whenever <code>carbon_balance &gt;= 0</code>, so a zero target is 0 ÷ 0.</li>
+<li><code>carea_2pwr</code> is private and its inverse is <code>dbh = (c_area / spreadterm) ** (1./crown_area_to_dbh_exponent)</code>; <code>carea_allom</code>'s own <code>fates_unset_r8</code> check is skipped for leaf mode 2 (<code>:552-555</code>, <code>:575-586</code>), so the return must be set inside <code>carea_2pwr</code>.</li>
+<li>The termination disjunct is <code>store_c &lt; 1e-10_r8</code> at <code>EDCohortDynamicsMod.F90:366-367</code>.</li>
+<li>Nothing rejects a non-vascular PFT under CNP yet; <code>FatesCheckParams</code> has <code>hlm_parteh_mode</code> in scope.</li>
+<li>Whether <code>terminate_cohorts</code> can be reached from the FATES unit harness with the existing patch and cohort factories (see <code>count_cohorts_test</code>, <code>insert_cohort_test</code>). If it can, <a href="#step-1-tests" class="task-ref">Step 1</a> tests the exemption; if not, the exemption's evidence is <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>'s verify step (moss survives with zero storage), and <a href="#step-1-tests" class="task-ref">Step 1</a> says so.</li>
+</ul>
+</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-1-tests" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: tests</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-02-step-01.md">plan/task-02-step-01.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (test-writing agent).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first.</p>
+<ul>
+<li><strong>Commit the phase-3 test as it stands,</strong> with its two registrations. It is green-throughout, so it owes a mutation: for example, make <code>AllomCGrowthDeriv</code> use <code>seed_alloc</code> alone on the mature branch (<code>PRTAllometricCarbonMod.F90:1077</code>), commit, show the 95/5 assertions red, and revert. Do not edit the test.</li>
+<li><strong><code>test_MossCrownAreaInverse.pf</code></strong>, calling public <code>carea_allom</code> with the moss column's parameters overridden in memory (leaf mode 2, <code>d2bl2</code> 1, <code>blca_expnt_diff</code> −1, <code>d2ca_coefficient_min</code> = <code>_max</code> = 0.005):
+<ul>
+<li><code>carea_inverse_zeroExponent_returnsUnset</code>: inverse at a crown area of 0.01 m² for 3 plants returns <code>dbh == fates_unset_r8</code>. Red-first: today the division by zero traps under the harness's <code>-fpe0</code> build, and the abort is the red.</li>
+<li><code>carea_forward_zeroExponent_isFootprintAtAnyDbh</code>: forward crown area per plant is 0.005 m² at dbh 0.7 and at dbh 13. Green-throughout; owes a mutation.</li>
+<li><code>carea_inverse_nonzeroExponent_roundTrips</code>: a mirror with <code>blca_expnt_diff</code> −0.5: forward then inverse returns the starting dbh to 1e-12 relative. Green-throughout; its mutation makes the new zero-exponent return unconditional.</li>
+</ul>
+</li>
+<li><strong><code>test_MossStorageRefill.pf</code></strong>, running phase 1 of <code>DailyPRTAllometricCarbon</code> on a cohort built as the phase-3 test builds one (call <code>prt%ZeroRates()</code> after setting state, and <code>PRTDerivedParams()</code> after reading parameters, or phase 1 silently reads uninitialised turnover):
+<ul>
+<li><code>phase1_zeroStorageTarget_positiveBalance_storesNothing</code>: storage cushion 0, storage 0, a positive balance; after phase 1 storage is exactly 0 and the balance unchanged. Red-first: the 0 ÷ 0 traps today.</li>
+<li><code>phase1_positiveStorageTarget_refillUnchanged</code>: a mirror on a grass column with a positive target and storage below it: the storage flux equals the value computed from the refill formula at <code>:603-607</code> by hand in the test. Green-throughout; its mutation raises the floor to a value above the target.</li>
+</ul>
+</li>
+<li><strong>Exemption test</strong>, only if <a href="#step-0-re-check-the-guarded-sites" class="task-ref">Step 0</a> found <code>terminate_cohorts</code> reachable: a moss cohort with storage 0 and positive leaf survives a level-2 call, and a grass mirror with storage 0 is terminated as C-starved.</li>
+</ul>
+<p>Run <code>run_unit_tests.py -t moss_overlay</code> and <code>-t moss_prt_phase3</code>; confirm the new tests ran. Commit the tests alone, in FATES.</p>
+</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-2-implement-the-guards" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: implement the guards</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-02-step-02.md">plan/task-02-step-02.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2 (implementer).</strong> Invoke <code>pfunit-tests</code> first. Do not edit any test file.</p>
+<ul>
+<li>Floor the divisor in the storage-target fraction at <code>nearzero</code>: <code>store_c / max(target_store_c, nearzero)</code>. Do not reorder the refill's operations. For any target above <code>nearzero</code> the value is unchanged.</li>
+<li>In <code>carea_2pwr</code>, when the inverse is requested and <code>crown_area_to_dbh_exponent</code> is 0 (compare with <code>abs(...) &lt; nearzero</code>), set <code>dbh = fates_unset_r8</code> and return before the division. A comment says that a zero exponent is a crown area independent of dbh, which moss's fixed footprint uses, so no dbh can be recovered and fusion falls back to the number-weighted mean.</li>
+<li>In <code>terminate_cohorts</code>, apply the <code>store_c &lt; 1e-10_r8</code> disjunct only to vascular PFTs. The leaf + sapwood + fine-root disjunct still applies to moss, and is what culls a moss cohort whose leaf is exhausted. The comment says moss has no storage pool (spec, &quot;Allocation and pools&quot;).</li>
+<li>In <code>FatesCheckParams</code>, after the moss/vascular consistency check, stop with an <code>endrun</code> message when <code>hlm_parteh_mode == prt_cnp_flex_allom_hyp</code> and any PFT is non-vascular: the moss branches exist only in the carbon-only allocation.</li>
+</ul>
+<p>Run both unit suites (all green), build, review, and commit FATES, then CTSM (pointer, <code>fxtag</code>, ticks).</p>
+</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-3-verify" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 3: verify</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-02-step-03.md">plan/task-02-step-03.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3 (Sam, during review).</strong> Expected: no answer changes in any system test, moss included, because none of the guarded cases arises at the current moss parameters (storage target positive, crown-area exponent 1.2222, and no moss cohort terminated on storage since <a href="../2026-08-19-moss-grass-pft/plan/task-12-step-03e.md">main-plan Step 3e's fix</a>). A moss answer that changes is a finding to report before <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>.</li>
+</ul>
+</div>
+</details>
+</div>
+</details>
+<details class="sec" id="task-3-switch-moss-to-the-overlay" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 3: Switch moss to the overlay</h3><span class="count">0/7</span><span class="meter mini" role="img" aria-label="0 of 7 steps ticked" title="0 of 7 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-03.md">plan/task-03.md</a></p>
+<p>The answer-changing task. Moss's parameters become the overlay's, so dbh is mat height in centimetres and leaf, height, and crown area are one quantity; the pools other than leaf and reproduction become zero; moss recruits start at full trim; and a deficit day takes its carbon from leaf instead of from the storage moss no longer has. A startup check pins the parameter settings the moss code relies on.</p>
+<ol>
+<li><strong>The deficit draw cannot land later than the parameters.</strong> With zero storage and no draw from leaf, phase 1 sends each deficit to storage (<code>PRTAllometricCarbonMod.F90:591-596</code>) and drives it negative.</li>
+<li><strong>The recruit trim is set in five places, not one.</strong> <code>bleaf</code>, <code>bfineroot</code>, <code>bsap_allom</code>, and <code>bstore_allom</code> at <code>EDPhysiologyMod.F90:2609-2617</code>, the <code>create_cohort</code> call at <code>:2796</code>, and <code>UpdateRecruitStoich</code> at <code>parteh/PRTParamsFATESMod.F90:1359-1365</code> all read <code>init_recruit_trim</code>.</li>
+</ol>
+<p><strong>Files (FATES):</strong></p>
+<ul>
+<li>Modify: <code>tools/make_moss_params.py</code>; regenerate <code>parameter_files/fates_params_moss.json</code></li>
+<li>Modify: <code>biogeochem/FatesAllometryMod.F90</code> (new public <code>dbh_from_bleaf</code>)</li>
+<li>Modify: <code>parteh/PRTAllometricCarbonMod.F90</code> (moss deficit draw in phase 1)</li>
+<li>Modify: <code>biogeochem/EDPhysiologyMod.F90</code>, <code>parteh/PRTParamsFATESMod.F90</code> (recruit trim)</li>
+<li>Modify: <code>main/EDPftvarcon.F90</code> (moss configuration check)</li>
+<li>Test: <code>testing/tests/unit/moss_overlay_test/test_MossDbhFromLeaf.pf</code>, <code>test_MossDeficitDraw.pf</code></li>
+</ul>
+<p><strong>Files (CTSM, orchestrator):</strong> <code>docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md</code> §3, §4, §12.</p>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Consumes: <a href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" class="task-ref">Task 2</a>'s guards.</li>
+<li>Produces: <code>subroutine dbh_from_bleaf(bl, ipft, crowndamage, canopy_trim, elongf_leaf, d)</code> in <code>FatesAllometryMod</code> (<code>real(r8), intent(in) :: bl, canopy_trim, elongf_leaf</code>; <code>integer(i4), intent(in) :: ipft, crowndamage</code>; <code>real(r8), intent(out) :: d</code>), the exact inverse of <code>bleaf</code> under leaf mode 2, which <a href="#task-5-height-falls-with-leaf" class="task-ref">Task 5</a> reuses. A function <code>recruit_canopy_trim(ipft)</code> returning 1 for a non-vascular PFT and <code>init_recruit_trim</code> otherwise. The overlay's moss parameter column.</li>
+</ul>
+<details class="sec" id="step-0-check-the-assumptions" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: check the assumptions</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-03-step-00.md">plan/task-03-step-00.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator).</strong>
+<ul>
+<li>Confirm the phase-1 order: the <code>leaf_c0</code> snapshot at <code>:470</code> is taken before the turnover replacement (<code>:556-584</code>) and the storage draw (<code>:591-596</code>), and <code>net_alloc</code> is updated from <code>leaf_c(1) − leaf_c0(1)</code> only (<code>:954-955</code>). The draw therefore takes from <code>leaf_c(1)</code>, which holds all moss leaf only while moss has one leaf age class; the startup check below requires it.</li>
+<li>Derive the respiration baserate. The spec (B4) converts Druel's <code>fm_resp</code>, 2.57 × 10⁻³ gC gC⁻¹ d⁻¹ at 0 °C, by dividing by 86,400 s d⁻¹, by leaf N:C, and by FATES's leaf maintenance-respiration temperature factor at 0 °C for the respiration model moss uses, giving &quot;about 2.91e-6&quot; gC gN⁻¹ s⁻¹ at N:C 0.04 by unverified arithmetic. Find that temperature factor in the code. If the result differs from 2.91e-6 by more than 1%, stop and report to Sam: the spec's number is then wrong and the choice of reference is his.</li>
+<li>Choose the module for <code>recruit_canopy_trim</code> so that <code>EDPhysiologyMod</code> and <code>PRTParamsFATESMod</code> can both use it without a dependency cycle, and tell the implementer.</li>
+<li>Confirm that the moss column has one leaf age class and <code>fates_phen_leaf_habit</code> evergreen.</li>
+</ul>
+</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-1-scaffold-the-new-routines" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: scaffold the new routines</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-03-step-01.md">plan/task-03-step-01.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (implementer): scaffold.</strong> Add <code>dbh_from_bleaf</code> with the Interfaces signature and a body that sets <code>d = 0._r8</code>, and <code>recruit_canopy_trim</code> returning <code>init_recruit_trim</code>, so that <a href="#step-2-tests" class="task-ref">Step 2</a>'s tests compile. Build, run the unit suites, commit FATES. Do not wire either into any caller yet.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-2-tests" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: tests</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-03-step-02.md">plan/task-03-step-02.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2 (test-writing agent).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first. Apply the overlay parameters to the moss column in memory, as the phase-3 test does: leaf mode 2, <code>d2bl1</code> 5e-4, <code>d2bl2</code> 1, <code>c2b</code> 2, <code>agb1</code> 0, <code>l2fr</code> 0, storage cushion 0, <code>fates_alloc_store_priority_frac</code> 0.</p>
+<ul>
+<li><strong><code>test_MossDbhFromLeaf.pf</code>:</strong> for dbh 0.4, 2, and 13 cm, <code>bleaf</code> then <code>dbh_from_bleaf</code> returns the starting dbh to 1e-12 relative, at trim 1 and at trim 0.8, with <code>elongf_leaf</code> 1. Red-first against the scaffold.</li>
+<li><strong><code>test_MossDeficitDraw.pf</code>,</strong> phase 1 on a moss cohort on the identity (with <code>ZeroRates()</code> and <code>PRTDerivedParams()</code> as in <a href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" class="task-ref">Task 2</a>):
+<ul>
+<li><code>phase1_mossDeficit_drawsFromLeaf</code>: a deficit of a quarter of the leaf. After phase 1, leaf has fallen by exactly the deficit, storage is still 0, the balance is 0, dbh is <code>leaf ÷ (d2bl1 ÷ c2b)</code>, and <code>CheckMassConservation</code> passes. Red-first: today the deficit goes to storage.</li>
+<li><code>phase1_mossDeficitExceedsLeaf_stopsAtFloor</code>: a deficit twice the leaf. Leaf ends at the floor <a href="#step-3-implement-the-code" class="task-ref">Step 3</a> defines, dbh is positive and on the identity, the rest of the deficit is in storage, and mass is conserved. Red-first.</li>
+<li><code>phase1_mossSurplus_leafUnchanged</code>: a positive balance leaves leaf and dbh unchanged in phase 1. Green-throughout; its mutation applies the draw to any nonzero balance.</li>
+<li><code>phase1_grassDeficit_drawsFromStorage</code>: a grass mirror with storage: the deficit comes from storage, as today. Green-throughout; its mutation removes the vascular test from the draw.</li>
+</ul>
+</li>
+</ul>
+<p>Run, confirm the new tests ran, and commit the tests alone in FATES.</p>
+</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-3-implement-the-code" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 3: implement the code</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-03-step-03.md">plan/task-03-step-03.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3 (implementer).</strong> Invoke <code>pfunit-tests</code> first. Do not edit any test file.</p>
+<ul>
+<li><code>dbh_from_bleaf</code>: invert <code>bleaf</code> exactly as <code>bleaf</code> computes it under leaf mode 2, including <code>canopy_trim</code>, <code>elongf_leaf</code>, and the crown-damage reduction; stop with <code>endrun</code> for any other leaf mode.</li>
+<li><strong>The deficit draw,</strong> in phase 1 of <code>DailyPRTAllometricCarbon</code>, before the negative-balance storage draw, for a non-vascular PFT with a negative balance: take <code>min(−carbon_balance, leaf_c(1) − moss_leaf_floor)</code>, never negative, from <code>leaf_c(1)</code> and add it to the balance; then set <code>dbh</code> with <code>dbh_from_bleaf</code> from the new leaf, so height does not lag a day. <code>moss_leaf_floor</code> is a named constant of 1e-11 kgC, below the 1e-10 kgC leaf + sapwood + fine-root termination threshold, so a cohort that reaches it is culled as C-starved the next day; what the floor leaves undrawn goes to storage as today. Comments cite the spec's design-line reasons, and say that the draw must follow the <code>leaf_c0</code> snapshot for PARTEH's mass check.</li>
+<li><strong>Recruit trim:</strong> implement <code>recruit_canopy_trim</code> and use it at the five sites listed in this task's summary.</li>
+<li><strong>Startup check,</strong> in <code>FatesCheckParams</code>, for each non-vascular PFT: leaf mode 2 with <code>fates_allom_d2bl2</code> = 1, <code>fates_alloc_store_priority_frac</code> = 0, <code>fates_trim_limit</code> = 1, evergreen leaf habit, and one leaf age class. Each failure's message names the parameter and the reason the moss code needs it.</li>
+</ul>
+<p>Run the unit suites (all green), build, review, and commit FATES.</p>
+</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-4-the-overlay-parameters" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 4: the overlay parameters</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-03-step-04.md">plan/task-03-step-04.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4 (implementer): parameters.</strong> In <code>make_moss_params.py</code>, add named inputs with their sources in comments: the footprint <code>MOSS_FOOTPRINT_M2 = 0.005</code> (50 cm², companion design), the live-mat carbon density <code>MOSS_MAT_C_DENSITY = 5.0</code> kgC m⁻³ (Druel et al., Eq. 7), the leaf longevity <code>MOSS_LEAF_LONGEVITY_DAYS = 550</code> (spec, open question 2), and Druel's <code>fm_resp</code> 2.57 × 10⁻³. Derive, in the script, <code>fates_allom_d2bl1 = c2b × A × ρ ÷ 100</code> from the column's own <code>fates_c2b</code>, <code>fates_allom_d2ca_coefficient_min</code> = <code>_max</code> = A, <code>fates_turnover_leaf_canopy</code> = <code>_ustory</code> = 550 ÷ 365 yr, and the respiration baserate from <code>fm_resp</code>, the column's leaf N:C, and the temperature factor <a href="#step-0-check-the-assumptions" class="task-ref">Step 0</a> found. Set the rest of the spec's parameter list (&quot;Where it goes in the code&quot;), except <code>fates_leaf_stomatal_intercept</code>, which is <a href="#task-10-druels-conductance-for-moss-water-loss" class="task-ref">Task 10</a>'s: <code>fates_allom_d2h1</code> 0.01, <code>fates_allom_d2h2</code> 1, <code>fates_allom_lmode</code> 2, <code>fates_allom_d2bl2</code> 1, <code>fates_allom_blca_expnt_diff</code> −1, <code>fates_allom_agb1</code> 0, <code>fates_allom_sai_scaler</code> 0, <code>fates_alloc_storage_cushion</code> 0, <code>fates_alloc_store_priority_frac</code> 0, <code>fates_leaf_slatop</code> = <code>fates_leaf_slamax</code> = 0.0084, <code>fates_recruit_seed_alloc_mature</code> 0.05, <code>fates_mort_scalar_cstarvation</code> 0, <code>fates_maintresp_reduction_intercept</code> 0, <code>fates_trim_limit</code> 1, <code>fates_mort_bmort</code> 0. The script checks after writing that the identity holds in its output (<code>d2bl1 ÷ c2b = A × ρ ÷ 100</code>). Fix the stale <code>LeafBiophysicsMod</code> line citations in its comments (<code>:2234</code>, <code>:2237</code>, <code>:1183-1190</code> are now <code>:2226</code>, <code>:2229</code>, <code>:1171-1178</code>). Regenerate with the header's command; rerun it and confirm the output is byte-identical. Run every unit suite that reads the moss file, build, review, and commit FATES, then CTSM (pointer, <code>fxtag</code>, ticks).</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-5-amend-the-main-spec" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 5: amend the main spec</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-03-step-05.md">plan/task-03-step-05.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 5 (orchestrator).</strong> Amend main spec §3 (the inherited grass allometry, the sapwood sink, <code>seed_alloc_mature</code> 0.25), §4 (height is a grass power law), and §12 (moss height effectively unbounded) to say what the overlay does instead, citing the overlay spec. Commit with the tick.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-6-verify" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 6: verify</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-03-step-06.md">plan/task-03-step-06.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 6 (Sam, during review).</strong> Expected to change: every moss test, in every moss variable; nothing else. In the two nocomp <code>I2000Clm60Fates</code> moss tests, a moss recruit is 2 cm tall with 0.5 gC of leaf, moss storage (<code>FATES_STOREC_PF</code>) is 0 throughout, no moss cohort is culled for storage (<code>FATES_MORTALITY_CSTARV_PF</code> stays 0 unless leaf is exhausted), and seeds come from 5% of moss growth. Moss height still never falls, because the downward step is <a href="#task-5-height-falls-with-leaf" class="task-ref">Task 5</a>'s, so leaf lost to turnover is refilled before growth. In the SP moss tests, moss dbh is the prescribed height in centimetres, plant number is patch area ÷ 0.005 m², and leaf per plant changes with the crown area and the flattened SLA profile (spec, &quot;Under FATES-SP nothing changes&quot;).</li>
+</ul>
+</div>
+</details>
+</div>
+</details>
+<details class="sec" id="task-4-a-closed-mat-start-test" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 4: A closed-mat start test</h3><span class="count">0/4</span><span class="meter mini" role="img" aria-label="0 of 4 steps ticked" title="0 of 4 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-04.md">plan/task-04.md</a></p>
+<p>Test-configuration work: a new testmod that starts moss as a closed mat of a given height instead of a token cover, and one new 2-year nocomp test that uses it (spec, &quot;Recruitment, mortality and fusion&quot;; Sam, 2026-11-11 and 2026-12-09). The cold-start moss tests stay as they are, so both establishment and a full mat are tested. Under the overlay, a negative <code>fates_recruit_init_density</code> is read as a dbh, so −4 starts a 4 cm mat covering the whole moss patch, with leaf from the identity (<code>main/EDInitMod.F90:1337-1356</code>). At Druel's SLA and ρ that mat has an LAI of 1.68, below Eq. 4's <code>LAI_lim</code> of 2.4.</p>
+<ol>
+<li><strong>The moss file is shared, so the testmod edits a copy.</strong> Its <code>shell_commands</code> copies <code>fates_params_moss.json</code> into the case, sets the moss PFT's <code>fates_recruit_init_density</code> to −4 with <code>tools/modify_fates_paramfile.py</code>, and points <code>fates_paramfile</code> at the copy, as <code>FatesColdPRT2/shell_commands</code> does for the default file. <code>FatesNvp</code> has already set <code>fates_paramfile</code>, so the testmod must replace that line in the case's <code>user_nl_clm</code>, not append a second one.</li>
+</ol>
+<p><strong>Files (CTSM):</strong></p>
+<ul>
+<li>Create: <code>cime_config/testdefs/testmods_dirs/clm/FatesMossClosedMat/</code> (<code>include_user_mods</code> naming <code>../FatesSetupParamBuild</code>, which makes the modify script runnable, and <code>shell_commands</code>)</li>
+<li>Modify: <code>cime_config/testdefs/testlist_clm.xml</code> (one entry)</li>
+<li>Modify (orchestrator): main spec §10</li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Consumes: <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>'s parameters.</li>
+<li>Produces: <code>SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss--clm-FatesMossClosedMat</code>, in categories <code>fates_nvp</code> and <code>fates_nvp_long</code>. Later tasks' verify steps name it as &quot;the closed-mat test&quot;.</li>
+</ul>
+<details class="sec" id="step-0-check-the-testmod-mechanics" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: check the testmod mechanics</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-04-step-00.md">plan/task-04-step-00.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator).</strong> Confirm: CIME applies a testmod's <code>user_nl_clm</code> lines before its <code>shell_commands</code>, so editing the case's <code>user_nl_clm</code> in <code>shell_commands</code> sees <code>FatesNvp</code>'s <code>fates_paramfile</code> line; the moss PFT is index 15 for <code>modify_fates_paramfile.py --indices</code>; and the negative-density path at <code>EDInitMod.F90:1337-1356</code> is taken under <code>FatesColdNoCompFixedBioGeo</code>.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-1-write-the-testmod-and-the-test-entry" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: write the testmod and the test entry</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-04-step-01.md">plan/task-04-step-01.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (implementer).</strong> Invoke <code>ctsm-system-tests</code> first. Write the testmod and the testlist entry as this task's summary and Interfaces say, with a comment in <code>shell_commands</code> saying what the testmod is for and why it edits a copy. Commit CTSM.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-2-amend-the-main-spec" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: amend the main spec</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-04-step-02.md">plan/task-04-step-02.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2 (orchestrator).</strong> Amend main spec §10 to list the closed-mat test beside the cold-start moss tests. Commit with the tick.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-3-verify-1" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 3: verify</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-04-step-03.md">plan/task-04-step-03.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3 (Sam, during review).</strong> Expected: the new test runs to completion. On its first day moss crown area (<code>FATES_CROWNAREA_PF</code>) equals the moss patch's area (<code>FATES_NOCOMP_PATCHAREA_PF</code>), <code>FATES_MOSS_HEIGHT</code> is 0.04 m, and <code>FATES_LEAFC_PF</code> for moss is 0.04 m × 5 kgC m⁻³ × that area. No existing test changes.</li>
+</ul>
+</div>
+</details>
+</div>
+</details>
+<details class="sec" id="task-5-height-falls-with-leaf" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 5: Height falls with leaf</h3><span class="count">0/6</span><span class="meter mini" role="img" aria-label="0 of 6 steps ticked" title="0 of 6 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-05.md">plan/task-05.md</a></p>
+<p>The overlay's central change: dbh follows leaf down as well as up, so a loss lowers the mat the same day and there is never a deficit to refill (spec, &quot;dbh follows leaf in both directions&quot;). For moss, <code>EvaluateAndCorrectDBH</code> sets dbh from leaf with <code>dbh_from_bleaf</code> whenever the two disagree, in either direction; other PFTs keep the one-way <code>ForceDBH</code> push. The task also adds the standalone script that checks the overlay identity on history output (spec, finding 11 of the 2026-11-12 review; Sam, 2026-12-14), which is deleted before merge (<a href="../2026-08-19-moss-grass-pft/plan/task-13.md">main-plan Task 13</a>).</p>
+<ol>
+<li><strong>The step is invisible to <code>FATES_DDBH</code>-type rates.</strong> <code>EvaluateAndCorrectDBH</code> runs before <code>dbh_old</code> is saved (<code>main/EDMainMod.F90:594-598</code>), so its changes, up or down, do not enter <code>ddbhdt</code>; <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>'s phase-1 step does. That is today's behaviour for the upward push and is not changed here.</li>
+</ol>
+<p><strong>Files:</strong></p>
+<ul>
+<li>Modify (FATES): <code>biogeochem/EDCohortDynamicsMod.F90</code> (<code>EvaluateAndCorrectDBH</code>, the non-woody branch at <code>:1317-1332</code>)</li>
+<li>Test (FATES): <code>testing/tests/unit/moss_overlay_test/test_MossDbhCorrection.pf</code></li>
+<li>Create (CTSM): <code>diagnostics/moss-overlay-identity/check_identity.py</code> and <code>README.md</code></li>
+<li>Modify (orchestrator): main spec §4</li>
+</ul>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Consumes: <code>dbh_from_bleaf</code> (<a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>).</li>
+<li>Produces: after <code>EvaluateAndCorrectDBH</code>, a moss cohort's leaf equals its target to <code>calloc_abs_error</code>. <code>check_identity.py</code> with arguments for the history files and the moss parameter file, exit status 0 when the identity holds on every checked day.</li>
+</ul>
+<details class="sec" id="step-0-check-the-call-and-its-outputs" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: check the call and its outputs</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-05-step-00.md">plan/task-05-step-00.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator).</strong> Confirm <code>EvaluateAndCorrectDBH(currentCohort, delta_dbh, delta_height)</code> sets only <code>dbh</code>, <code>height</code>, and the two deltas, and that nothing else cached from dbh needs refreshing before <code>canopy_structure</code> (crown area is independent of dbh under the overlay). Confirm <code>FATES_MOSS_HEIGHT</code> is crown-area-weighted over non-vascular cohorts (<code>FatesHistoryInterfaceMod.F90:3062-3068</code>, <code>:3114-3117</code>), which the identity script relies on.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-1-tests-1" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: tests</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-05-step-01.md">plan/task-05-step-01.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (test-writing agent).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first. With the overlay parameters (now in the moss file), build a moss cohort with the phase-3 test's factory, then:</p>
+<ul>
+<li><code>correctDbh_mossLeafBelowTarget_stepsDown</code>: leaf set to 70% of the target at dbh 3 cm. After the call, dbh is <code>leaf ÷ (d2bl1 ÷ c2b)</code>, height is dbh ÷ 100 m, and <code>delta_dbh</code> and <code>delta_height</code> are the (negative) changes. Red-first.</li>
+<li><code>correctDbh_mossLeafAboveTarget_stepsUpExactly</code>: leaf at 130% of the target: dbh is on the identity to 1e-12 relative. Red-first only if <code>ForceDBH</code>'s iteration misses that tolerance; otherwise green-throughout with a mutation that drops the moss branch's upward case.</li>
+<li><code>correctDbh_mossLeafOnTarget_unchanged</code>: green-throughout; its mutation removes the <code>calloc_abs_error</code> tolerance from the moss test.</li>
+<li><code>correctDbh_grassLeafBelowTarget_unchanged</code>: a grass mirror: dbh does not move down. Green-throughout; its mutation makes the downward step apply to every non-woody PFT.</li>
+</ul>
+<p>Run, confirm the new tests ran, and commit the tests alone in FATES.</p>
+</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-2-implement-the-two-way-step" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: implement the two-way step</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-05-step-02.md">plan/task-05-step-02.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2 (implementer).</strong> Invoke <code>pfunit-tests</code> first. Do not edit any test file. In the non-woody branch, for a non-vascular PFT, when <code>abs(leaf_c − target_leaf_c) &gt; calloc_abs_error</code>, set dbh with <code>dbh_from_bleaf</code> from <code>leaf_c</code>, height with <code>h_allom</code>, and the deltas. The comment says why moss steps both ways (spec, &quot;dbh follows leaf in both directions&quot;) and that <code>fates_alloc_store_priority_frac</code> must stay 0 while the step sits here (spec, open question 3). Run the unit suites, build, review, and commit FATES, then CTSM.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-3-the-identity-script" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 3: the identity script</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-05-step-03.md">plan/task-05-step-03.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3 (implementer, then a review agent).</strong> Write <code>check_identity.py</code>, run under <code>ctsm_pylib</code>. For each daily record of a moss run's history it computes <code>FATES_LEAFC_PF ÷ FATES_CROWNAREA_PF ÷ ρ</code> for the moss PFT, with ρ read from the parameter file as <code>100 × d2bl1 ÷ (c2b × A)</code>, and compares it with <code>FATES_MOSS_HEIGHT</code>. It refuses inputs the identity does not cover, naming the reason: more than one non-vascular PFT, an SP run, or a record that is not a single day. It skips days with no moss crown area, flags days where any moss could be above <code>fates_allom_dbh_maxheight</code>, reports the largest relative mismatch and its date, and exits non-zero above a relative tolerance of 1e-5 (history is written in single precision), adjustable by a flag. The README says what the script checks, its conditions (spec, finding 11 of the 2026-11-12 review), the command, and that the directory is deleted before merge. A review agent reviews the script before Sam's first run. Commit CTSM.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-4-amend-the-main-spec" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 4: amend the main spec</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-05-step-04.md">plan/task-05-step-04.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4 (orchestrator).</strong> Amend main spec §4 to say that moss height follows actual leaf mass both ways. Commit with the tick.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-5-verify" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 5: verify</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-05-step-05.md">plan/task-05-step-05.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 5 (Sam, during review).</strong> Expected to change: every nocomp moss test, and the closed-mat test. <code>FATES_MOSS_HEIGHT</code> now falls on days of leaf turnover and rises with growth. Run <code>check_identity.py</code> on the closed-mat test and on the nocomp cold-start moss test: it should pass on every day. A failure means the identity has broken somewhere and is a stop. SP moss tests do not change.</li>
+</ul>
+</div>
+</details>
+</div>
+</details>
+<details class="sec" id="task-6-stress-turnover-eq-3-and-its-counter-d_cum" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 6: Stress turnover (Eq. 3) and its counter <code>d_cum</code></h3><span class="count">0/7</span><span class="meter mini" role="img" aria-label="0 of 7 steps ticked" title="0 of 7 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-06.md">plan/task-06.md</a></p>
+<p>New moss state and a new loss. Each moss cohort carries <code>d_cum</code>, the number of consecutive days its NPP has been at or below 0, and loses leaf at Druel's Eq. 3 rate <code>k_l(d_cum)</code>, which is 0 until <code>d0</code>, rises linearly to <code>k_l_max</code> at <code>dm</code>, falls linearly back to 0 at <code>df</code>, and stays 0 beyond (spec, &quot;Decline&quot;; companion design, design lines 48-59). <code>k_l_max</code> is 0.005 d⁻¹ (Sam, 2026-12-04), <code>d0</code> 20, <code>dm</code> 60, and <code>df</code> 130 days. The loss goes into the leaf turnover slot in <code>MaintTurnoverSimpleRetranslocation</code>, so the litter code receives it and <a href="#task-5-height-falls-with-leaf" class="task-ref">Task 5</a>'s step lowers height the same day.</p>
+<ol>
+<li><strong>The threshold is NPP ≤ 0, not ORCHIDEE's <code>min_stomate</code>.</strong> ORCHIDEE counts NPP below a tiny positive number so that NPP of exactly 0 counts; in FATES moss NPP is exactly 0 under snow (<a href="../2026-08-19-moss-grass-pft/plan/task-12-step-03e.md">main-plan Step 3e</a>), so <code>npp_acc &lt;= 0._r8</code> counts the same days without a unit-bearing constant.</li>
+<li><strong><code>d_cum</code> must be updated before <code>PRTMaintTurnover</code>.</strong> <code>npp_acc</code> holds the day's NPP from <code>EDMainMod.F90:552-553</code>; turnover is at <code>:569</code>. The update goes between them, inside <code>if_not_newlyrecovered</code>.</li>
+<li><strong>A fused cohort takes the larger-biomass parent's <code>d_cum</code>,</strong> reading each parent's <code>n</code> × leaf carbon before the PRT pools are mixed at <code>EDCohortDynamicsMod.F90:825</code>. A recruit never fuses with an established cohort on its first day, since fusion requires matching <code>isnew</code> (<code>:784</code>).</li>
+</ol>
+<p><strong>Files (FATES):</strong></p>
+<ul>
+<li>Create: <code>biogeochem/FatesMossGrowthMod.F90</code> (and add it to that directory's source list)</li>
+<li>Modify: <code>biogeochem/FatesCohortMod.F90</code> (<code>d_cum</code>: declaration, <code>NanValues</code>, <code>ZeroValues</code>, <code>Copy</code>, <code>Dump</code>), <code>biogeochem/EDCohortDynamicsMod.F90</code> (fusion), <code>main/FatesRestartInterfaceMod.F90</code> (cohort real under <code>hlm_use_moss</code>), <code>main/EDMainMod.F90</code> (update and rate), <code>parteh/PRTLossFluxesMod.F90</code> (extra turnover argument), <code>main/FatesInterfaceTypesMod.F90</code> and <code>main/FatesInterfaceMod.F90</code> (four <code>hlm_moss_*</code> reals), <code>main/FatesHistoryInterfaceMod.F90</code> (two variables)</li>
+<li>Test: <code>testing/tests/unit/moss_overlay_test/test_MossStressTurnover.pf</code></li>
+</ul>
+<p><strong>Files (CTSM):</strong> the four namelist reals through <code>bld/namelist_files/namelist_definition_ctsm.xml</code>, <code>namelist_defaults_ctsm.xml</code>, <code>bld/CLMBuildNamelist.pm</code>, <code>src/main/clm_varctl.F90</code>, <code>src/main/controlMod.F90</code>, and <code>src/utils/clmfates_interfaceMod.F90</code>, following <code>fates_moss_vcmax_fwet_thresh</code>; <code>cime_config/testdefs/testmods_dirs/clm/FatesNvp/user_nl_clm</code>; main spec §9 (orchestrator).</p>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Produces, in <code>FatesMossGrowthMod</code>: <code>pure function MossStressDays(d_cum, npp) result(d_cum_new)</code> (all <code>real(r8)</code>; <code>npp</code> in kgC per plant per day), and <code>pure function MossStressTurnoverRate(d_cum, d0, dm, df, k_l_max) result(rate)</code> (<code>real(r8)</code>, rate in d⁻¹).</li>
+<li>Produces: <code>PRTMaintTurnover(prt, ipft, icanlayer, is_drought, extra_leaf_turnover)</code> with <code>real(r8), intent(in), optional :: extra_leaf_turnover</code>, a daily fraction of leaf added to the leaf-longevity fraction and the sum clamped at 1, passed through to <code>MaintTurnoverSimpleRetranslocation</code>. <a href="#task-7-self-shading-turnover-eq-4" class="task-ref">Task 7</a> adds its rate to the same argument.</li>
+<li>Produces: <code>currentCohort%d_cum</code> (<code>real(r8)</code>, whole days). Namelist reals <code>fates_moss_stress_turnover_max</code>, <code>fates_moss_stress_onset_days</code>, <code>fates_moss_stress_peak_days</code>, and <code>fates_moss_stress_end_days</code>, as <code>hlm_moss_stress_turnover_max</code> and so on. History <code>FATES_MOSS_DCUM_PF</code> (days, number-weighted mean over moss cohorts) and <code>FATES_MOSS_STRESS_TURNOVER_PF</code> (kg m⁻² s⁻¹).</li>
+</ul>
+<details class="sec" id="step-0-check-the-sites" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: check the sites</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-06-step-00.md">plan/task-06-step-00.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator).</strong> Re-check the <code>d_cum</code> sites against the <code>canopy_layer_yesterday</code> template (declaration <code>:89</code>, <code>NanValues</code> <code>:366</code>, <code>Copy</code> <code>:704</code>, <code>Dump</code> <code>:1094</code>, fusion <code>:956-957</code>, restart <code>:124</code>, <code>:826-828</code>, <code>:2321</code>, <code>:2731</code>, <code>:3393</code>, <code>:3747</code>), noting that <code>d_cum</code> also goes in <code>ZeroValues</code> so that recruits, cold start, and inventory start begin at 0. Confirm that <code>PRTMaintTurnover</code> has one caller (<code>EDMainMod.F90:569</code>) and that <code>base_turnover(leaf_organ)</code> is a daily fraction.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-1-scaffold" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: scaffold</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-06-step-01.md">plan/task-06-step-01.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (implementer): scaffold.</strong> Create <code>FatesMossGrowthMod</code> with both functions returning 0, add <code>d_cum</code> to the cohort with every site of <a href="#step-0-check-the-sites" class="task-ref">Step 0</a> but leave it unused in <code>EDMainMod</code>, and add the optional argument to both turnover routines without using it. Build, run the unit suites, commit FATES.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-2-tests-1" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: tests</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-06-step-02.md">plan/task-06-step-02.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2 (test-writing agent).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first. Use parameter values that are not the defaults and not symmetric, for example <code>d0</code> 10, <code>dm</code> 30, <code>df</code> 90, <code>k_l_max</code> 0.02, so that rise and fall slopes differ.</p>
+<ul>
+<li><code>MossStressDays</code>: NPP of exactly 0 and of −1e-9 each add one day; any positive NPP resets to 0. Red-first.</li>
+<li><code>MossStressTurnoverRate</code>: 0 at <code>d_cum</code> 0 and at <code>d0</code>; <code>k_l_max</code> × 0.5 halfway up; <code>k_l_max</code> at <code>dm</code>; <code>k_l_max</code> × 0.25 three quarters of the way down; 0 at <code>df</code> and at <code>df</code> + 100. Red-first.</li>
+<li><code>maintTurnover_extraLeafTurnover_addsToLongevity</code>: on a moss cohort, after <code>ZeroRates()</code>, <code>PRTMaintTurnover</code> with an extra fraction of 0.01 removes <code>(1 ÷ (leaf_long × 365) + 0.01)</code> × leaf, writes the same mass to the leaf turnover slot, and passes the mass check. Red-first.</li>
+<li><code>maintTurnover_noExtraArgument_unchanged</code>: the call without the argument removes the longevity fraction only. Green-throughout; its mutation applies a fixed extra fraction when the argument is absent.</li>
+<li><code>maintTurnover_extraAboveOne_clampsToLeaf</code>: an extra fraction of 2 removes all leaf and no more. Red-first.</li>
+<li><code>cohortCopy_mossDcum_copied</code>: a cohort with <code>d_cum</code> 37 copied through <code>Copy</code> carries 37. Red-first against the scaffold if <code>Copy</code> was scaffolded without the assignment; otherwise green-throughout with a mutation that drops it.</li>
+</ul>
+<p>Run, confirm the new tests ran, and commit the tests alone in FATES.</p>
+</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-3-implement-in-fates" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 3: implement in FATES</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-06-step-03.md">plan/task-06-step-03.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3 (implementer).</strong> Invoke <code>pfunit-tests</code> first. Do not edit any test file. Implement the two functions, the extra-turnover argument (added to <code>base_turnover(leaf_organ)</code> for the evergreen branch, the sum clamped at 1), the four <code>hlm_moss_*</code> reals with their unset checks under <code>hlm_use_moss</code>, the <code>d_cum</code> update and the rate in <code>EDMainMod</code> for non-vascular cohorts (between <code>:553</code> and <code>:569</code>, the rate passed as <code>extra_leaf_turnover</code>), the fusion rule, the restart variable under <code>hlm_use_moss == itrue</code>, and the two history variables with the TODO comment. <code>FATES_MOSS_STRESS_TURNOVER_PF</code> reports <code>k_l × leaf</code> before the loss, per m² of land per second. Run the unit suites, build, review, and commit FATES.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-4-ctsm-namelist-and-testmod" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 4: CTSM namelist and testmod</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-06-step-04.md">plan/task-06-step-04.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4 (implementer).</strong> Plumb the four reals through CTSM as <code>fates_moss_vcmax_fwet_thresh</code> is, with defaults 0.005, 20, 60, and 130. Range checks in <code>controlMod</code>: <code>0 ≤ k_l_max ≤ 1</code>, and <code>0 ≤ d0 &lt; dm &lt; df</code>. Each definition entry's description states its range and units, and that the default <code>k_l_max</code> follows Druel's supplement and code rather than Table 2's 0.05 (spec, &quot;Decline&quot;). Append both history variables to <code>FatesNvp</code> with <code>hist_fincl1 +=</code>. Build, review, and commit CTSM (pointer, <code>fxtag</code>, ticks).</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-5-amend-the-main-spec-1" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 5: amend the main spec</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-06-step-05.md">plan/task-06-step-05.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 5 (orchestrator).</strong> Amend main spec §9 with the two new moss diagnostics and §8 with the four namelist reals. Commit with the tick.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-6-verify-1" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 6: verify</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-06-step-06.md">plan/task-06-step-06.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 6 (Sam, during review).</strong> Expected to change: every nocomp moss test and the closed-mat test; SP moss tests gain the new namelist reals and history fields but not their values. Each winter <code>FATES_MOSS_DCUM_PF</code> climbs past 130 days and resets in spring, and <code>FATES_MOSS_STRESS_TURNOVER_PF</code> is non-zero from day 20 to day 130 of each run of stress days; a stress run of 130 days or more removes about 24% of moss leaf (spec, &quot;Decline&quot;), visible as a late-winter fall in <code>FATES_MOSS_HEIGHT</code>. <code>check_identity.py</code> still passes. The nocomp <code>ERS_Ld731</code> moss test passes, which shows <code>d_cum</code> restarts.</li>
+</ul>
+</div>
+</details>
+</div>
+</details>
+<details class="sec" id="task-7-self-shading-turnover-eq-4" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 7: Self-shading turnover (Eq. 4)</h3><span class="count">0/6</span><span class="meter mini" role="img" aria-label="0 of 6 steps ticked" title="0 of 6 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-07.md">plan/task-07.md</a></p>
+<p>A second loss, the one that limits standing biomass: when a moss cohort's LAI per crown area exceeds <code>LAI_lim</code>, it loses <code>exp(l_coef × (LAI − LAI_lim)) − 1</code> of its leaf per day; at or below <code>LAI_lim</code> the loss is 0, not negative (companion design, &quot;Self-shading turnover&quot;). <code>LAI_lim</code> is 2.4 and <code>l_coef</code> 0.014. The LAI is the cohort's <code>treelai</code>, which at turnover time holds the previous day's end-of-day value (<code>clmfates_interfaceMod.F90:1706</code>, <code>EDCanopyStructureMod.F90:1735-1737</code>); a one-day lag in a loss that acts on a slowly growing mat is accepted.</p>
+<p><strong>Files:</strong> as <a href="#task-6-stress-turnover-eq-3-and-its-counter-d_cum" class="task-ref">Task 6</a>'s, for two more reals and two more history variables; <code>FatesMossGrowthMod.F90</code>; <code>test_MossSelfShading.pf</code>. Main spec §8 and §9 (orchestrator).</p>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Consumes: <a href="#task-6-stress-turnover-eq-3-and-its-counter-d_cum" class="task-ref">Task 6</a>'s <code>extra_leaf_turnover</code> argument and module.</li>
+<li>Produces: <code>pure function MossSelfShadingTurnoverRate(lai, lai_lim, l_coef) result(rate)</code> (<code>real(r8)</code>, d⁻¹). Namelist reals <code>fates_moss_selfshade_lai_lim</code> and <code>fates_moss_selfshade_coef</code>. History <code>FATES_MOSS_SELFSHADE_TURNOVER_PF</code> (kg m⁻² s⁻¹), kept separate from the longevity and Eq. 3 losses because <a href="#task-11-does-eq-4-ever-act" class="task-ref">Task 11</a> asks whether it ever acts (spec, &quot;Outputs to save&quot;), and <code>FATES_MOSS_TREELAI_PF</code> (m² m⁻², crown-area-weighted mean <code>treelai</code> of moss cohorts, the LAI Eq. 4 reads).</li>
+</ul>
+<details class="sec" id="step-0-check-the-lai" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: check the LAI</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-07-step-00.md">plan/task-07-step-00.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator).</strong> Confirm that <code>treelai</code> is restarted and set at cohort creation (<code>FatesCohortMod.F90:662-664</code>), so the rate never reads an unset value on a recruit's first day or after restart.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-1-scaffold-1" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: scaffold</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-07-step-01.md">plan/task-07-step-01.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (implementer): scaffold</strong> the function, returning 0. Build, commit FATES.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-2-tests-2" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: tests</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-07-step-02.md">plan/task-07-step-02.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2 (test-writing agent).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first. With <code>lai_lim</code> 1.7 and <code>l_coef</code> 0.05: rate 0 at LAI 0, at 1.0, and at exactly 1.7; <code>exp(0.05 × 1.3) − 1</code> at LAI 3.0; a positive rate at 1.7 + 1e-9. All red-first except the zeros, which are green against the scaffold and owe a mutation that drops the threshold test. Run, confirm, commit the tests alone in FATES.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-3-implement" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 3: implement</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-07-step-03.md">plan/task-07-step-03.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3 (implementer).</strong> Implement the function; in <code>EDMainMod</code>, add the rate for non-vascular cohorts to the extra fraction passed to <code>PRTMaintTurnover</code>; add the two reals (defaults 2.4 and 0.014; range checks <code>lai_lim &gt; 0</code>, <code>l_coef ≥ 0</code>) through FATES and CTSM, and the two history variables, appended to <code>FatesNvp</code>. Unit suites, build, review, commit FATES, then CTSM.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-4-amend-the-main-spec-1" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 4: amend the main spec</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-07-step-04.md">plan/task-07-step-04.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4 (orchestrator).</strong> Add the two reals to §8 and the two variables to §9. Commit with the tick.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-5-verify-1" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 5: verify</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-07-step-05.md">plan/task-07-step-05.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 5 (Sam, during review).</strong> Expected: <code>FATES_MOSS_TREELAI_PF</code> is reported; <code>FATES_MOSS_SELFSHADE_TURNOVER_PF</code> is 0 wherever moss LAI stays at or below 2.4, which in a 2-year run from a 1.68 closed mat it may well do. Whether Eq. 4 ever acts is <a href="#task-11-does-eq-4-ever-act" class="task-ref">Task 11</a>'s question, not this step's. <code>check_identity.py</code> still passes.</li>
+</ul>
+</div>
+</details>
+</div>
+</details>
+<details class="sec" id="task-8-cap-moss-recruitment-at-the-open-area-of-the-layer-recruits-enter" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 8: Cap moss recruitment at the open area of the layer recruits enter</h3><span class="count">0/6</span><span class="meter mini" role="img" aria-label="0 of 6 steps ticked" title="0 of 6 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-08.md">plan/task-08.md</a></p>
+<p>Recruitment is the only way moss cover grows, and without a cap a closed mat keeps recruiting into a full layer (companion design, design line 82). For a non-vascular PFT, the recruit count is limited to the open area of the canopy layer recruits enter, <code>currentPatch%NCL_p</code>, divided by the footprint; the open area is the layer's capacity less the crown area of every cohort already in it, clamped at 0. Under full competition the cohorts counted include recruits created earlier in the same call; under nocomp there is one PFT per patch.</p>
+<ol>
+<li><strong>What the cap leaves is not returned to the seed bank.</strong> Recruitment draws only the mass it uses from <code>seed_germ</code>, the germinated pool (<code>EDPhysiologyMod.F90:2784-2786</code>), and the rest stays there and decays to litter at <code>fates_frag_seed_decay_rate</code> (<code>FatesSoilBGCFluxMod.F90:806-819</code>). The companion design's &quot;stays in the seed bank and decays as usual&quot; is true only in that sense; the plan keeps FATES's behaviour and corrects the wording.</li>
+</ol>
+<p><strong>Files (FATES):</strong> <code>biogeochem/EDPhysiologyMod.F90</code> (<code>recruitment</code>, at the count <code>:2693</code>); <code>biogeochem/EDCanopyStructureMod.F90</code> (make <code>CanopyLayerArea</code> public, or add a public routine beside it that sums layer crown area without recomputing <code>c_area</code>); <code>biogeochem/FatesMossGrowthMod.F90</code> (<code>MossRecruitCap</code>); <code>test_MossRecruitCap.pf</code>. Main spec §3, where recruitment is described (orchestrator).</p>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Produces: <code>pure function MossRecruitCap(open_area, carea_per_plant) result(n_max)</code> (<code>real(r8)</code>; 0 when <code>open_area &lt;= 0</code>).</li>
+</ul>
+<details class="sec" id="step-0-choose-how-to-sum-the-layer" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: choose how to sum the layer</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-08-step-00.md">plan/task-08-step-00.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator).</strong> <code>CanopyLayerArea</code> (<code>EDCanopyStructureMod.F90:1637-1665</code>) recomputes each cohort's <code>c_area</code> through <code>carea_allom</code> as it sums. Decide whether calling it from <code>recruitment</code> could change a non-moss PFT's answers (it runs only for a non-vascular PFT, but it touches every cohort in the layer, which under full competition includes other PFTs' cohorts). If it could, the implementer adds a routine that only sums. Also confirm that layer capacity is the patch area (<code>imperfect_fraction</code> 0, <code>:106</code>, <code>:245-247</code>).</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-1-scaffold-2" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: scaffold</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-08-step-01.md">plan/task-08-step-01.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (implementer): scaffold</strong> <code>MossRecruitCap</code> returning 0. Build, commit FATES.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-2-tests-3" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: tests</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-08-step-02.md">plan/task-08-step-02.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2 (test-writing agent).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first. <code>MossRecruitCap</code>: open area 0.03 m² at 0.007 m² per plant gives 0.03 ÷ 0.007; open area 0 and −0.01 give 0. The positive case is red-first; the zero cases owe a mutation that drops the clamp. Commit the tests alone in FATES.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-3-implement-1" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 3: implement</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-08-step-03.md">plan/task-08-step-03.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3 (implementer).</strong> Apply the cap after <code>cohort_n</code> is formed at <code>:2693</code> and before the creation threshold at <code>:2704</code>, for a non-vascular PFT only. Comment the seed-mass behaviour in this task's item 1. Unit suites, build, review, commit FATES, then CTSM.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-4-amend-the-main-spec-2" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 4: amend the main spec</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-08-step-04.md">plan/task-08-step-04.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4 (orchestrator).</strong> Record the cap and its seed-mass behaviour in the main spec where recruitment is described. Commit with the tick.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-5-verify-2" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 5: verify</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-08-step-05.md">plan/task-08-step-05.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 5 (Sam, during review).</strong> Expected: in the closed-mat test, <code>FATES_RECRUITMENT_PF</code> for moss is 0 while moss crown area fills its patch, and moss crown area never exceeds <code>FATES_NOCOMP_PATCHAREA_PF</code>; in the cold-start nocomp moss test, recruitment continues while the patch is open. Non-moss answers do not change.</li>
+</ul>
+</div>
+</details>
+</div>
+</details>
+<details class="sec" id="task-9-fire-kills-moss-plants-instead-of-defoliating-them" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 9: Fire kills moss plants instead of defoliating them</h3><span class="count">0/5</span><span class="meter mini" role="img" aria-label="0 of 5 steps ticked" title="0 of 5 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-09.md">plan/task-09.md</a></p>
+<p>Fire mortality for moss equals the fraction of the live-moss fuel class SPITFIRE consumes; survivors keep their leaf, and the dead plants' leaf goes to the combustion flux, not to litter (companion design, design line 86; Sam, 2026-11-11). Today non-woody cohorts get no fire mortality (<code>fire/SFMainMod.F90:610-632</code> computes it for woody PFTs only) and lose a fraction of every plant's leaf instead (<code>biogeochem/EDPatchDynamicsMod.F90:1104-1105</code>). The fraction consumed is at most <code>1 − SF_val_miner_total</code>, 0.945 in the moss file, because <code>CalculateFuelBurnt</code> scales every class by it (<code>fire/FatesFuelMod.F90:512</code>).</p>
+<p><strong>Files (FATES):</strong> <code>fire/SFMainMod.F90</code> (<code>CalculatePostFireMortality</code>: a non-vascular branch setting <code>fire_mort = frac_burnt(fuel_classes%live_moss())</code> and <code>fraction_crown_burned = 1</code>); <code>biogeochem/EDPatchDynamicsMod.F90</code> (<code>leaf_burn_frac = 0</code> for a non-vascular survivor); tests per Step 0. Main spec §6 (orchestrator).</p>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Produces: in a burned patch, a moss cohort's plant number falls by the live-moss fraction burnt and its leaf per plant is unchanged; <code>fire_litter_fluxes</code> (<code>EDPatchDynamicsMod.F90:2323-2348</code>) sends all of the dead plants' leaf and reproductive carbon to <code>burn_flux_to_atm</code>.</li>
+</ul>
+<details class="sec" id="step-0-find-a-test-route" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: find a test route</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-09-step-00.md">plan/task-09-step-00.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator).</strong> No ALP2 test has ever burned (<a href="../2026-08-19-moss-grass-pft/plan/task-13.md">the 2026-09-07 findings in main-plan Task 13's Step 3</a>), so system tests cannot show this rule. Find whether the FATES fire unit tests (<code>fire_fuel_test</code>, <code>fire_equations_test</code>) or the cohort and patch factories can drive <code>CalculatePostFireMortality</code> on a patch with a moss cohort and a set <code>frac_burnt</code>. If no route exists, stop and ask Sam how the rule is to be verified before dispatching anything.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-1-tests-2" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: tests</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-09-step-01.md">plan/task-09-step-01.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (test-writing agent).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first. On the route <a href="#step-0-find-a-test-route" class="task-ref">Step 0</a> found: a moss cohort in a patch with <code>fire == 1</code> and a live-moss fraction burnt of 0.3 gets <code>fire_mort</code> 0.3 and <code>fraction_crown_burned</code> 1 (red-first); a grass cohort beside it keeps <code>fire_mort</code> 0 (green-throughout; its mutation applies the moss branch to every non-woody PFT). Commit the tests alone in FATES.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-2-implement" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: implement</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-09-step-02.md">plan/task-09-step-02.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2 (implementer).</strong> Both edits as this task's Files say, each commented with the rule and its source. Unit suites, build, review, commit FATES, then CTSM.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-3-amend-the-main-spec" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 3: amend the main spec</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-09-step-03.md">plan/task-09-step-03.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3 (orchestrator).</strong> Amend main spec §6, which describes non-woody burning as defoliation without mortality, for moss. Commit with the tick.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-4-verify" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 4: verify</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-09-step-04.md">plan/task-09-step-04.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4 (Sam, during review).</strong> Expected: no system test changes answers, because none burns. The unit tests are the evidence.</li>
+</ul>
+</div>
+</details>
+</div>
+</details>
+<details class="sec" id="task-10-druels-conductance-for-moss-water-loss" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 10: Druel's conductance for moss water loss</h3><span class="count">0/7</span><span class="meter mini" role="img" aria-label="0 of 7 steps ticked" title="0 of 7 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-10.md">plan/task-10.md</a></p>
+<p>Moss gets real stomatal-equivalent conductance, so it transpires (spec, &quot;Stomatal conductance and water loss&quot;, B1 and B2). Two parts. The intercept, <code>fates_leaf_stomatal_intercept</code> = 83,000 µmol H₂O m⁻² s⁻¹ (Druel's g₀), is a parameter-file change, multiplied by btran as today (<code>LeafBiophysicsMod.F90:2226</code>). The second is a diagnostic term evaluated after the moss carbon solve, so it sets water loss and does not feed back on carbon (Sam, 2026-12-09): <code>g = 1.6 × agross × can_press ÷ (ci − co2_cpoint) × fvpd</code>, with <code>fvpd = max(0, x ÷ (1 − x))</code>, <code>x = a₁ − b₁ × VPD</code>, VPD in kPa, a₁ = 0.85 and b₁ = 0.41 kPa⁻¹. It is not scaled by btran, because <code>agross</code> already carries the moss wetness scaler.</p>
+<ol>
+<li><strong>Units.</strong> <code>agross</code> is in µmol CO₂ m⁻² s⁻¹ and <code>ci</code> and <code>co2_cpoint</code> in Pa, so multiplying by <code>can_press</code> turns the quotient into a conductance to CO₂ in µmol m⁻² s⁻¹, and 1.6 (<code>h2o_co2_stoma_diffuse_ratio</code>) converts it to H₂O, the units of <code>gs0</code>. This matches the intercept's conversion from Druel's g₀ of 0.052 mol CO₂ m⁻² s⁻¹ bar⁻¹. VPD is <code>max(0, veg_esat − can_vpress)</code> in kPa; no VPD variable exists on the moss path today.</li>
+<li><strong>Guards.</strong> <code>ci</code> is not set on <code>LeafLayerPhotosynthesis</code>'s early return when there is no light (<code>:1534-1541</code>), and <code>ci − co2_cpoint</code> can be 0 or negative. In both cases the term is 0.</li>
+<li><strong>Caveats the code carries.</strong> At the <code>fvpd</code> clamp, a comment saying, in these words, &quot;Druel's ORCHIDEE apparently didn't have this even though it was apparently a risk&quot;, since ORCHIDEE has no guard and <code>x</code> reaches 0 at 2.07 kPa. At a₁ and b₁, a comment that b₁ = 0.41 contradicts Druel et al.'s text, which says the VPD dependence was meant to be almost flat, and that <a href="#task-1-ask-druel-et-al-about-the-conductance-terms-vpd-parameters" class="task-ref">Task 1</a> asked them about it (spec).</li>
+</ol>
+<p><strong>Files (FATES):</strong> <code>biogeophys/LeafBiophysicsMod.F90</code> (<code>MossDruelConductance</code>; the moss branch of <code>LeafLayerPhotosynthesis</code> after the solve, about <code>:1595</code>; <code>lb_params</code> members for a₁ and b₁); <code>main/FatesInterfaceMod.F90</code>, <code>main/FatesInterfaceTypesMod.F90</code> (two <code>hlm_moss_*</code> reals, copied to <code>lb_params</code> as <code>moss_co2_film_min</code> is); <code>tools/make_moss_params.py</code> and the regenerated moss file (the intercept); <code>test_MossConductance.pf</code>.</p>
+<p><strong>Files (CTSM):</strong> two namelist reals as in <a href="#task-6-stress-turnover-eq-3-and-its-counter-d_cum" class="task-ref">Task 6</a>; main spec §5 and §8 (orchestrator).</p>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Produces: <code>pure function MossDruelConductance(agross, ci, co2_cpoint, can_press, vpd_kpa, a1, b1) result(g)</code> (<code>real(r8)</code>, µmol H₂O m⁻² s⁻¹). Namelist reals <code>fates_moss_cond_vpd_a1</code> and <code>fates_moss_cond_vpd_b1</code>.</li>
+</ul>
+<details class="sec" id="step-0-check-the-solve" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: check the solve</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-10-step-00.md">plan/task-10-step-00.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator).</strong> Confirm that for moss the Ci residual uses only the film conductance (<code>LeafBiophysicsMod.F90:1192-1211</code>), so <code>gs</code> set after the solve cannot feed back on carbon; that <code>gs</code> for moss reaches <code>rs_z</code> through <code>gstoma</code> (<code>FatesPlantRespPhotosynthMod.F90:878</code>, <code>:896</code>); and that <code>lb_params</code> is the route by which <code>LeafBiophysicsMod</code> receives <code>moss_co2_film_min</code> (<code>FatesInterfaceMod.F90:1594-1596</code>, <code>:2326</code>).</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-1-scaffold-3" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: scaffold</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-10-step-01.md">plan/task-10-step-01.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (implementer): scaffold</strong> <code>MossDruelConductance</code> returning 0 and the two <code>lb_params</code> members. Build, commit FATES.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-2-tests-4" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: tests</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-10-step-02.md">plan/task-10-step-02.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item">
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2 (test-writing agent).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first. With a₁ 0.8 and b₁ 0.3, <code>agross</code> 4, <code>ci</code> 30 Pa, <code>co2_cpoint</code> 4 Pa, <code>can_press</code> 90,000 Pa:</p>
+<ul>
+<li>at VPD 1 kPa, <code>g = 1.6 × 4 × 90000 ÷ 26 × (0.5 ÷ 0.5)</code>; red-first;</li>
+<li>at VPD 0, <code>fvpd = 0.8 ÷ 0.2</code>; red-first;</li>
+<li>at VPD 3 kPa, above a₁ ÷ b₁, <code>g = 0</code>, not negative; green against the scaffold, owing a mutation that removes the clamp;</li>
+<li>with <code>ci</code> equal to <code>co2_cpoint</code>, and with <code>agross</code> 0, <code>g = 0</code> with no trap; the first is green against the scaffold, owing a mutation that removes the guard.</li>
+</ul>
+<p>Commit the tests alone in FATES.</p>
+</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-3-implement-in-fates-1" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 3: implement in FATES</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-10-step-03.md">plan/task-10-step-03.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3 (implementer).</strong> Implement the function and call it in the moss branch after the solve as this task's summary says, with the comments of item 3; add the two reals, their unset checks, and their copy to <code>lb_params</code>; set the intercept in <code>make_moss_params.py</code> and regenerate. Unit suites, build, review, commit FATES.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-4-ctsm-namelist" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 4: CTSM namelist</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-10-step-04.md">plan/task-10-step-04.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4 (implementer).</strong> Plumb the two reals with defaults 0.85 and 0.41; range checks <code>0 &lt; a1 &lt; 1</code> (so <code>x &lt; 1</code> at any VPD ≥ 0) and <code>b1 ≥ 0</code>; descriptions give units and say b₁ is under question (<a href="#task-1-ask-druel-et-al-about-the-conductance-terms-vpd-parameters" class="task-ref">Task 1</a>). Build, review, commit CTSM (pointer, <code>fxtag</code>, ticks).</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-5-amend-the-main-spec-2" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 5: amend the main spec</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-10-step-05.md">plan/task-10-step-05.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 5 (orchestrator).</strong> Amend main spec §5, which says moss has no stomatal solve and a floor conductance, to describe the intercept and the diagnostic term, and §8 for the two reals. Commit with the tick.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-6-verify-2" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 6: verify</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-10-step-06.md">plan/task-10-step-06.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 6 (Sam, during review).</strong> Expected to change in every moss test, SP included: moss transpiration, latent heat, canopy temperature, and soil layer 1 water (spec, B1 and B2). Moss stomatal resistance falls from about 2 × 10⁸ s m⁻¹ to roughly 500 s m⁻¹ ÷ btran and below. Moss carbon is unchanged to first order, because the term does not feed back on the carbon solve; any change in moss carbon comes through canopy temperature.</li>
+</ul>
+</div>
+</details>
+</div>
+</details>
+<details class="sec" id="task-11-does-eq-4-ever-act" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 11: Does Eq. 4 ever act?</h3><span class="count">0/3</span><span class="meter mini" role="img" aria-label="0 of 3 steps ticked" title="0 of 3 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-11.md">plan/task-11.md</a></p>
+<p>A science check that the spec asks for after implementation (spec, &quot;Outputs to save&quot;; Sam, 2026-12-04). Whether self-shading turnover removes any leaf depends on the leaf longevity and on the model's own NPP, so it is measured in the implemented model, not calculated beforehand. At the 550-day longevity, Eq. 4 needs an annual-mean NPP near 200 gC m⁻² yr⁻¹ to act on the mean (spec, open question 2). The answer feeds <a href="#task-13-parameterization" class="task-ref">Task 13</a>'s choice of longevity.</p>
+<p><strong>Files:</strong> Create <code>diagnostics/YYYY-MM-DD-moss-eq4-check/</code> (dated when written) with a script and README.</p>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Consumes: Tasks 6 and 7's history variables; <code>FATES_NPP_PF</code>, <code>FATES_LEAFC_PF</code>, <code>FATES_CROWNAREA_PF</code>, <code>FATES_MOSS_HEIGHT</code>.</li>
+<li>Produces: for <a href="#task-13-parameterization" class="task-ref">Task 13</a>, whether and when Eq. 4 removed leaf, its share of total leaf loss, and moss LAI against <code>LAI_lim</code>.</li>
+</ul>
+<details class="sec" id="step-0-specify-the-run" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: specify the run</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-11-step-00.md">plan/task-11-step-00.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator).</strong> Give Sam the run's requirements: the closed-mat configuration, daily output of the variables above, and a length long enough for a leaf pool with a longevity near 2 yr to approach steady state (spec). Sam chooses the length, the machine, and how it is launched.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-1-write-the-analysis-script" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: write the analysis script</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-11-step-01.md">plan/task-11-step-01.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (implementer, then a review agent).</strong> The script reports, per year: days with <code>FATES_MOSS_SELFSHADE_TURNOVER_PF</code> &gt; 0, the Eq. 4 loss as a share of all moss leaf loss (longevity, Eq. 3, and Eq. 4), the distribution of <code>FATES_MOSS_TREELAI_PF</code> against 2.4, annual moss NPP, and the trend of moss leaf carbon, so that the approach to steady state can be judged. A review agent reviews it before Sam runs it. Commit CTSM.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-2-run-and-read" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: run and read</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-11-step-02.md">plan/task-11-step-02.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2 (Sam).</strong> Run the case and the script. The orchestrator records the outcome here, including &quot;Eq. 4 never acts&quot; if that is the outcome: it is a finding for <a href="#task-13-parameterization" class="task-ref">Task 13</a>, not a failure of this task.</li>
+</ul>
+</div>
+</details>
+</div>
+</details>
+<details class="sec" id="task-12-guards-at-the-sites-that-read-dbh" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 12: Guards at the sites that read dbh</h3><span class="count">0/4</span><span class="meter mini" role="img" aria-label="0 of 4 steps ticked" title="0 of 4 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-12.md">plan/task-12.md</a></p>
+<p>A planning task followed by the implementation tasks it writes (Sam, 2026-12-14). The sites that read dbh, such as size-senescence mortality, the regeneration-model tests on <code>fates_allom_dbh_maxheight</code>, the reproduction threshold, and grazing, are safe for moss only because a parameter is unset, zero, or in range, so a parameter change could make one read mat height as a tree diameter (spec, &quot;Every site that reads dbh gets an in-code guard&quot;; 2026-11-12 review, finding 7). Each gets a guard that keeps it from being reached for a non-vascular PFT. Plant hydraulics' rooting depth is not among them (spec, the same bullet). Whether new daily outputs are active by default is settled: they are, under the main plan's history rule (Sam, 2026-12-14).</p>
+<p><strong>Files:</strong> Create <code>docs/superpowers/specs/YYYY-MM-DD-moss-dbh-site-guards-design.md</code>, dated when written; create <code>plan/task-12a.md</code> onward in this plan, one per independently reviewable group of guards.</p>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Produces: the guard spec, and sub-tasks 12a onward, each in this plan's task format.</li>
+</ul>
+<details class="sec" id="step-0-find-the-sites" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: find the sites</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-12-step-00.md">plan/task-12-step-00.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator, with read-only Opus subagents).</strong> Split the search so each agent owns a bounded piece and returns sites with file:line, what each reads, and the parameter that keeps it safe today: the ~15-25 size-reading sites the companion design lists (design line 103), the callers the 2026-11-12 review did not re-walk, and the sites named in this task's summary. Adjudicate their findings.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-1-write-the-guard-spec" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: write the guard spec</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-12-step-01.md">plan/task-12-step-01.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (orchestrator).</strong> For each site: what it reads, why it is safe now, the guard, and whether the guard can change any answer (it must not, for any PFT, at the parameters in force). Ask Sam the open questions in one batch; wait for answers before <a href="#step-2-sam-reviews-the-guard-spec" class="task-ref">Step 2</a>.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-2-sam-reviews-the-guard-spec" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: Sam reviews the guard spec</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-12-step-02.md">plan/task-12-step-02.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2 (Sam).</strong> Review and approve the guard spec.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-3-write-the-sub-tasks" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 3: write the sub-tasks</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-12-step-03.md">plan/task-12-step-03.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3 (orchestrator).</strong> Write <code>task-12a.md</code> onward from the approved spec, each with its own tests and verify step, re-render, and commit. Sam reviews them before 12a starts.</li>
+</ul>
+</div>
+</details>
+</div>
+</details>
+<details class="sec" id="task-13-parameterization" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 13: Parameterization</h3><span class="count">0/9</span><span class="meter mini" role="img" aria-label="0 of 9 steps ticked" title="0 of 9 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-13.md">plan/task-13.md</a></p>
+<p>Literature work that determines the overlay's parameters, with the 2026-12-14 values as starting points (spec, &quot;What the eventual plan has to include&quot;; Sam, 2026-12-09 and 2026-12-14). Each step records its sources in the generator's comments. A parameter for which the literature yields no defensible value is a stop: report to Sam, who decides whether to search further, keep the starting value, or proceed some other way. A choice that needs new code, such as a temperature-dependent longevity, is not made here: stop and report, and Sam decides whether it becomes a task.</p>
+<p><strong>Files (FATES):</strong> <code>tools/make_moss_params.py</code> and the regenerated moss file. Namelist defaults in CTSM for a₁, b₁, or <code>k_l_max</code> if they move. Main spec where a value it states moves (orchestrator).</p>
+<p><strong>Interfaces:</strong></p>
+<ul>
+<li>Consumes: Druel et al.'s reply to <a href="#task-1-ask-druel-et-al-about-the-conductance-terms-vpd-parameters" class="task-ref">Task 1</a>; <a href="#task-11-does-eq-4-ever-act" class="task-ref">Task 11</a>'s result.</li>
+</ul>
+<details class="sec" id="step-0-is-there-a-reply" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: is there a reply?</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-13-step-00.md">plan/task-13-step-00.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator).</strong> If Druel et al. have not replied to <a href="#task-1-ask-druel-et-al-about-the-conductance-terms-vpd-parameters" class="task-ref">Task 1</a>, stop and wait (Sam, 2026-12-14).</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-1-the-live-mat-carbon-density-and-what-depends-on-it" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: the live-mat carbon density, and what depends on it</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-13-step-01.md">plan/task-13-step-01.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1: ρ.</strong> Choose the live-mat carbon density from the literature for the mosses these sites represent (Druel's 5 kgC m⁻³ is the starting value). Decide whether the live-moss <code>fates_fire_FBD</code> entry is to be derived from it, comparing on one basis (ρ is carbon, FBD dry mass; the spec's &quot;Geometry&quot; section); <a href="../2026-08-19-moss-grass-pft/plan/task-12-step-06.md">main-plan Step 6</a> takes this decision as given. Revisit <code>fates_allom_dbh_maxheight</code>, which must stay above any mat Eq. 4 allows at the chosen ρ (spec, &quot;Height caps&quot;), and below 15 cm only if the TRS question in the spec becomes live. Also revisit <code>fates_recruit_seed_dbh_repro_threshold</code> = 0.001 cm, which must stay below the recruit's dbh.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-2-the-footprint-and-the-recruit-height" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: the footprint and the recruit height</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-13-step-02.md">plan/task-13-step-02.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2: A and h_recruit (Sam, 2026-12-14).</strong> The footprint A (50 cm² to start, &quot;tuned later&quot; in the companion design) and the recruit height (2 cm), which together with ρ set the carbon per recruit and hence the cover growth rate <code>r = 0.05 × NPP ÷ (h_recruit × ρ)</code>; the companion design's open question 1 sets the recruit by recovery after fire (Sam, 2026-11-11).</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-3-leaf-longevity" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 3: leaf longevity</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-13-step-03.md">plan/task-13-step-03.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3: longevity.</strong> With <a href="#task-11-does-eq-4-ever-act" class="task-ref">Task 11</a>'s result, decide whether 550 days stands, including whether a temperature-dependent version is wanted (spec, open question 2, which describes the <code>tveg_longterm</code> route). A temperature-dependent version is new code: stop and report rather than implement it here.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-4-leaf-nc-and-the-respiration-baserate" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 4: leaf N:C and the respiration baserate</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-13-step-04.md">plan/task-13-step-04.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4: N:C.</strong> Find a realistic moss leaf N:C (0.04 today, a grass value). The generator recomputes the baserate from it (<a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>), so only N:C is set by hand.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-5-the-conductance-parameters" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 5: the conductance parameters</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-13-step-05.md">plan/task-13-step-05.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 5: a₁, b₁, and the Ci the term reads.</strong> With Druel et al.'s reply, settle a₁ and b₁. Revisit evaluating the term at the moss Ci, which has no stomatal drawdown, whereas a₁ and b₁ were fitted assuming one (spec, &quot;The conductance term's details&quot;).</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-6-k_l_max" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 6: <code>k_l_max</code></h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-13-step-06.md">plan/task-13-step-06.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 6: <code>k_l_max</code>.</strong> If the reply shows the paper's runs used 0.05 d⁻¹, revisit the 0.005 default (spec, &quot;Decline&quot;).</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-7-the-clumping-index" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 7: the clumping index</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-13-step-07.md">plan/task-13-step-07.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 7: clumping (Sam, 2026-12-14).</strong> Moved here from <a href="../2026-08-19-moss-grass-pft/plan/task-12-step-04.md">the main plan's former Step 4(d)</a>: whether the clumping index of 10.0 plus an SLA-derived multi-layer VAI asserts the mat's optical thickness twice. FATES leaf layers are 1.0 VAI wide, and under the overlay moss LAI exceeds 1, so the concave-light-response penalty that <a href="../2026-08-19-moss-grass-pft/plan/task-10b.md">main-plan Task 10b</a> describes is now active.</li>
+</ul>
+</div>
+</details>
+<details class="sec" id="step-8-regenerate-review-and-verify" data-status="todo">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 8: regenerate, review, and verify</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/task-13-step-08.md">plan/task-13-step-08.md</a></p>
+<ul class="contains-task-list">
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 8.</strong> Regenerate the moss file, run the unit suites, build, review, and commit FATES, then CTSM with the main-spec amendments for any stated value that moved. Sam's review: every moss test changes answers if any value moved; run <code>check_identity.py</code> again, since ρ and A enter it.</li>
+</ul>
+</div>
+</details>
+</div>
+</details>
+<details class="sec" id="self-review-checklist-run-after-writing-completed-2026-12-14">
+<summary><span class="chev" aria-hidden="true"></span><h2 class="sec-title">Self-review checklist (run after writing; completed 2026-12-14)</h2></summary>
+<div class="sec-body">
+<p class="source"><a href="plan/self-review.md">plan/self-review.md</a></p>
+<ol>
+<li><strong>Spec coverage,</strong> by section of the overlay spec: &quot;The proposal&quot; parameters → <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a> (the stomatal intercept → <a href="#task-10-druels-conductance-for-moss-water-loss" class="task-ref">Task 10</a>); trim switched off → <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>; &quot;Allocation and pools&quot;: the deficit draw → <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>, the downward step → <a href="#task-5-height-falls-with-leaf" class="task-ref">Task 5</a>, the zero-storage list → <a href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" class="task-ref">Task 2</a> (the refill floor, the termination exemption) and <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a> (<code>fates_mort_scalar_cstarvation</code> and <code>fates_maintresp_reduction_intercept</code> 0); &quot;Decline&quot; → Tasks 6 and 7; &quot;Geometry&quot; → Tasks 3 and 13; FATES-SP → <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>'s verify step; &quot;Recruitment, mortality and fusion&quot;: recruit size and trim → <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>, the cap → <a href="#task-8-cap-moss-recruitment-at-the-open-area-of-the-layer-recruits-enter" class="task-ref">Task 8</a>, the closed start → <a href="#task-4-a-closed-mat-start-test" class="task-ref">Task 4</a>, background mortality → <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>, fire → <a href="#task-9-fire-kills-moss-plants-instead-of-defoliating-them" class="task-ref">Task 9</a>, the crown-area inverse → <a href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" class="task-ref">Task 2</a>, <code>d_cum</code> on fusion → <a href="#task-6-stress-turnover-eq-3-and-its-counter-d_cum" class="task-ref">Task 6</a>; &quot;Where it goes in the code&quot;: CNP rejection → <a href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" class="task-ref">Task 2</a>, the conductance term → <a href="#task-10-druels-conductance-for-moss-water-loss" class="task-ref">Task 10</a>, the dbh-site guards → <a href="#task-12-guards-at-the-sites-that-read-dbh" class="task-ref">Task 12</a>, the derived <code>d2bl1</code> → <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>, outputs to save → Tasks 6, 7, and 11, the identity check → <a href="#task-5-height-falls-with-leaf" class="task-ref">Task 5</a>; &quot;Parameters from Druel et al. beyond the allometry&quot; → Tasks 3 and 10, with the early contact → <a href="#task-1-ask-druel-et-al-about-the-conductance-terms-vpd-parameters" class="task-ref">Task 1</a>; &quot;What the eventual plan has to include&quot; → Tasks 1, 11, 12, and 13, the full-day run → the phase-1 unit tests of Tasks 2 and 3, the closed-start test → <a href="#task-4-a-closed-mat-start-test" class="task-ref">Task 4</a>, the phase-3 test → <a href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" class="task-ref">Task 2</a>.</li>
+<li><strong>Step scan:</strong> each step names its files, signatures, values, and test assertions, or says which earlier step decides them.</li>
+<li><strong>Type consistency:</strong> <code>dbh_from_bleaf</code>, <code>recruit_canopy_trim</code>, <code>MossStressDays</code>, <code>MossStressTurnoverRate</code>, <code>MossSelfShadingTurnoverRate</code>, <code>MossRecruitCap</code>, <code>MossDruelConductance</code>, <code>extra_leaf_turnover</code>, <code>d_cum</code>, <code>moss_leaf_floor</code>, and the <code>fates_moss_*</code> / <code>hlm_moss_*</code> names are spelled identically at every producing and consuming step.</li>
+<li><strong>Review Focus:</strong> five entries, each with its test in the owning task.</li>
+<li><strong>Proportion:</strong> no code bodies beyond formulas the spec fixes.</li>
+</ol>
+</div>
+</details>
+</main>
+</div>
+<script>
+function openHash() {
+  var el = document.getElementById(decodeURIComponent(location.hash.slice(1)));
+  if (!el) return;
+  for (var d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+  el.scrollIntoView();
+}
+function setAll(open) { document.querySelectorAll('details.sec').forEach(function (d) { d.open = open; }); }
+document.getElementById('expand-all').onclick = function () { setAll(true); };
+document.getElementById('collapse-all').onclick = function () { setAll(false); };
+document.addEventListener('click', function (e) {
+  var a = e.target.closest('a[href^="#"]');
+  if (a && a.getAttribute('href') === location.hash) openHash();
+});
+window.addEventListener('hashchange', openHash);
+openHash();
+</script>
+</body>
+</html>

@@ -1,0 +1,4 @@
+# Settings for docs/superpowers/tools/render_plan.py, which renders plan/*.md into <plan directory name>.html.
+front = ["overview", "execution-process", "global-constraints", "review-focus"]
+back = ["self-review"]
+spec = "docs/brainstorming/2026-11-11-moss-dbh-as-height-overlay.md"

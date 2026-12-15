@@ -1,8 +1,8 @@
 ## Self-review checklist (run after writing; completed 2026-08-19)
 
 1. **Spec coverage:** §3→Tasks 2–3; §4→Task 11 (the mat-thickness mode was abandoned
-   2026-09-02; moss keeps the grass power law, and its parametrization is now Task 12
-   Step 4); §5→Tasks 8, 10, 10b; §6→Tasks 4, 6, 7, 9;
+   2026-09-02; moss kept the grass power law until Task 12 Step 4, the dbh-as-height overlay plan,
+   replaced it with a bulk-density identity); §5→Tasks 8, 10, 10b; §6→Tasks 4, 6, 7, 9;
    §7→Task 8; §8→Tasks 1 and 10 (the three physiology scalars); §9→history distributed
    into Tasks 6–10 (variables land with
    their quantities) plus Task 13 review; §10→Tasks 0, 5, and the standing

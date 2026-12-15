@@ -12,7 +12,7 @@ soil/canopy wetness proxy.
 **Architecture:** Moss is a 15th, non-woody FATES PFT identified by a new per-PFT
 `fates_vascular` flag. FATES-side changes: two new fuel classes (runtime-sized), a
 `moss_fines` litter pool, and moss physiology (no stomatal solve, wetness-scaled vcmax).
-Moss keeps the grass height allometry. CTSM-side changes: namelist plumbing and one
+Moss size follows the dbh-as-height overlay, whose own plan is Task 12 Step 4. CTSM-side changes: namelist plumbing and one
 new `bc_in` field (canopy wetted fraction). Spec:
 `docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md`. The moss wetness proxy's
 liquid/total split, its sub-daily refresh, a second `bc_in` field (total soil water) and

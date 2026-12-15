@@ -32,3 +32,5 @@
   Do **not** treat the removed `fates_moss_bulk_density` namelist default of 10 kg/m3 as
   evidence for anything. It was introduced in CTSM commit `66266d8` purely to feed the
   mat-thickness height allometry, was never sourced, and went away with it.
+
+  **A third density arrives first (2026-12-14).** Step 4 is now the overlay plan (`docs/superpowers/plans/2026-12-14-moss-dbh-as-height-overlay/`), which runs before this step. It gives moss a live-mat carbon density ρ, in kgC m⁻³, that sets moss height through `fates_allom_d2bl1`, and its parameterization task chooses ρ and decides whether the live-moss `fates_fire_FBD` entry is derived from it. Take both as given here. If that task derives the live-moss entry, this step settles only the dead-moss entry, SAV, and the moisture coefficient. Compare densities on one basis: ρ is carbon and `fates_fire_FBD` is dry mass, so ρ's dry-mass equivalent is `c2b × ρ` (the overlay design, "Geometry: footprint, LAI and height").

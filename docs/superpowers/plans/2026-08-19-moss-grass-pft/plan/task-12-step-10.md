@@ -31,3 +31,5 @@
 
   (The other Task 9 gap, the untested burn-fraction cap, was closed on 2026-09-01 — see
   Task 9's Step 0 findings.)
+
+  **The overlay plan's reals are out of scope here (2026-12-14).** Step 4's plan, the overlay plan (`docs/superpowers/plans/2026-12-14-moss-dbh-as-height-overlay/`), adds more moss namelist reals: Druel's Eq. 3 and Eq. 4 parameters and the conductance term's a₁ and b₁. Each is range-checked in the task that adds it, so this step covers only the seven above.

@@ -18,16 +18,17 @@ Steps 0–3 were Task 12 Steps 0–3, and Step 4 was Task 12 Step 12 (Sam, 2026-
   and of Step 3 below, so it is useful for as long as this branch is being developed and
   has no place upstream. Anything it establishes that should outlive the branch has to
   be written down before it goes.
+- **Delete: `diagnostics/moss-overlay-identity/`** (Sam, 2026-12-14) — the standalone script that checks the overlay's leaf–height–crown-area identity on a moss run's history, written by Task 12 Step 4's plan (`docs/superpowers/plans/2026-12-14-moss-dbh-as-height-overlay/`). Same reason as `verify_moss_history.py`.
 
 **Interfaces:**
 - Consumes: everything.
 - Produces: the complete spec §10 test matrix, green.
 
-- [ ] **Step 0 (orchestrator):** Review accumulated test coverage from Tasks 0, 5–12
+- [ ] **Step 0 (orchestrator):** Review accumulated test coverage from Tasks 0, 5–12, the overlay plan of Task 12 Step 4 included,
   against spec §10; list gaps. Ask Sam: any additional history variables or tests
   wanted before calling the implementation complete?
 - [ ] **Step 1: consolidate the suite.** Ensure the `fates_nvp` category contains the
-  ALP2 baselines (Task 0) and the moss SMS + ERS tests (Task 5); run the full category on
+  ALP2 baselines (Task 0), the moss SMS + ERS tests (Task 5), and the closed-mat start test added by Task 12 Step 4's overlay plan; run the full category on
   the target machine — all PASS with fatal conservation checks.
 - [ ] **Step 2: b4b-off final sweep.** Re-run the Task 0 baseline compare and (if the
   machine has an aux_clm baseline) a broader no-moss FATES test against baseline —

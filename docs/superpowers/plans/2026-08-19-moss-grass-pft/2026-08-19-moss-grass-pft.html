@@ -232,7 +232,7 @@ soil/canopy wetness proxy.</p>
 <p><strong>Architecture:</strong> Moss is a 15th, non-woody FATES PFT identified by a new per-PFT
 <code>fates_vascular</code> flag. FATES-side changes: two new fuel classes (runtime-sized), a
 <code>moss_fines</code> litter pool, and moss physiology (no stomatal solve, wetness-scaled vcmax).
-Moss keeps the grass height allometry. CTSM-side changes: namelist plumbing and one
+Moss size follows the dbh-as-height overlay, whose own plan is <a href="#step-4-settle-moss-allometry-as-one-fit" class="task-ref">Task 12 Step 4</a>. CTSM-side changes: namelist plumbing and one
 new <code>bc_in</code> field (canopy wetted fraction). Spec:
 <code>docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md</code>. The moss wetness proxy's
 liquid/total split, its sub-daily refresh, a second <code>bc_in</code> field (total soil water) and
@@ -2969,7 +2969,9 @@ in biomass. The run completed cleanly with all balance checks fatal;
 <p class="source"><a href="plan/task-12-step-04.md">plan/task-12-step-04.md</a></p>
 <ul class="contains-task-list">
 <li class="task-list-item">
-<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4 (formerly 3c and 3d): settle moss allometry as one fit (carried forward from <a href="#task-11-mat-thickness-height-allometry--abandoned" class="task-ref">Task 11</a>, 2026-09-02; the height and leaf-biomass steps merged, Sam, 2026-11-10).</strong> Apart from its fine-root profile mode, <code>fates_allom_l2fr = 0</code> and its 2 cm recruit height, moss carries every <code>arctic_c3_grass</code> allometry parameter, and none has had moss-specific thought. The parameters are linked, so they are settled together. FATES grows carbon, not height: dbh advances as the carbon pools reach their allometric targets, so the height moss reaches for a given amount of carbon depends on what every target costs per unit dbh, not on the height curve alone. The groups, at their shipped moss values:</p>
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4 (formerly 3c and 3d): settle moss allometry as one fit (carried forward from <a href="#task-11-mat-thickness-height-allometry--abandoned" class="task-ref">Task 11</a>, 2026-09-02; the height and leaf-biomass steps merged, Sam, 2026-11-10) — SUPERSEDED (Sam, 2026-12-14)</strong> by <code>docs/brainstorming/2026-11-11-moss-dbh-as-height-overlay.md</code> and its plan <code>docs/superpowers/plans/2026-12-14-moss-dbh-as-height-overlay/</code>. That design leaves no power-law fit to do. It keeps dbh as moss's size state but makes it mat height in centimetres, and sets the height, leaf, and crown allometries so that leaf, height, and crown area are one quantity, tied by a fixed footprint and a live-mat carbon density; every pool but leaf and reproduction is zero. Its plan also adds a downward dbh step after leaf loss, a deficit draw from leaf, Druel et al.'s stress and self-shading losses, and Druel's conductance term, and ends with a parameterization task. What becomes of the parts below: (a) is dropped, because NVP's <code>d2bl1</code> no longer enters anything; the literature targets of (b) become inputs to that parameterization task, which sets the carbon density and, with it, the footprint and the recruit height (Sam, 2026-12-14); (c) is replaced by the identity; and (d), the clumping index, moves to the parameterization task (Sam, 2026-12-14). Tick this box when that plan is complete. The original text follows for the record.</p>
+<blockquote>
+<p>Apart from its fine-root profile mode, <code>fates_allom_l2fr = 0</code> and its 2 cm recruit height, moss carries every <code>arctic_c3_grass</code> allometry parameter, and none has had moss-specific thought. The parameters are linked, so they are settled together. FATES grows carbon, not height: dbh advances as the carbon pools reach their allometric targets, so the height moss reaches for a given amount of carbon depends on what every target costs per unit dbh, not on the height curve alone. The groups, at their shipped moss values:</p>
 <ul>
 <li><strong>Height:</strong> <code>fates_allom_hmode = 3</code>, <code>h = d2h1*min(d,dbh_maxh)**d2h2</code> with <code>d2h1 = 0.1812</code>, <code>d2h2 = 0.6384</code>. The 2 cm recruit height fixes the recruit dbh (~0.032 cm) through this curve's inverse, so the curve also sets how much carbon a moss recruit is.</li>
 <li><strong>Leaf:</strong> <code>dh2blmax_3pwr_grass</code>, <code>blmax = d2bl1*min(d,dbh_maxh)**d2bl2 * h**d2bl3 / c2b</code> with <code>d2bl1 = 0.0004</code>, <code>d2bl2 = 1.7092</code>, <code>d2bl3 = 0.3417</code>, <code>c2b = 2</code>. Height enters through <code>d2bl3</code>, so the height and leaf allometries cannot be fitted apart.</li>
@@ -2983,6 +2985,7 @@ in biomass. The run completed cleanly with all balance checks fatal;
 (b) <strong>Observed targets.</strong> From the literature, for the mosses these sites represent: mat height, moss carbon or dry mass per m² of moss cover, LAI or VAI, and whether moss sits beneath the vascular canopy. Record each source. <strong>If the literature yields no defensible targets, stop and report to Sam.</strong> Do not fit to placeholders: whether to search further, keep the grass values or proceed some other way is Sam's call.
 (c) <strong>The joint fit.</strong> Choose the moss allometry parameters so that a moss cohort at the observed carbon per m² has the observed height and leaf area, and record the reasoning for each parameter that moves. A parameter with no evidence keeps its grass value, and the step says so. If moss dimensions move, revisit <code>fates_recruit_seed_dbh_repro_threshold = 0.001</code> (<a href="#task-11-mat-thickness-height-allometry--abandoned" class="task-ref">Task 11</a>).
 (d) <strong>The clumping index.</strong> <a href="#task-10b-restore-the-six-deferred-moss-radiation-parameters" class="task-ref">Task 10b</a> Step 2 hands this step the question of whether the clumping index of 10.0 plus an SLA-derived multi-layer VAI asserts the mat's optical thickness twice (Sam, 2026-11-10). FATES leaf layers are 1.0 VAI wide, so at LAI 0.61 moss occupies a single leaf layer and the clumping index has nothing to redistribute; raise moss LAI past 1.0 and the concave-light-response penalty <a href="#task-10b-restore-the-six-deferred-moss-radiation-parameters" class="task-ref">Task 10b</a> describes switches on. Settle it once (c) has fixed moss LAI.</p>
+</blockquote>
 </li>
 <li>
 <p><strong>Step 5: merged into Step 4 (Sam, 2026-11-10).</strong></p>
@@ -3024,6 +3027,7 @@ settled first.</p>
 <p>Do <strong>not</strong> treat the removed <code>fates_moss_bulk_density</code> namelist default of 10 kg/m3 as
 evidence for anything. It was introduced in CTSM commit <code>66266d8</code> purely to feed the
 mat-thickness height allometry, was never sourced, and went away with it.</p>
+<p><strong>A third density arrives first (2026-12-14).</strong> <a href="#step-4-settle-moss-allometry-as-one-fit" class="task-ref">Step 4</a> is now the overlay plan (<code>docs/superpowers/plans/2026-12-14-moss-dbh-as-height-overlay/</code>), which runs before this step. It gives moss a live-mat carbon density ρ, in kgC m⁻³, that sets moss height through <code>fates_allom_d2bl1</code>, and its parameterization task chooses ρ and decides whether the live-moss <code>fates_fire_FBD</code> entry is derived from it. Take both as given here. If that task derives the live-moss entry, this step settles only the dead-moss entry, SAV, and the moisture coefficient. Compare densities on one basis: ρ is carbon and <code>fates_fire_FBD</code> is dry mass, so ρ's dry-mass equivalent is <code>c2b × ρ</code> (the overlay design, &quot;Geometry: footprint, LAI and height&quot;).</p>
 </li>
 </ul>
 </div>
@@ -3114,7 +3118,7 @@ step measures, and it splits the single proxy above into two. Capacity reads
 two variables that diverge on frozen days, not one. In particular, <a href="#step-3f-put-mosss-rooting-profile-in-the-top-soil-layer-and-switch-off-mosss-hydraulic-failure-mortality" class="task-ref">Step 3f</a>'s frozen-day
 saturation of 0.75-1.00 is a total-water figure. Under the liquid proxy those days read
 near-dry.</p>
-<p><strong>Ordering is load-bearing: this runs after Steps 4–7 (Sam, 2026-10-28).</strong> Everything that can be settled from the literature is settled before anything is tuned against model output. <a href="#step-4-settle-moss-allometry-as-one-fit" class="task-ref">Step 4</a> moves the moss GPP this step plots: height decides how deep snow buries moss, and leaf allometry sets its LAI. Tune the window first and it is tuned against a canopy that step then changes. Steps 6 and 7 are fire-only, so their place ahead of this step follows from the principle rather than from a dependency.</p>
+<p><strong>Ordering is load-bearing: this runs after Steps 4–7 (Sam, 2026-10-28).</strong> Everything that can be settled from the literature is settled before anything is tuned against model output. <a href="#step-4-settle-moss-allometry-as-one-fit" class="task-ref">Step 4</a> moves the moss GPP this step plots: height decides how deep snow buries moss, and leaf allometry sets its LAI. Tune the window first and it is tuned against a canopy that step then changes. <a href="#step-4-settle-moss-allometry-as-one-fit" class="task-ref">Step 4</a> is now the overlay plan (<code>docs/superpowers/plans/2026-12-14-moss-dbh-as-height-overlay/</code>), and this step waits for all of it, its parameterization task included (2026-12-14): besides height and LAI, that plan lowers moss GPP per gram of leaf by about 3.2 times through Druel's SLA, raises moss leaf respiration, and gives moss real transpiration through Druel's conductance, and its parameterization task then revisits the respiration and conductance parameters. Steps 6 and 7 are fire-only, so their place ahead of this step follows from the principle rather than from a dependency.</p>
 </li>
 </ul>
 </div>
@@ -3140,7 +3144,7 @@ two — the conventional ordering for dead versus live fuel — that argues for 
 slope. If the living mat is the sun- and wind-exposed surface while dead fines sit beneath
 it, the reverse may hold for moss specifically. Decide and record the reasoning.
 The perturbed-coefficient comparison <a href="#task-13-final-integration-science-sanity-and-test-suite-consolidation" class="task-ref">Task 13</a> Step 3 describes is the instrument for (b) and the check on (a).</p>
-<p><strong>Ordering is load-bearing: this runs after Steps 4–8 (Sam, 2026-10-28)</strong>, for the reason <a href="#step-8-check-that-moss-actually-visits-its-productive-wetness-window" class="task-ref">Step 8</a> gives. <a href="#step-7-find-in-the-literature-the-wetness-at-which-a-moss-mat-stops-carrying-fire" class="task-ref">Step 7</a> supplies the wetness (a) solves for. <a href="#step-6-settle-the-moss-fuel-bed-bulk-density-and-the-two-other-moss-fire-fuel-parameters-copied-with-it" class="task-ref">Step 6</a> settles SAV, which sets the MEF in (a)'s <code>MEF/slope</code>, and the fuel-bed density, which sets the packing ratio and so the rate of spread the perturbed-coefficient comparison measures. Steps 4 and 8 set how much moss there is to burn, and <a href="#step-8-check-that-moss-actually-visits-its-productive-wetness-window" class="task-ref">Step 8</a> may change the wetness proxy these coefficients map from. Tune first and the coefficients are fitted to a fuel bed those steps then change.</p>
+<p><strong>Ordering is load-bearing: this runs after Steps 4–8 (Sam, 2026-10-28)</strong>, for the reason <a href="#step-8-check-that-moss-actually-visits-its-productive-wetness-window" class="task-ref">Step 8</a> gives. <a href="#step-7-find-in-the-literature-the-wetness-at-which-a-moss-mat-stops-carrying-fire" class="task-ref">Step 7</a> supplies the wetness (a) solves for. <a href="#step-6-settle-the-moss-fuel-bed-bulk-density-and-the-two-other-moss-fire-fuel-parameters-copied-with-it" class="task-ref">Step 6</a> settles SAV, which sets the MEF in (a)'s <code>MEF/slope</code>, and the fuel-bed density, which sets the packing ratio and so the rate of spread the perturbed-coefficient comparison measures. Steps 4 and 8 set how much moss there is to burn, and <a href="#step-8-check-that-moss-actually-visits-its-productive-wetness-window" class="task-ref">Step 8</a> may change the wetness proxy these coefficients map from. <a href="#step-4-settle-moss-allometry-as-one-fit" class="task-ref">Step 4</a>'s overlay plan also changes what a burn does to moss: fire kills moss plants in proportion to the live moss it consumes, rather than defoliating every plant. Tune first and the coefficients are fitted to a fuel bed those steps then change.</p>
 </li>
 </ul>
 </div>
@@ -3181,6 +3185,7 @@ scalars do not — a documentation gap rather than a validation one.</li>
 </ul>
 <p>(The other <a href="#task-9-moss-fuel-moisture" class="task-ref">Task 9</a> gap, the untested burn-fraction cap, was closed on 2026-09-01 — see
 <a href="#task-9-moss-fuel-moisture" class="task-ref">Task 9</a>'s Step 0 findings.)</p>
+<p><strong>The overlay plan's reals are out of scope here (2026-12-14).</strong> <a href="#step-4-settle-moss-allometry-as-one-fit" class="task-ref">Step 4</a>'s plan, the overlay plan (<code>docs/superpowers/plans/2026-12-14-moss-dbh-as-height-overlay/</code>), adds more moss namelist reals: Druel's Eq. 3 and Eq. 4 parameters and the conductance term's a₁ and b₁. Each is range-checked in the task that adds it, so this step covers only the seven above.</p>
 </li>
 </ul>
 </div>
@@ -3234,6 +3239,7 @@ reason. It checks a moss run's history against the verify steps of Tasks 6–10b
 and of Step 3 below, so it is useful for as long as this branch is being developed and
 has no place upstream. Anything it establishes that should outlive the branch has to
 be written down before it goes.</li>
+<li><strong>Delete: <code>diagnostics/moss-overlay-identity/</code></strong> (Sam, 2026-12-14) — the standalone script that checks the overlay's leaf–height–crown-area identity on a moss run's history, written by <a href="#step-4-settle-moss-allometry-as-one-fit" class="task-ref">Task 12 Step 4</a>'s plan (<code>docs/superpowers/plans/2026-12-14-moss-dbh-as-height-overlay/</code>). Same reason as <code>verify_moss_history.py</code>.</li>
 </ul>
 <p><strong>Interfaces:</strong></p>
 <ul class="contains-task-list">
@@ -3244,13 +3250,13 @@ be written down before it goes.</li>
 <p>Produces: the complete spec §10 test matrix, green.</p>
 </li>
 <li class="task-list-item">
-<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator):</strong> Review accumulated test coverage from Tasks 0, 5–12
+<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator):</strong> Review accumulated test coverage from Tasks 0, 5–12, the overlay plan of <a href="#step-4-settle-moss-allometry-as-one-fit" class="task-ref">Task 12 Step 4</a> included,
 against spec §10; list gaps. Ask Sam: any additional history variables or tests
 wanted before calling the implementation complete?</p>
 </li>
 <li class="task-list-item">
 <p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1: consolidate the suite.</strong> Ensure the <code>fates_nvp</code> category contains the
-ALP2 baselines (<a href="#task-0-alp2-baseline-testmods-tests-and-baselines" class="task-ref">Task 0</a>) and the moss SMS + ERS tests (<a href="#task-5-first-moss-run--moss-testmods-and-system-tests" class="task-ref">Task 5</a>); run the full category on
+ALP2 baselines (<a href="#task-0-alp2-baseline-testmods-tests-and-baselines" class="task-ref">Task 0</a>), the moss SMS + ERS tests (<a href="#task-5-first-moss-run--moss-testmods-and-system-tests" class="task-ref">Task 5</a>), and the closed-mat start test added by <a href="#step-4-settle-moss-allometry-as-one-fit" class="task-ref">Task 12 Step 4</a>'s overlay plan; run the full category on
 the target machine — all PASS with fatal conservation checks.</p>
 </li>
 <li class="task-list-item">
@@ -3474,8 +3480,8 @@ profile was moved into layer 1, which made the top layer the only layer its btra
 <p class="source"><a href="plan/self-review.md">plan/self-review.md</a></p>
 <ol>
 <li><strong>Spec coverage:</strong> §3→Tasks 2–3; §4→<a href="#task-11-mat-thickness-height-allometry--abandoned" class="task-ref">Task 11</a> (the mat-thickness mode was abandoned
-2026-09-02; moss keeps the grass power law, and its parametrization is now <a href="#task-12-moss-science--diagnosis-parametrization-and-tuning" class="task-ref">Task 12</a>
-<a href="#step-4-settle-moss-allometry-as-one-fit" class="task-ref">Step 4</a>); §5→Tasks 8, 10, 10b; §6→Tasks 4, 6, 7, 9;
+2026-09-02; moss kept the grass power law until <a href="#step-4-settle-moss-allometry-as-one-fit" class="task-ref">Task 12 Step 4</a>, the dbh-as-height overlay plan,
+replaced it with a bulk-density identity); §5→Tasks 8, 10, 10b; §6→Tasks 4, 6, 7, 9;
 §7→<a href="#task-8-fwet-proxy--canopy-wetted-fraction-bc_in-field-patch-fwet_moss-and-fwet-history" class="task-ref">Task 8</a>; §8→Tasks 1 and 10 (the three physiology scalars); §9→history distributed
 into Tasks 6–10 (variables land with
 their quantities) plus <a href="#task-13-final-integration-science-sanity-and-test-suite-consolidation" class="task-ref">Task 13</a> review; §10→Tasks 0, 5, and the standing
