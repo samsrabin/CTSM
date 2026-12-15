@@ -16,8 +16,14 @@ own and those of the task files nested under it (task-NNx.md nests under
 task-NN.md, when that file exists). A task whose first paragraph opens with
 "**Dropped" is dropped instead: so are the tasks nested under it, and none of
 their boxes count towards anything.
-Mentions of "Task N" in body text link to that task's section. The output is
-deterministic: no timestamps, and a fixed section order.
+A task's steps may each have a file of their own, task-NN[x]-step-MM[y].md,
+nested under task-NN[x].md (which must exist) in file-name order. A step's
+boxes count towards its task's status like a sub-task's do, but the page's
+done/in-progress/to-do tally counts tasks only.
+Mentions of "Task N" in body text link to that task's section, and "Task N
+Step M" to that step's section when it has one. Inside a step file, a bare
+"Step M" links to that task's step M. The output is deterministic: no
+timestamps, and a fixed section order.
 """
 
 import html
@@ -47,6 +53,9 @@ IMPORTED_DISTRIBUTIONS = ["markdown-it-py", "mdit-py-plugins"]
 # Task files sort by name, so the task number is zero-padded and a sub-task
 # letter follows it: task-05.md < task-05a.md < task-06.md.
 TASK_FILE_RE = re.compile(r"task-(\d{2})([a-z]?)")
+# A step of task-NN[x].md: the step number is zero-padded so that a task's
+# step files sort in step order: task-05-step-03a.md < task-05-step-10.md.
+STEP_FILE_RE = re.compile(r"task-(\d{2})([a-z]?)-step-(\d{2})([a-z]?)")
 
 # Repo-relative link targets in the plan point at files in this repo, as do
 # the page's links to the plan's own source files.
@@ -219,6 +228,9 @@ class Section:
         self.ticked = 0
         self.total = 0
         self.dropped = False
+        # For a step file: its task's file name and its step's key ("3a").
+        self.task_name = None
+        self.step_key = None
 
     def counts(self):
         """(ticked, total) for this task: its own boxes plus all its children's, none if it is dropped."""
@@ -356,9 +368,17 @@ def load_section(md, section, path):
     section.env = env
 
 
-# "Task 18" or "Task 5c" as a whole word, not followed by a range ("Task 5a-5c").
-# "Tasks 1-3" never matches, because "Tasks" is not "Task ".
-TASK_REF_RE = re.compile(r"(?<![\w-])Task (\d+)([a-z]?)(?!\w)(?!\s*[-\u2013\u2014]\s*\d)")
+# "Task 18" or "Task 5c" as a whole word, not followed by a range ("Task 5a-5c"),
+# optionally followed by " Step 3" or " Step 3a"; or a bare "Step 3a", which
+# only a step file's text links. "Tasks 1-3" and "Steps 3 and 4" never match,
+# because "Tasks" is not "Task " and "Steps" is not "Step ".
+REF_RE = re.compile(
+    r"(?<![\w-])Task (?P<task>\d+[a-z]?)(?!\w)(?!\s*[-\u2013\u2014]\s*\d)(?: Step (?P<step>\d+[a-z]?)(?!\w))?"
+    r"|(?<![\w-])Step (?P<bare>\d+[a-z]?)(?!\w)"
+)
+# A "Step M" opening a text token, read as part of a "Task N" that ended the
+# token before it on the previous source line.
+LEADING_STEP_RE = re.compile(r"Step (?P<step>\d+[a-z]?)(?!\w)")
 
 
 def task_key(name):
@@ -367,38 +387,80 @@ def task_key(name):
     return str(int(digits)) + letter
 
 
-def link_task_refs(tokens, slugs):
-    """Turn each "Task N" in body text into a link to that task's section; return how many.
+def step_task_name(name):
+    """'task-05a-step-03b' -> 'task-05a', the file name of the step's task."""
+    return STEP_FILE_RE.fullmatch(name).expand(r"task-\1\2")
 
-    Only plain text outside links is touched, so mentions in code spans, code
-    blocks, and existing links stay as they are, as does a mention of a task
-    with no section.
+
+def ref_key(number):
+    """'05a' or '5a' -> '5a', matching task_key and Section.step_key."""
+    digits, letter = re.fullmatch(r"(\d+)([a-z]?)", number).groups()
+    return str(int(digits)) + letter
+
+
+def link_task_refs(tokens, task_slugs, step_slugs, section):
+    """Turn task and step mentions in section's body text into links to their sections; return how many.
+
+    "Task N Step M" links whole to the step when it has a section, and
+    otherwise "Task N" alone links to the task, as it would with no step
+    after it. In a step file only, a bare "Step M" links to its own task's
+    step M, unless that is the step the file holds. Only plain text outside
+    links is touched, so mentions in code spans, code blocks, and existing
+    links stay as they are, as does a mention of a task or step with no
+    section.
     """
+    own_task = task_key(section.task_name) if section.step_key else None
     count = 0
     for tok in tokens:
         if tok.type != "inline" or not tok.children:
             continue
         new_children, link_depth = [], 0
+        # The task a "Task N" closing the previous text token named, while
+        # only a line break separates it from the next text token.
+        dangling_task = None
         for child in tok.children:
             if child.type == "link_open":
                 link_depth += 1
             elif child.type == "link_close":
                 link_depth -= 1
             if child.type != "text" or link_depth > 0:
+                if child.type != "softbreak":
+                    dangling_task = None
                 new_children.append(child)
                 continue
             text, pos = child.content, 0
-            for match in TASK_REF_RE.finditer(text):
-                slug = slugs.get(str(int(match.group(1))) + match.group(2))
+            refs = []
+            if dangling_task is not None:
+                lead = LEADING_STEP_RE.match(text)
+                if lead:
+                    refs.append((lead.start(), lead.end(), step_slugs.get((dangling_task, ref_key(lead["step"])))))
+                    pos = lead.end()
+            dangling_task = None
+            for match in REF_RE.finditer(text, pos):
+                if match["task"] is not None:
+                    task = ref_key(match["task"])
+                    step_slug = step_slugs.get((task, ref_key(match["step"]))) if match["step"] else None
+                    if step_slug:
+                        refs.append((match.start(), match.end(), step_slug))
+                    else:
+                        refs.append((match.start(), match.start("task") + len(match["task"]), task_slugs.get(task)))
+                    if match.end() == len(text) and not match["step"]:
+                        dangling_task = task
+                elif own_task is not None:
+                    step = ref_key(match["bare"])
+                    if step != section.step_key:
+                        refs.append((match.start(), match.end(), step_slugs.get((own_task, step))))
+            pos = 0
+            for start, end, slug in refs:
                 if slug is None:
                     continue
-                if match.start() > pos:
-                    new_children.append(Token("text", "", 0, content=text[pos : match.start()]))
+                if start > pos:
+                    new_children.append(Token("text", "", 0, content=text[pos:start]))
                 link = Token("link_open", "a", 1)
                 link.attrSet("href", f"#{slug}")
                 link.attrSet("class", "task-ref")
-                new_children += [link, Token("text", "", 0, content=match.group()), Token("link_close", "a", -1)]
-                pos = match.end()
+                new_children += [link, Token("text", "", 0, content=text[start:end]), Token("link_close", "a", -1)]
+                pos = end
                 count += 1
             if pos == 0:
                 new_children.append(child)
@@ -410,14 +472,20 @@ def link_task_refs(tokens, slugs):
 
 def collect_sections(md):
     on_disk = {p.stem for p in PLAN_DIR.glob("*.md")}
-    task_names = sorted(n for n in on_disk if n.startswith("task-"))
-    misnamed = [n for n in task_names if not TASK_FILE_RE.fullmatch(n)]
+    task_files = sorted(n for n in on_disk if n.startswith("task-"))
+    task_names = [n for n in task_files if TASK_FILE_RE.fullmatch(n)]
+    step_names = [n for n in task_files if STEP_FILE_RE.fullmatch(n)]
+    misnamed = [n for n in task_files if n not in task_names and n not in step_names]
     if misnamed:
         fail(
             "task files must be named task-NN.md or task-NNx.md (two digits, optional lowercase letter), "
-            "so that they sort in task order: " + ", ".join(f"plan/{n}.md" for n in misnamed)
+            "and step files task-NN[x]-step-MM.md or task-NN[x]-step-MMy.md (two digits, optional lowercase "
+            "letter), so that they sort in order: " + ", ".join(f"plan/{n}.md" for n in misnamed)
         )
-    listed = FRONT + task_names + BACK
+    orphans = [f"plan/{n}.md needs plan/{step_task_name(n)}.md" for n in step_names if step_task_name(n) not in task_names]
+    if orphans:
+        fail("step files must sit beside their task's file:\n  " + "\n  ".join(orphans))
+    listed = FRONT + task_files + BACK
     missing = [n for n in FRONT + BACK if n not in on_disk]
     unlisted = sorted(on_disk - set(listed))
     if missing or unlisted:
@@ -427,8 +495,9 @@ def collect_sections(md):
 
     front = [Section(n, is_task=False) for n in FRONT]
     tasks = [Section(n, is_task=True) for n in task_names]
+    steps = [Section(n, is_task=True) for n in step_names]
     back = [Section(n, is_task=False) for n in BACK]
-    for section in front + tasks + back:
+    for section in front + tasks + steps + back:
         load_section(md, section, PLAN_DIR / f"{section.name}.md")
 
     # Nest each sub-task (task-NNx) under its task (task-NN) when that file
@@ -443,10 +512,21 @@ def collect_sections(md):
         if parent and parent.dropped:
             task.dropped = True
 
+    # Nest each step under its task or sub-task, after the sub-tasks have
+    # taken their parents' dropped state, so a step does too.
+    for step in steps:
+        step.task_name = step_task_name(step.name)
+        step.step_key = ref_key(STEP_FILE_RE.fullmatch(step.name).expand(r"\3\4"))
+        parent = by_name[step.task_name]
+        parent.children.append(step)
+        if parent.dropped:
+            step.dropped = True
+
     # De-duplicate as GitHub's slugger does: bump the base slug's counter until
-    # the suffixed id is unused, then reserve that id too.
+    # the suffixed id is unused, then reserve that id too. Steps come last, so
+    # adding step files never changes another section's id.
     occurrences = {}
-    for section in front + tasks + back:
+    for section in front + tasks + back + steps:
         base = slug = github_slug(section.title_text)
         while slug in occurrences:
             occurrences[base] += 1
@@ -455,8 +535,11 @@ def collect_sections(md):
         section.slug = slug
 
     task_slugs = {task_key(task.name): task.slug for task in tasks}
-    n_task_refs = sum(link_task_refs(section.tokens, task_slugs) for section in front + tasks + back)
-    return front, top_tasks, tasks, back, n_task_refs
+    step_slugs = {(task_key(step.task_name), step.step_key): step.slug for step in steps}
+    n_task_refs = sum(
+        link_task_refs(section.tokens, task_slugs, step_slugs, section) for section in front + tasks + back + steps
+    )
+    return front, top_tasks, tasks, steps, back, n_task_refs
 
 
 def esc(text):
@@ -670,12 +753,12 @@ openHash();
 """
 
 
-def render_page(md, front, top_tasks, tasks, back):
+def render_page(md, front, top_tasks, tasks, steps, back):
     title = front[0]
     n = {s: sum(1 for t in tasks if t.status() == s) for s in (DONE, IN_PROGRESS, TODO, DROPPED)}
-    # Own boxes only, over every live task file, so each box is counted once.
-    ticked = sum(t.ticked for t in tasks if not t.dropped)
-    total = sum(t.total for t in tasks if not t.dropped)
+    # Own boxes only, over every live task and step file, so each box is counted once.
+    ticked = sum(t.ticked for t in tasks + steps if not t.dropped)
+    total = sum(t.total for t in tasks + steps if not t.dropped)
     tally = (
         f'<strong>{n[DONE]}</strong> done · <strong>{n[IN_PROGRESS]}</strong> in progress · '
         f'<strong>{n[TODO]}</strong> to do'
@@ -724,8 +807,8 @@ def main():
         fail("usage: render_plan.py <plan directory>")
     configure(Path(sys.argv[1]))
     md = make_markdown()
-    front, top_tasks, tasks, back, n_task_refs = collect_sections(md)
-    OUTPUT.write_text(render_page(md, front, top_tasks, tasks, back), encoding="utf-8", newline="\n")
+    front, top_tasks, tasks, steps, back, n_task_refs = collect_sections(md)
+    OUTPUT.write_text(render_page(md, front, top_tasks, tasks, steps, back), encoding="utf-8", newline="\n")
     print(f"Wrote {OUTPUT} ({n_task_refs} task cross-references linked)")
 
 

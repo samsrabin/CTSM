@@ -39,9 +39,9 @@
 **Interfaces:**
 - Produces: step files named to `STEP_FILE_RE = re.compile(r"task-(\d{2})([a-z]?)-step-(\d{2})([a-z]?)")`, nested under the section whose name is `task-NN[x]`; each step file starts with a heading (Task 2 uses `####`). A step section has a status pill, count, and meter, like a task.
 
-- [ ] **Step 1: Record the baseline.** From the repository root: `conda run -n plan_render python docs/superpowers/tools/render_plan.py docs/superpowers/plans/2026-08-19-moss-grass-pft`, then copy `docs/superpowers/plans/2026-08-19-moss-grass-pft/2026-08-19-moss-grass-pft.html` to `$TMPDIR/plan-baseline.html` and keep the printed "N task cross-references linked" line. Expected: the command succeeds. If it fails, STOP and report.
+- [x] **Step 1: Record the baseline.** From the repository root: `conda run -n plan_render python docs/superpowers/tools/render_plan.py docs/superpowers/plans/2026-08-19-moss-grass-pft`, then copy `docs/superpowers/plans/2026-08-19-moss-grass-pft/2026-08-19-moss-grass-pft.html` to `$TMPDIR/plan-baseline.html` and keep the printed "N task cross-references linked" line. Expected: the command succeeds. If it fails, STOP and report.
 
-- [ ] **Step 2: Write the failing tests** in `docs/superpowers/tools/test_render_plan.py`, as `unittest.TestCase` methods. A helper `render(files: dict[str, str]) -> tuple[int, str, str]` writes the given `plan/<name>.md` files plus `plan/overview.md` (`# Plan\n`, unless `files` supplies it) and a `render_plan.toml` (`front = ["overview"]`, `back = []`, any `spec`, `repo_url = "https://example.invalid/r"`, `branch = "b"`) into a `tempfile.TemporaryDirectory(dir=<tools directory>)`, which keeps it inside the repository as `configure()` requires; runs `[sys.executable, <render_plan.py>, <dir>]` with `subprocess.run`; and returns the return code, the output HTML (empty if none), and stderr. Fixtures: `T1 = "### Task 1: One\n"`, `S1 = "#### Step 1: first\n\n- [x] **Step 1: first.** body\n"`, `S2A = "#### Step 2a: second\n\n- [ ] **Step 2a: second.** body\n"`. Tests and their assertions:
+- [x] **Step 2: Write the failing tests** in `docs/superpowers/tools/test_render_plan.py`, as `unittest.TestCase` methods. A helper `render(files: dict[str, str]) -> tuple[int, str, str]` writes the given `plan/<name>.md` files plus `plan/overview.md` (`# Plan\n`, unless `files` supplies it) and a `render_plan.toml` (`front = ["overview"]`, `back = []`, any `spec`, `repo_url = "https://example.invalid/r"`, `branch = "b"`) into a `tempfile.TemporaryDirectory(dir=<tools directory>)`, which keeps it inside the repository as `configure()` requires; runs `[sys.executable, <render_plan.py>, <dir>]` with `subprocess.run`; and returns the return code, the output HTML (empty if none), and stderr. Fixtures: `T1 = "### Task 1: One\n"`, `S1 = "#### Step 1: first\n\n- [x] **Step 1: first.** body\n"`, `S2A = "#### Step 2a: second\n\n- [x] **Step 2a: second.** body\n"`. Tests and their assertions:
   - `test_step_nests_under_task`: files `task-01`, `task-01-step-01` (S1), `task-01-step-02a` (S2A). With `t = html.index('id="task-1-one"')` and `s = html.index('id="step-1-first"')`: `t < s` and `"</details>" not in html[t:s]`.
   - `test_task_status_from_steps`: same files. `'id="task-1-one" data-status="in-progress"'`, `'id="step-1-first" data-status="done"'`, `'id="step-2a-second" data-status="todo"'` all in `html`.
   - `test_tally_counts_tasks_not_steps`: same files. `"<strong>0</strong> done · <strong>1</strong> in progress · <strong>0</strong> to do"` and `"1 of 2 steps ticked"` in `html`.
@@ -57,20 +57,20 @@
   - `test_bare_step_after_other_task_ref_not_relinked`: `task-01`, `task-01-step-01` (S1), `task-01-step-02a` = S2A + `"\nSee Task 2 Step 1.\n"`, `task-02` (`### Task 2: Two\n`). `'<a href="#task-2-two" class="task-ref">Task 2</a> Step 1.'` in `html`.
   - `test_step_slug_collision_links_to_right_task`: `task-01`, `task-01-step-01` (S1), `task-02` (`### Task 2: Two\n`), `task-02-step-01` (S1), `overview` = `# Plan\n\nSee Task 2 Step 1.\n`. `'<a href="#step-1-first-1" class="task-ref">Task 2 Step 1</a>'` in `html`.
 
-- [ ] **Step 3: Run the tests and see them fail.** `cd docs/superpowers/tools && conda run -n plan_render python -m unittest test_render_plan -v`. Expected: every test fails or errors (the renderer refuses the step file names). A test that passes here is testing nothing; fix the test before going on.
+- [x] **Step 3: Run the tests and see them fail.** `cd docs/superpowers/tools && conda run -n plan_render python -m unittest test_render_plan -v`. Expected: every test fails or errors (the renderer refuses the step file names). A test that passes here is testing nothing; fix the test before going on.
 
-- [ ] **Step 4: Implement in `render_plan.py`.**
+- [x] **Step 4: Implement in `render_plan.py`.**
   - `collect_sections`: a `task-*` name matching `STEP_FILE_RE` is a step; one matching neither regex is misnamed (update that error message to name both patterns). Steps are `Section(name, is_task=True)` but are not in the returned `tasks` list; return them as a separate `steps` list. Nest steps after sub-tasks are nested, so a step under a dropped sub-task inherits its final `dropped`. A step whose `task-NN[x]` file does not exist fails, naming the step file.
   - Slugs: assign step slugs in the same de-duplication pass, after every existing section (front, tasks, back, then steps), so no existing slug changes.
   - `render_page`: the done/in-progress/to-do tally counts `tasks` only; the overall ticked/total sums own boxes over live tasks and live steps.
   - Links: one pass, one regex with two alternatives: "Task N" optionally followed by " Step M" (with the existing guards), and, only while linking a step file's tokens, a bare "Step M" not preceded by a word character. "Task N Step M" links the whole phrase to the step when that step exists, otherwise links "Task N" alone as today and consumes " Step M" as plain text. A bare "Step M" resolves against the step file's own task and is not linked when it names the section it is in.
   - Module docstring: describe the step-file pattern beside the sub-task pattern.
 
-- [ ] **Step 5: Run the tests and see them pass.** Same command as Step 3. Expected: all pass.
+- [x] **Step 5: Run the tests and see them pass.** Same command as Step 3. Expected: all pass.
 
-- [ ] **Step 6: Check the moss plan renders byte-identically.** Re-run the Step 1 render command, then `cmp $TMPDIR/plan-baseline.html docs/superpowers/plans/2026-08-19-moss-grass-pft/2026-08-19-moss-grass-pft.html`. Expected: no output, and the same cross-reference count as Step 1. **A difference is a stop:** report it with the diff; do not adjust the baseline or the comparison.
+- [x] **Step 6: Check the moss plan renders byte-identically.** Re-run the Step 1 render command, then `cmp $TMPDIR/plan-baseline.html docs/superpowers/plans/2026-08-19-moss-grass-pft/2026-08-19-moss-grass-pft.html`. Expected: no output, and the same cross-reference count as Step 1. **A difference is a stop:** report it with the diff; do not adjust the baseline or the comparison.
 
-- [ ] **Step 7: Commit** `render_plan.py` and `test_render_plan.py`, ticking this task's boxes in this plan in the same commit.
+- [x] **Step 7: Commit** `render_plan.py` and `test_render_plan.py`, ticking this task's boxes in this plan in the same commit.
 
 ### Task 2: Split Task 12 into step files
 
