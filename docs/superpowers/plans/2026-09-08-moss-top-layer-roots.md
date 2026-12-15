@@ -16,7 +16,7 @@ variable, no new Fortran state, no restart field, no dormancy machinery.
 
 **Spec:** `docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md` §3 (§12 for the
 accepted fictions Task 2 adds to).
-**Parent plan:** `docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/task-12.md`, Task 12 Step 3f.
+**Parent plan:** `docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/task-12-step-03f.md`, Task 12 Step 3f.
 **Brief:** `docs/superpowers/briefs/2026-09-08-moss-top-layer-roots-and-dormancy.md` —
 still the best account of the code, but **superseded on dormancy** and wrong in two places;
 see Orientation.
@@ -732,7 +732,7 @@ moss; a 730-day ALP2 run that is the *off* case for Task 2; and the measured
 **Files:**
 - Modify: `src/fates/tools/make_moss_params.py`, then regenerate `fates_params_moss.json`
 - Modify: `docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md` §12
-- Modify: `docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/task-12.md` (tick Step 3f)
+- Modify: `docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/task-12-step-03f.md` (tick Step 3f)
 - Modify: `diagnostics/2026-09-08-moss-top-layer-roots/README.md`
 - Create: `diagnostics/2026-09-08-moss-top-layer-roots/compare_pft_timeseries.py`
 

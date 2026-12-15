@@ -84,7 +84,7 @@
 **Interfaces:**
 - Consumes: Task 1's step-file pattern and its `####` step heading.
 
-- [ ] **Step 1: Create the step files.** Each file is its heading line, a blank line, then that step's checkbox item copied byte for byte from `task-12.md`: from its `- [` line up to, not including, the next item's `- [` line (the last item runs to end of file). `task-12.md` becomes its heading line alone (`### Task 12: Moss science — diagnosis, parametrization and tuning` and a newline). Files and headings:
+- [x] **Step 1: Create the step files.** Each file is its heading line, a blank line, then that step's checkbox item copied byte for byte from `task-12.md`: from its `- [` line up to, not including, the next item's `- [` line (the last item runs to end of file). `task-12.md` becomes its heading line alone (`### Task 12: Moss science — diagnosis, parametrization and tuning` and a newline). Files and headings:
 
   | File | Heading |
   |---|---|
@@ -101,10 +101,10 @@
   | `task-12-step-10.md` | `#### Step 10: finish range validation of the moss namelist scalars` |
   | `task-12-step-11.md` | `#### Step 11: make moss moisture visible in the fuel functional test` |
 
-- [ ] **Step 2: Check the move is byte for byte.** From the plan's `plan/` directory: `python3 -c 'import pathlib,subprocess; p=pathlib.Path("."); parts=[p.joinpath("task-12.md").read_text(), "\n"]+["".join(f.read_text().splitlines(keepends=True)[2:]) for f in sorted(p.glob("task-12-step-*.md"))]; old=subprocess.run(["git","show","HEAD:./task-12.md"],capture_output=True,text=True,check=True).stdout; print("identical" if "".join(parts)==old else "DIFFERENT")'`. Expected: `identical`. **`DIFFERENT` is a stop:** report it; do not edit the original text to make it match.
+- [x] **Step 2: Check the move is byte for byte.** From the plan's `plan/` directory: `python3 -c 'import pathlib,subprocess; p=pathlib.Path("."); parts=[p.joinpath("task-12.md").read_text(), "\n"]+["".join(f.read_text().splitlines(keepends=True)[2:]) for f in sorted(p.glob("task-12-step-*.md"))]; old=subprocess.run(["git","show","HEAD:./task-12.md"],capture_output=True,text=True,check=True).stdout; print("identical" if "".join(parts)==old else "DIFFERENT")'`. Expected: `identical`. **`DIFFERENT` is a stop:** report it; do not edit the original text to make it match.
 
-- [ ] **Step 3: Repoint the six path references** listed under Files from `plan/task-12.md` to the step file each one names: Step 3h → `task-12-step-03h.md`; Step 3f (both lines of the top-layer-roots plan, and the top-layer-roots brief) → `task-12-step-03f.md`; Step 3e (the extinction brief and the diagnosis README) → `task-12-step-03e.md`. Change only the path.
+- [x] **Step 3: Repoint the six path references** listed under Files from `plan/task-12.md` to the step file each one names: Step 3h → `task-12-step-03h.md`; Step 3f (both lines of the top-layer-roots plan, and the top-layer-roots brief) → `task-12-step-03f.md`; Step 3e (the extinction brief and the diagnosis README) → `task-12-step-03e.md`. Change only the path.
 
-- [ ] **Step 4: Render and check.** Run the Task 1 Step 1 render command. Expected: success; in the HTML, `id="task-12-moss-science--diagnosis-parametrization-and-tuning" data-status="in-progress"` with twelve nested step sections; steps 3e, 3f, 3g, and 3h `data-status="done"`, the other eight `todo`; Task 12's count reads `4/12`; the overall "N of M steps ticked" equals Task 1 Step 1's baseline; and a link `<a href="#step-8-check-that-moss-actually-visits-its-productive-wetness-window" class="task-ref">Task 12 Step 8</a>` appears (Task 13 cites that step). Any mismatch is a stop: report it.
+- [x] **Step 4: Render and check.** Run the Task 1 Step 1 render command. Expected: success; in the HTML, `id="task-12-moss-science--diagnosis-parametrization-and-tuning" data-status="in-progress"` with twelve nested step sections; steps 3e, 3f, 3g, and 3h `data-status="done"`, the other eight `todo`; Task 12's count reads `4/12`; the overall "N of M steps ticked" equals Task 1 Step 1's baseline; and a link `<a href="#step-8-check-that-moss-actually-visits-its-productive-wetness-window" class="task-ref">Task 12 Step 8</a>` appears (Task 13 cites that step). Any mismatch is a stop: report it.
 
-- [ ] **Step 5: Commit** the step files, `task-12.md`, and the six repointed files, ticking this task's boxes in this plan in the same commit.
+- [x] **Step 5: Commit** the step files, `task-12.md`, and the six repointed files, ticking this task's boxes in this plan in the same commit.
