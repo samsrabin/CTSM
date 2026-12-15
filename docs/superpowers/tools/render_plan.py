@@ -369,11 +369,14 @@ def load_section(md, section, path):
 
 
 # "Task 18" or "Task 5c" as a whole word, not followed by a range ("Task 5a-5c"),
-# optionally followed by " Step 3" or " Step 3a"; or a bare "Step 3a", which
+# optionally followed by " Step 3" or " Step 3a", with or without a possessive
+# between ("Task 5's Step 3", "Task 5's own Step 3"), so that a step named
+# after another task is never read as a bare one; or a bare "Step 3a", which
 # only a step file's text links. "Tasks 1-3" and "Steps 3 and 4" never match,
 # because "Tasks" is not "Task " and "Steps" is not "Step ".
 REF_RE = re.compile(
-    r"(?<![\w-])Task (?P<task>\d+[a-z]?)(?!\w)(?!\s*[-\u2013\u2014]\s*\d)(?: Step (?P<step>\d+[a-z]?)(?!\w))?"
+    r"(?<![\w-])Task (?P<task>\d+[a-z]?)(?!\w)(?!\s*[-\u2013\u2014]\s*\d)"
+    r"(?:['\u2019]s(?: own)?)?(?: Step (?P<step>\d+[a-z]?)(?!\w))?"
     r"|(?<![\w-])Step (?P<bare>\d+[a-z]?)(?!\w)"
 )
 # A "Step M" opening a text token, read as part of a "Task N" that ended the

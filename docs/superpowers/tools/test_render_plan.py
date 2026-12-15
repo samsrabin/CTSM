@@ -138,6 +138,32 @@ class StepFileTests(unittest.TestCase):
         )
         self.assertIn('<a href="#task-2-two" class="task-ref">Task 2</a> Step 1.', html)
 
+    def test_possessive_task_step_ref_not_relinked_to_own_task(self):
+        # "Task 2's Step 2a" names Task 2's step, which does not exist: not Task 1's Step 2a.
+        html = self.render_ok(
+            {
+                "task-01": T1,
+                "task-01-step-01": S1 + "\nSee Task 2's Step 2a, Task 2's own Step 2a, and Task 2's\nStep 2a.\n",
+                "task-01-step-02a": S2A,
+                "task-02": "### Task 2: Two\n",
+            }
+        )
+        self.assertIn(
+            '<a href="#task-2-two" class="task-ref">Task 2</a>\'s Step 2a, '
+            '<a href="#task-2-two" class="task-ref">Task 2</a>\'s own Step 2a, and '
+            '<a href="#task-2-two" class="task-ref">Task 2</a>\'s\nStep 2a.',
+            html,
+        )
+
+    def test_possessive_task_step_ref_links_to_that_tasks_step(self):
+        html = self.render_ok(
+            {
+                "overview": "# Plan\n\nSee Task 1's Step 2a.\n",
+                **TASK_1_FILES,
+            }
+        )
+        self.assertIn('<a href="#step-2a-second" class="task-ref">Task 1\'s Step 2a</a>', html)
+
     def test_wrapped_task_step_ref_not_relinked_to_own_task(self):
         # "Task 2" ends one source line and "Step 1" starts the next: still Task 2's step, not Task 1's.
         html = self.render_ok(
