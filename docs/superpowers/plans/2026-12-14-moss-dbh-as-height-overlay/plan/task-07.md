@@ -6,4 +6,4 @@ A second loss, the one that limits standing biomass: when a moss cohort's LAI pe
 
 **Interfaces:**
 - Consumes: Task 6's `extra_leaf_turnover` argument and module.
-- Produces: `pure function MossSelfShadingTurnoverRate(lai, lai_lim, l_coef) result(rate)` (`real(r8)`, d⁻¹). Namelist reals `fates_moss_selfshade_lai_lim` and `fates_moss_selfshade_coef`. History `FATES_MOSS_SELFSHADE_TURNOVER_PF` (kg m⁻² s⁻¹), kept separate from the longevity and Eq. 3 losses because Task 11 asks whether it ever acts (spec, "Outputs to save"), and `FATES_MOSS_TREELAI_PF` (m² m⁻², crown-area-weighted mean `treelai` of moss cohorts, the LAI Eq. 4 reads).
+- Produces: `pure function MossSelfShadingTurnoverRate(lai, lai_lim, l_coef) result(rate)` (`real(r8)`, d⁻¹). Namelist reals `fates_moss_selfshade_lai_lim` and `fates_moss_selfshade_coef`. History `FATES_MOSS_SELFSHADE_TURNOVER_PF` (kg m⁻² s⁻¹), kept separate from the longevity and Eq. 3 losses because Task 11 asks whether it ever acts (spec §5.8), and `FATES_MOSS_TREELAI_PF` (m² m⁻², crown-area-weighted mean `treelai` of moss cohorts, the LAI Eq. 4 reads).

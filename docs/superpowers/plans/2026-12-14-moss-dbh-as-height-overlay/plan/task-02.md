@@ -1,6 +1,6 @@
 ### Task 2: Make the shared paths safe for zero storage and a zero crown-area exponent
 
-Guard work that must leave every answer bit-for-bit, moss included: none of the guarded cases is reached at the current moss parameters. It exists so that Task 3's parameters can run. Four changes: a floor on the storage target in the refill fraction, a zero-exponent return in the crown-area inverse, a moss exemption from the storage termination test, and a startup error for moss under CNP mode. It also commits the phase-3 unit test written 2026-12-14 (spec, open question 6), which is uncommitted in the FATES tree today.
+Guard work that must leave every answer bit-for-bit, moss included: none of the guarded cases is reached at the current moss parameters. It exists so that Task 3's parameters can run. Four changes: a floor on the storage target in the refill fraction, a zero-exponent return in the crown-area inverse, a moss exemption from the storage termination test, and a startup error for moss under CNP mode. It also commits the phase-3 unit test written 2026-12-14 (spec §5.9), which is uncommitted in the FATES tree today.
 
 **Files (FATES, paths relative to `src/fates/`):**
 - Modify: `parteh/PRTAllometricCarbonMod.F90` (the storage-target fraction in phase 1, `:604`)
