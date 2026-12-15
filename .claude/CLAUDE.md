@@ -4,19 +4,6 @@ These are project conventions, not stylistic preferences. Each exists because
 violating it has cost time, destroyed a measurement, or manufactured merge
 conflicts here.
 
-## No whitespace-only changes
-
-Do not modify a line when the only change is whitespace: no re-aligning an
-existing declaration or `use` block so a longer new name fits, no stripping
-trailing whitespace from lines you had no other reason to touch, no reindenting
-untouched code. Let a new line be wider than its neighbours instead.
-
-Whitespace-only edits inflate the diff, land in `git blame` against whoever made
-them, and manufacture merge conflicts for no benefit.
-Before finishing any change, check that `git diff --numstat` and
-`git diff -w --numstat` report identical counts for every file; if they differ,
-find the whitespace-only lines and restore them.
-
 ## Tasks run strictly in order
 
 Every task in a plan is order-critical: Task N+1 does not begin until Task N is
