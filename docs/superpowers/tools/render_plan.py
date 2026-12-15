@@ -430,7 +430,7 @@ def link_task_refs(tokens, task_slugs, step_slugs, section):
                 continue
             text, pos = child.content, 0
             refs = []
-            if dangling_task is not None:
+            if False:
                 lead = LEADING_STEP_RE.match(text)
                 if lead:
                     refs.append((lead.start(), lead.end(), step_slugs.get((dangling_task, ref_key(lead["step"])))))
