@@ -336,6 +336,7 @@ before committing — these two must print the same hash:</p>
 <pre><code>git ls-tree HEAD src/fates
 git config -f .gitmodules submodule.fates.fxtag
 </code></pre>
+<p><strong>Every commit that changes the plan carries the re-rendered plan page (Sam, 2026-12-14).</strong> <code>docs/superpowers/plans/2026-08-19-moss-grass-pft/2026-08-19-moss-grass-pft.html</code> is generated from the files in <code>plan/</code> and tracked in git, so it goes stale as soon as any of them changes, a ticked box included. Before any commit that touches a file in <code>plan/</code>, <code>render_plan.toml</code>, or <code>docs/superpowers/tools/render_plan.py</code>, re-render from the repository root with <code>conda run -n plan_render python docs/superpowers/tools/render_plan.py docs/superpowers/plans/2026-08-19-moss-grass-pft</code> and stage the page in the same commit; where <code>conda run</code> fails, as it does in Claude Code's sandbox, run the same script with <code>/glade/work/samrabin/conda-envs/plan_render/bin/python</code>. A commit that touches none of those files leaves the page alone. If the renderer refuses the plan, its error names the file and the rule it breaks: fix the plan text, never commit with a stale page.</p>
 <p><strong>Never run <code>git checkout</code>, <code>git restore</code>, <code>git stash</code> or <code>git clean</code> against a tracked
 file (Sam, 2026-09-02).</strong> This loop routinely leaves work uncommitted on purpose — the
 CTSM-side plan and spec edits wait for Sam, and a task's FATES commits sit unsquashed —
