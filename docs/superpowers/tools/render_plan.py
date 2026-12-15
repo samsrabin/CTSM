@@ -379,9 +379,22 @@ REF_RE = re.compile(
     r"(?:['\u2019]s(?: own)?)?(?: Step (?P<step>\d+[a-z]?)(?!\w))?"
     r"|(?<![\w-])Step (?P<bare>\d+[a-z]?)(?!\w)"
 )
-# A "Step M" opening a text token, read as part of a "Task N" that ended the
-# token before it on the previous source line.
-LEADING_STEP_RE = re.compile(r"Step (?P<step>\d+[a-z]?)(?!\w)")
+# A "Step M" opening a text token, read as part of a "Task N" that ended an
+# earlier one, with only markup between them: a line break, emphasis, or the
+# end of a link ("Task 2\nStep 1", "Task 2 **Step 1**", "[Task 2](...) Step 1").
+LEADING_STEP_RE = re.compile(r"(?:['\u2019]s(?: own)?)?\s*(?P<ref>Step (?P<step>\d+[a-z]?)(?!\w))")
+# Tokens that may sit between such a "Task N" and its "Step M".
+BETWEEN_TASK_AND_STEP = {"softbreak", "strong_open", "strong_close", "em_open", "em_close", "link_open", "link_close"}
+
+
+def trailing_task(text):
+    """The task a "Task N" closing text names, with no step after it, or None."""
+    last = None
+    for match in REF_RE.finditer(text):
+        last = match
+    if last is None or last["task"] is None or last["step"] or text[last.end() :].strip():
+        return None
+    return ref_key(last["task"])
 
 
 def task_key(name):
@@ -418,16 +431,22 @@ def link_task_refs(tokens, task_slugs, step_slugs, section):
         if tok.type != "inline" or not tok.children:
             continue
         new_children, link_depth = [], 0
-        # The task a "Task N" closing the previous text token named, while
-        # only a line break separates it from the next text token.
+        # The task a "Task N" closing an earlier text token named, while only
+        # BETWEEN_TASK_AND_STEP markup separates it from the next text token.
         dangling_task = None
         for child in tok.children:
             if child.type == "link_open":
                 link_depth += 1
             elif child.type == "link_close":
                 link_depth -= 1
-            if child.type != "text" or link_depth > 0:
-                if child.type != "softbreak":
+            if child.type == "text" and link_depth > 0:
+                # An existing link's text is left alone, but a "Task N" closing
+                # it still claims a "Step M" right after the link.
+                dangling_task = trailing_task(child.content)
+                new_children.append(child)
+                continue
+            if child.type != "text":
+                if child.type not in BETWEEN_TASK_AND_STEP:
                     dangling_task = None
                 new_children.append(child)
                 continue
@@ -436,9 +455,9 @@ def link_task_refs(tokens, task_slugs, step_slugs, section):
             if dangling_task is not None:
                 lead = LEADING_STEP_RE.match(text)
                 if lead:
-                    refs.append((lead.start(), lead.end(), step_slugs.get((dangling_task, ref_key(lead["step"])))))
+                    refs.append((lead.start("ref"), lead.end(), step_slugs.get((dangling_task, ref_key(lead["step"])))))
                     pos = lead.end()
-            dangling_task = None
+            dangling_task = trailing_task(text[pos:])
             for match in REF_RE.finditer(text, pos):
                 if match["task"] is not None:
                     task = ref_key(match["task"])
@@ -447,8 +466,6 @@ def link_task_refs(tokens, task_slugs, step_slugs, section):
                         refs.append((match.start(), match.end(), step_slug))
                     else:
                         refs.append((match.start(), match.start("task") + len(match["task"]), task_slugs.get(task)))
-                    if match.end() == len(text) and not match["step"]:
-                        dangling_task = task
                 elif own_task is not None:
                     step = ref_key(match["bare"])
                     if step != section.step_key:
@@ -524,6 +541,10 @@ def collect_sections(md):
         parent.children.append(step)
         if parent.dropped:
             step.dropped = True
+    # A task's steps and sub-tasks render in file-name order, which puts its
+    # steps before its sub-tasks: task-05-step-01.md < task-05a.md.
+    for task in tasks:
+        task.children.sort(key=lambda child: child.name)
 
     # De-duplicate as GitHub's slugger does: bump the base slug's counter until
     # the suffixed id is unused, then reserve that id too. Steps come last, so

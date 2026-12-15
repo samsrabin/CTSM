@@ -176,6 +176,66 @@ class StepFileTests(unittest.TestCase):
         )
         self.assertIn('<a href="#task-2-two" class="task-ref">Task 2</a>\nStep 1 there.', html)
 
+    def test_steps_render_before_subtasks(self):
+        # File-name order: task-01-step-01.md sorts before task-01a.md.
+        html = self.render_ok({"task-01": T1, "task-01a": "### Task 1a: Sub\n", "task-01-step-01": S1})
+        self.assertLess(html.index('id="step-1-first"'), html.index('id="task-1a-sub"'))
+
+    def test_bold_step_after_other_task_ref_not_relinked(self):
+        html = self.render_ok(
+            {
+                "task-01": T1,
+                "task-01-step-01": S1 + "\nSee Task 2 **Step 2a**.\n",
+                "task-01-step-02a": S2A,
+                "task-02": "### Task 2: Two\n",
+            }
+        )
+        self.assertIn('<a href="#task-2-two" class="task-ref">Task 2</a> <strong>Step 2a</strong>.', html)
+
+    def test_step_after_linked_task_ref_not_relinked(self):
+        html = self.render_ok(
+            {
+                "task-01": T1,
+                "task-01-step-01": S1 + "\nSee [Task 2](#elsewhere)\nStep 2a.\n",
+                "task-01-step-02a": S2A,
+            }
+        )
+        self.assertIn('<a href="#elsewhere">Task 2</a>\nStep 2a.', html)
+
+    def test_wrapped_task_step_ref_links_to_step(self):
+        # "Task 1" ends one source line and "Step 2a" starts the next: Task 1's Step 2a.
+        html = self.render_ok({"overview": "# Plan\n\nSee Task 1\nStep 2a.\n", **TASK_1_FILES})
+        self.assertIn(
+            '<a href="#task-1-one" class="task-ref">Task 1</a>\n<a href="#step-2a-second" class="task-ref">Step 2a</a>.',
+            html,
+        )
+
+    def test_step_under_dropped_task_subtask_is_dropped(self):
+        # The step's own task (1a) is live in its file; it is dropped only through Task 1.
+        html = self.render_ok(
+            {
+                "task-01": "### Task 1: One\n\n**Dropped.** why\n",
+                "task-01a": "### Task 1a: Sub\n",
+                "task-01a-step-01": S1,
+            }
+        )
+        self.assertIn('id="step-1-first" data-status="dropped"', html)
+
+    def test_plain_task_refs(self):
+        # How "Task N" mentions link in a plan with no step files.
+        html = self.render_ok(
+            {
+                "overview": "# Plan\n\nSee Task 1, Task 1a-1c, Tasks 1 and 2, `Task 1`, and [Task 1](#x).\n",
+                "task-01": T1,
+                "task-01a": "### Task 1a: Sub\n",
+            }
+        )
+        self.assertIn(
+            'See <a href="#task-1-one" class="task-ref">Task 1</a>, Task 1a-1c, Tasks 1 and 2, '
+            '<code>Task 1</code>, and <a href="#x">Task 1</a>.',
+            html,
+        )
+
     def test_step_slug_collision_links_to_right_task(self):
         html = self.render_ok(
             {
