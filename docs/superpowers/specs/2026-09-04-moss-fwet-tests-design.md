@@ -3,7 +3,7 @@
 **Date:** 2026-09-04
 **Author:** Sam Rabin, with Claude
 **Parent spec:** `docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md`
-**Parent plan:** `docs/superpowers/plans/2026-08-19-moss-grass-pft.md`, Task 8
+**Parent plan:** `docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/task-08.md`, Task 8
 
 ## 1. Why
 

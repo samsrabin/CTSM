@@ -7,9 +7,9 @@ setting `fates_allom_l2fr = 0` for the moss column.
 - Handoff brief that set the task up:
   `docs/superpowers/briefs/2026-09-08-moss-extinction-diagnosis.md`
 - What was concluded: the plan's Task 12 Step 3e outcome block,
-  `docs/superpowers/plans/2026-08-19-moss-grass-pft.md`
+  `docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/task-12-step-03e.md`
 
-Kept because Step 3f and Step 3b work the same tapes and may want them again.
+Kept because Step 3f and Step 8 work the same tapes and may want them again.
 None of them is a curated tool: there is overlap between them, they hard-code
 this configuration's PFT indices and patch areas, and only `read_moss_tape.py`
 takes an arbitrary variable list.

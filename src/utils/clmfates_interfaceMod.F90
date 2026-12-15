@@ -93,6 +93,8 @@ module CLMFatesInterfaceMod
    use clm_varcon        , only : tfrz
    use clm_varcon        , only : spval
    use clm_varcon        , only : denice
+   use clm_varcon        , only : denh2o
+   use SoilMoistStressMod, only : calc_effective_soilporosity, calc_volumetric_h2oliq
    use clm_varcon        , only : ispval
    use clm_varcon        , only : sum_to_1_tol
    use clm_varpar        , only : surfpft_lb,surfpft_ub
@@ -166,6 +168,7 @@ module CLMFatesInterfaceMod
    use FatesInterfaceTypesMod, only : fates_dispersal_cadence_none
    use EDMainMod             , only : ed_ecosystem_dynamics
    use EDMainMod             , only : ed_update_site
+   use EDMainMod             , only : UpdateMossWetness
    use EDInitMod             , only : zero_site
    use EDInitMod             , only : init_site_vars
    use EDInitMod             , only : init_patches
@@ -260,6 +263,7 @@ module CLMFatesInterfaceMod
       procedure, public :: wrap_btran
       procedure, public :: wrap_photosynthesis
       procedure, public :: wrap_accumulatefluxes
+      procedure, public :: wrap_moss_wetness
       procedure, public :: prep_canopyfluxes
       procedure, public :: wrap_canopy_radiation
       procedure, public :: wrap_update_hifrq_hist
@@ -280,6 +284,7 @@ module CLMFatesInterfaceMod
       procedure, public  :: WrapUpdateFatesSeedInOut
       procedure, public  :: UpdateCLitterFluxes
       procedure, public  :: UpdateNLitterFluxes
+      procedure, private :: calc_effective_soilporosity_and_volumetric_h2oliq
    end type hlm_fates_interface_type
 
    ! hlm_bounds_to_fates_bounds is not currently called outside the interface.
@@ -1163,6 +1168,8 @@ module CLMFatesInterfaceMod
       integer  :: begg,endg
       real(r8) :: harvest_rates(bounds_clump%begg:bounds_clump%endg,num_harvest_inst)
       real(r8) :: s_node, smp_node         ! local for relative water content and potential
+      real(r8) :: eff_por(bounds_clump%begc:bounds_clump%endc, 1:nlevgrnd)       ! effective porosity [m3/m3]
+      real(r8) :: h2osoi_liqvol(bounds_clump%begc:bounds_clump%endc, 1:nlevgrnd) ! liquid volumetric water [m3/m3]
       logical  :: after_start_of_harvest_ts
       integer  :: iharv
       logical  :: nitr_suppl                     ! true -> CLM is supplementing Nitrogen
@@ -1215,6 +1222,9 @@ module CLMFatesInterfaceMod
          gdp_lf_col = this%fates_fire_data_method%GetGDP()
       end if
 
+      ! Effective porosity and liquid volumetric soil water for every column hosting a FATES site.
+      call this%calc_effective_soilporosity_and_volumetric_h2oliq(bounds_clump, soilstate_inst, waterstatebulk_inst, nc, eff_por, h2osoi_liqvol)
+
       do s=1,this%fates(nc)%nsites
          c = this%f2hmap(nc)%fcolumn(s)
          g = col%gridcell(c)
@@ -1247,25 +1257,16 @@ module CLMFatesInterfaceMod
             this%fates(nc)%bc_in(s)%t_scalar_sisl(1:nlevsoil) = 0.0_r8
          end if
 
-         ! Soil water. h2osoi_vol_col is TOTAL volumetric water (liquid + ice) here; wrap_btran
-         ! later overwrites bc_in%h2o_liqvol_sl with liquid-only water for the sub-daily canopy
-         ! flux steps. The moss wetness proxy is diagnosed in this daily dynamics call
-         ! specifically so it sees total, not liquid-only, water -- a frozen top soil layer
-         ! should read as "dry" fuel-wise. Changing this fill's source changes what the proxy
-         ! means; see UpdateMossFwet in FatesPatchMod.F90.
+         ! Soil water. h2o_liqvol_sl is filled with the liquid volumetric water computed
+         ! above, valid for every column hosting a FATES site. wrap_btran and wrap_moss_wetness later fill the
+         ! same field with liquid water again during the sub-daily canopy flux steps.
          this%fates(nc)%bc_in(s)%h2o_liqvol_sl(1:nlevsoil)  = &
-               waterstatebulk_inst%h2osoi_vol_col(c,1:nlevsoil)
+               h2osoi_liqvol(c,1:nlevsoil)
 
-         ! wrap_btran is otherwise the only writer of watsat_sl, and it sets this to -999
-         ! for columns outside the exposed-vegetation filter, so the moss wetness proxy --
-         ! diagnosed in the daily dynamics call -- needs a valid porosity here. Gated on
-         ! use_fates_moss so a moss-off run leaves this field exactly as it was before this
-         ! branch: gating protects against a future daily reader other than the moss proxy
-         ! silently picking up an unintended fill.
-         if (use_fates_moss) then
-            this%fates(nc)%bc_in(s)%watsat_sl(1:nlevsoil) = &
-                  soilstate_inst%watsat_col(c,1:nlevsoil)
-         end if
+         ! h2o_totvol_sl is the matching total (liquid plus ice) volumetric water, also valid
+         ! for every FATES column and refilled by wrap_btran and wrap_moss_wetness during the canopy flux steps.
+         this%fates(nc)%bc_in(s)%h2o_totvol_sl(1:nlevsoil)  = &
+               waterstatebulk_inst%h2osoi_vol_col(c,1:nlevsoil)
 
          this%fates(nc)%bc_in(s)%max_rooting_depth_index_col = &
               min(nlevsoil, active_layer_inst%altmax_lastyear_indx_col(c))
@@ -1282,7 +1283,9 @@ module CLMFatesInterfaceMod
 
          do j = 1,nlevsoil
             if(this%fates(nc)%bc_out(s)%active_suction_sl(j)) then
-               s_node = max(waterstatebulk_inst%h2osoi_vol_col(c,j)/soilstate_inst%eff_porosity_col(c,j) ,0.01_r8)
+               ! active_suction_sl requires liquid > 0, and calc_volumetric_h2oliq clamps
+               ! liquid to at most eff_por, so this cannot divide by zero.
+               s_node = max(h2osoi_liqvol(c,j)/eff_por(c,j), 0.01_r8)
                call soil_water_retention_curve%soil_suction(c,j,s_node, soilstate_inst, smp_node)
                this%fates(nc)%bc_in(s)%smp_sl(j)           = smp_node
             end if
@@ -1301,9 +1304,6 @@ module CLMFatesInterfaceMod
 
             this%fates(nc)%bc_in(s)%wind24_pa(ifp) = &
                   atm2lnd_inst%wind24_patch(p)
-
-            this%fates(nc)%bc_in(s)%fwet_veg_pa(ifp) = &
-                  waterdiagnosticbulk_inst%fwet_patch(p)
 
          end do
 
@@ -1431,6 +1431,57 @@ module CLMFatesInterfaceMod
 
       return
    end subroutine dynamics_driv
+
+   ! ===============================================================================
+
+   subroutine calc_effective_soilporosity_and_volumetric_h2oliq(this, bounds_clump, soilstate_inst, waterstatebulk_inst, nc, eff_por, h2osoi_liqvol)
+      ! Effective porosity and liquid volumetric soil water for every column hosting a FATES site.
+      !
+      ! The HLM's own h2osoi_liqvol_col is computed in CanopyFluxes only for columns with an
+      ! exposed (snow-free) vegetated patch, and is NaN or stale elsewhere. This uses the same
+      ! routines, from prognostic water valid on every column. The effective porosity returned
+      ! is unfloored, matching wrap_btran; it is not soilstate_inst%eff_porosity_col, which
+      ! SetSoilWaterFractions floors at 0.01 (ESCOMP/CTSM#4244).
+      !
+      ! !ARGUMENTS
+      class(hlm_fates_interface_type), intent(in) :: this
+      type(bounds_type), intent(in) :: bounds_clump
+      type(soilstate_type), intent(in) :: soilstate_inst
+      type(waterstatebulk_type), intent(in) :: waterstatebulk_inst
+      integer, intent(in) :: nc
+      real(r8), intent(out) :: eff_por(bounds_clump%begc:bounds_clump%endc, 1:nlevgrnd) ! effective porosity [m3/m3]
+      real(r8), intent(out) :: h2osoi_liqvol(bounds_clump%begc:bounds_clump%endc, 1:nlevgrnd) ! liquid volumetric water [m3/m3]
+      !
+      ! !LOCALS
+      integer :: num_fatesc  ! number of columns hosting FATES sites
+      integer :: s  ! site index
+      integer :: filter_fatesc(bounds_clump%endc-bounds_clump%begc+1) ! columns hosting FATES sites
+      integer :: jtop(bounds_clump%begc:bounds_clump%endc) ! top soil layer for each column
+
+      num_fatesc = this%fates(nc)%nsites
+      do s = 1, num_fatesc
+         filter_fatesc(s) = this%f2hmap(nc)%fcolumn(s)
+      end do
+      call calc_effective_soilporosity(bounds_clump, &
+           ubj = nlevgrnd, &
+           numf = num_fatesc, &
+           filter = filter_fatesc(1:num_fatesc), &
+           watsat = soilstate_inst%watsat_col(bounds_clump%begc:bounds_clump%endc, 1:nlevgrnd), &
+           h2osoi_ice = waterstatebulk_inst%h2osoi_ice_col(bounds_clump%begc:bounds_clump%endc, 1:nlevgrnd), &
+           denice = denice, &
+           eff_por = eff_por(bounds_clump%begc:bounds_clump%endc, 1:nlevgrnd))
+      jtop(bounds_clump%begc:bounds_clump%endc) = 1
+      call calc_volumetric_h2oliq(bounds_clump, &
+           jtop = jtop(bounds_clump%begc:bounds_clump%endc), &
+           lbj = 1, &
+           ubj = nlevgrnd, &
+           numf = num_fatesc, &
+           filter = filter_fatesc(1:num_fatesc), &
+           eff_porosity = eff_por(bounds_clump%begc:bounds_clump%endc, 1:nlevgrnd), &
+           h2osoi_liq = waterstatebulk_inst%h2osoi_liq_col(bounds_clump%begc:bounds_clump%endc, 1:nlevgrnd), &
+           denh2o = denh2o, &
+           vol_liq = h2osoi_liqvol(bounds_clump%begc:bounds_clump%endc, 1:nlevgrnd))
+   end subroutine calc_effective_soilporosity_and_volumetric_h2oliq
 
    ! ===============================================================================
 
@@ -2495,7 +2546,7 @@ module CLMFatesInterfaceMod
    ! ====================================================================================
 
    subroutine wrap_btran(this,nc,fn,filterc,soilstate_inst, &
-                         waterdiagnosticbulk_inst, temperature_inst, energyflux_inst,  &
+                         waterstatebulk_inst, waterdiagnosticbulk_inst, temperature_inst, energyflux_inst,  &
                          soil_water_retention_curve)
 
       ! ---------------------------------------------------------------------------------
@@ -2515,6 +2566,7 @@ module CLMFatesInterfaceMod
       integer                , intent(in)            :: filterc(fn) ! This is a list of
                                                                         ! columns with exposed veg
       type(soilstate_type)   , intent(inout)         :: soilstate_inst
+      type(waterstatebulk_type)       , intent(in)            :: waterstatebulk_inst
       type(waterdiagnosticbulk_type)  , intent(in)            :: waterdiagnosticbulk_inst
       type(temperature_type) , intent(in)            :: temperature_inst
       type(energyflux_type)  , intent(inout)         :: energyflux_inst
@@ -2573,6 +2625,7 @@ module CLMFatesInterfaceMod
               do j = 1,nlevsoil
                  this%fates(nc)%bc_in(s)%tempk_sl(j)         = t_soisno(c,j)
                  this%fates(nc)%bc_in(s)%h2o_liqvol_sl(j)    = h2osoi_liqvol(c,j)
+                 this%fates(nc)%bc_in(s)%h2o_totvol_sl(j)    = waterstatebulk_inst%h2osoi_vol_col(c,j)
                  this%fates(nc)%bc_in(s)%eff_porosity_sl(j)  = eff_porosity(c,j)
                  this%fates(nc)%bc_in(s)%watsat_sl(j)        = watsat(c,j)
               end do
@@ -2581,6 +2634,7 @@ module CLMFatesInterfaceMod
               this%fates(nc)%bc_in(s)%filter_btran = .false.
               this%fates(nc)%bc_in(s)%tempk_sl(:)         = -999._r8
               this%fates(nc)%bc_in(s)%h2o_liqvol_sl(:)    = -999._r8
+              this%fates(nc)%bc_in(s)%h2o_totvol_sl(:)    = -999._r8
               this%fates(nc)%bc_in(s)%eff_porosity_sl(:)  = -999._r8
               this%fates(nc)%bc_in(s)%watsat_sl(:)        = -999._r8
            end if
@@ -2670,6 +2724,57 @@ module CLMFatesInterfaceMod
      call t_stopf('fates_wrapbtran')
 
    end subroutine wrap_btran
+
+   ! ===============================================================================
+
+   subroutine wrap_moss_wetness(this, nc, bounds_clump, soilstate_inst, waterstatebulk_inst, elai, esai)
+     !
+     use CanopyHydrologyMod, only : CanopyLiqStorageCapacity, CanopySnowStorageCapacity
+     !
+     ! !ARGUMENTS
+     class(hlm_fates_interface_type), intent(inout) :: this
+     integer, intent(in) :: nc
+     type(bounds_type), intent(in) :: bounds_clump
+     type(soilstate_type), intent(in) :: soilstate_inst
+     type(waterstatebulk_type), intent(in) :: waterstatebulk_inst
+     real(r8), intent(in) :: elai(bounds_clump%begp:bounds_clump%endp)  ! leaf area index [m2/m2]
+     real(r8), intent(in) :: esai(bounds_clump%begp:bounds_clump%endp)  ! stem area index [m2/m2]
+     !
+     ! !LOCALS
+     real(r8) :: eff_por_dummy(bounds_clump%begc:bounds_clump%endc, 1:nlevgrnd) ! effective porosity, unused [m3/m3]
+     real(r8) :: h2osoi_liqvol(bounds_clump%begc:bounds_clump%endc, 1:nlevgrnd) ! liquid volumetricwater [m3/m3]
+     integer :: s, c, j, p, ifp  ! array indices
+
+     ! Need to call this to get h2osoi_liqvol for filling h2o_liqvol_sl
+     call this%calc_effective_soilporosity_and_volumetric_h2oliq( &
+          bounds_clump, soilstate_inst, waterstatebulk_inst, nc, eff_por_dummy, h2osoi_liqvol)
+
+     do s = 1, this%fates(nc)%nsites
+        c = this%f2hmap(nc)%fcolumn(s)
+
+        ! wrap_btran() filled sites that have no exposed vegetation with -999. Here, we fill them with actual values for use in the moss code. It should be safe to do this because the only non-moss things that truly depend on these (other than some plant-hydraulics diagnostic history variables) are either in wrap_btran() itself (so they're done by this point) or happen daily (and thus use the values from the dynamics_driv() fill).
+        if (.not. this%fates(nc)%bc_in(s)%filter_btran) then
+           do j = 1, this%fates(nc)%bc_in(s)%nlevsoil
+              this%fates(nc)%bc_in(s)%h2o_liqvol_sl(j) = h2osoi_liqvol(c,j)
+              this%fates(nc)%bc_in(s)%h2o_totvol_sl(j) = waterstatebulk_inst%h2osoi_vol_col(c,j)
+              this%fates(nc)%bc_in(s)%watsat_sl(j) = soilstate_inst%watsat_col(c,j)
+           end do
+        end if
+
+        ! Fill values needed for moss
+        do ifp = 1, this%fates(nc)%sites(s)%youngest_patch%patchno
+           p = ifp + col%patchi(c)
+           this%fates(nc)%bc_in(s)%liqcan_pa(ifp) = waterstatebulk_inst%liqcan_patch(p)
+           this%fates(nc)%bc_in(s)%liqcanmx_pa(ifp) = CanopyLiqStorageCapacity(elai(p), esai(p))
+           this%fates(nc)%bc_in(s)%snocan_pa(ifp) = waterstatebulk_inst%snocan_patch(p)
+           this%fates(nc)%bc_in(s)%snocanmx_pa(ifp) = CanopySnowStorageCapacity(elai(p), esai(p))
+        end do
+
+        call UpdateMossWetness(this%fates(nc)%sites(s), this%fates(nc)%bc_in(s))
+
+     end do
+
+   end subroutine wrap_moss_wetness
 
    ! ====================================================================================
 

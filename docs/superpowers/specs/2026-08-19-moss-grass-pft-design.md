@@ -153,8 +153,9 @@ etc.), with these deliberate settings:
   reasoning for the pair, what actually fired the term in the run that measured it, and
   what moss thereby loses.
 - Standard grass allometry modes otherwise (`allom_lmode=5`, `allom_amode=5`,
-  `allom_smode=2`, `allom_dmode=1`). The resulting "sapwood" pool is a labeled carbon
-  pool only; harmless without plant hydraulics, and it correctly burns as live fuel.
+  `allom_smode=2`, `allom_dmode=1`). The resulting "sapwood" pool is an allocation sink: under `allom_smode=2` its target is `bsap = bagw`, which the allocator fills as the cohort grows, so it takes carbon that would otherwise build leaf. Computed from the moss column's `agb` and `d2bl` coefficients and the grass height power law (full trim, no elongation reduction), sapwood takes about 10% of growth carbon at 2 cm height, 19% at 5 cm, 29% at 10 cm and 42% at 20 cm. The share rises with height because the sapwood target scales as `h^1.248` against leaf's `h^0.342`. The pool costs no maintenance respiration (live-stem respiration is zero for non-woody PFTs, `FatesPlantRespPhotosynthMod.F90`) and no turnover (`fates_turnover_branch = 0`), and it burns as live fuel. Its size is a tuning question, through `fates_allom_agb1`–`agb3` or the sapwood mode. The cost does not arise in SP runs: they prescribe leaf area, stem area and height from the host's inputs and never allocate carbon, so the sapwood pool is never filled and the prescribed stem area does not depend on it.
+
+  *(Amended 2026-10-20. The original text called the sapwood pool "a labeled carbon pool only; harmless without plant hydraulics", which missed its allocation cost.)*
 
 ## 4. Height allometry
 
@@ -194,8 +195,8 @@ not resurrected:
 
 Height feeds snow occlusion of leaf and stem area: `EDCanopyStructureMod` compares
 `currentSite%snow_depth` against canopy-layer top and bottom heights derived from cohort
-height. Under the grass power law moss saturates at 1.23 m (§12), which is well above any
-snowpack these sites see, so moss is never in fact buried. Moss height parametrization is
+height. Under the grass power law moss saturates at 1.23 m (§12).
+Moss height parametrization is
 an open science question, deferred to the plan's Task 12.
 
 ## 5. Physiology
@@ -218,16 +219,21 @@ All in FATES (`FatesPlantRespPhotosynthMod`, `LeafBiophysicsMod`):
   photosynthesis — a permanent dry-period carbon drain. The threshold (0.6) is a CTSM
   namelist scalar (§8), not a hard-coded constant, and the respiration half is switchable
   from the namelist so the divergence can be tested against NVP's behaviour.
-- **fwet proxy:** `fwet = max(top-soil-layer effective saturation, canopy wetted
-  fraction)` for the moss patch. The soil part comes from moisture fields already present
-  in `bc_in` (used by btran); the canopy wetted fraction is one new `bc_in` field (§7).
+- **fwet proxies:** `fwet = max(top-soil-layer saturation, canopy ingredient)` for
+  the moss patch, in two variants that differ only in the soil ingredient's water phase
+  (Sam, 2026-10-02; design in `2026-10-02-moss-fwet-subdaily-design.md`). The **liquid**
+  proxy drives the capacity and respiration scaler: frozen moss is inactive. The **total**
+  (liquid + ice) proxy drives the CO₂ water-film term and moss fuel moisture (§6). Both are
+  refreshed every timestep ahead of photosynthesis on exposed patches; the total proxy is
+  also refreshed in the daily sequence ahead of fire. The liquid soil part comes from the
+  liquid water already in `bc_in`, the total soil part from a new total-water `bc_in`
+  field; the canopy ingredient's water and storage capacities are new `bc_in` fields too (§7).
 - **Interception supplies the thallus-wetness signal.** Moss interception comes free and
   unchanged from CTSM (`CanopyHydrologyMod`, no FATES branch): intercepted water enters
   the patch canopy store (`liqcan`/`snocan`, capacity ~ LAI+SAI) and exits only by
   evaporation from the wetted canopy fraction or by drip/throughfall to the ground —
   never entering the plant, fully conserving. Because this is an existing
-  prognostic-water mechanism, the moss fwet proxy uses its wetted fraction directly (no
-  new water state is created), and drip additionally feeds the soil half of the proxy.
+  prognostic-water mechanism, the moss fwet proxies read its store directly (no new water state is created), and drip additionally feeds the soil half of the proxy. The canopy ingredient is the filled fraction of the canopy's interception storage: `liqcan/liqcanmx` for the liquid proxy and `max(liqcan/liqcanmx, snocan/snocanmx)` for the total, each clamped to [0, 1] and formed in FATES from host-supplied water and capacity. It is not CTSM's wetted fraction, which `maximum_leaf_wetted_fraction` caps at 0.05 for evaporation's sake, so it could never beat the soil ingredient (Sam, 2026-10-23). FATES decides from its own unfloored leaf and stem area whether a patch has exposed area or foliage, because `calc_areaindex` floors both. On a snow-buried patch (foliage present, none exposed) the liquid ingredient is 0, so the liquid proxy falls back to the soil, and the total is 1, so buried moss reads wet for the CO₂ film and fuel moisture. On a patch with no foliage at all, such as a moss patch after extinction that holds only `moss_fines` litter, both canopy ingredients are 0: the host's store there sits on the phantom canopy that the floor creates. Both proxies are then top-soil saturation, and the litter is wetted only through the soil. Explicit dead-moss water content is out of scope (Sam, 2026-10-26).
 - **Gas parameters use `t_veg`** (patch vegetation temperature) for moss initially. The
   NVP branch's per-cohort gas-parameter separation (FATES `33640d372`) is the drop-in
   pattern if a ground-temperature proxy is added later (§11).
@@ -269,11 +275,12 @@ All in FATES `fire/` plus the biomass routing points:
   turnover routes there instead of `leaf_fines`; the `moss_fines` pool feeds the
   dead-moss fuel class; fragmentation feeds the same CTSM-BGC decomposition flux as leaf
   fines, so carbon conservation holds end to end.
-- **Moss fuel moisture is diagnostic from the fwet proxy** (§5), not the Nesterov index,
+- **Moss fuel moisture is diagnostic from the total-water fwet proxy** (§5), read
+  instantaneously at the daily fire call, not from the Nesterov index,
   via moss branches in `UpdateFuelMoisture`. Initial functional form: a simple monotonic
   mapping `moisture = a + b·fwet`, with separate coefficient pairs for the live-moss and
   dead-moss classes (all four on the CTSM namelist, §8); refinable if a better-supported
-  form emerges.
+  form emerges. On a patch with no foliage, the proxy, and so dead-moss fuel moisture, is top-soil total saturation (§5).
 - **Burn response mirrors grass, except for the burn-fraction cap:** each moss class
   burns per its own effective moisture. Moss cohorts take `leaf_burn_frac` from the
   live-moss class's `frac_burnt` (analogous to the existing live-grass keying in
@@ -292,12 +299,15 @@ All in FATES `fire/` plus the biomass routing points:
 
 ## 7. CTSM–FATES interface
 
-One new coupler field: the per-patch canopy wetted fraction (CTSM's `fwet_patch`)
-enters FATES as a new `bc_in` field via the standard 4-touch recipe (declare in
-`FatesInterfaceTypesMod`, allocate in `allocate_bcin`, flush in `zero_bcs`, fill in
-`clmfates_interfaceMod`), supplying the thallus-wetness half of the fwet proxy (§5).
-Soil-moisture inputs already cross in `bc_in`. New scalar controls cross via the
-existing `set_fates_ctrlparms` mechanism.
+Five new coupler fields, each a new `bc_in` field via the standard 4-touch recipe (declare
+in `FatesInterfaceTypesMod`, allocate in `allocate_bcin`, flush in `zero_bcs`, fill in
+`clmfates_interfaceMod`): the per-patch canopy liquid and snow water and their two storage capacities [kg H2O m-2], from which FATES forms the thallus-wetness half of the fwet proxies (§5); and per-layer total
+volumetric soil water (CTSM's `h2osoi_vol_col`, liquid plus ice), which gives the
+total-water proxy its soil ingredient (`2026-10-02-moss-fwet-subdaily-design.md`). The
+soil field is filled daily and sub-daily, the canopy fields sub-daily only. That design also brings in ESCOMP/CTSM#4198, which makes
+`bc_in%h2o_liqvol_sl` liquid-only at both of its host fills, with a local fix that keeps
+the daily fill valid on snow-buried columns. New scalar controls cross
+via the existing `set_fates_ctrlparms` mechanism.
 
 ## 8. CTSM namelist
 
@@ -339,13 +349,15 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
   `fates_history_dimlevel(2) >= 2`) and become the emergent-cover variables under full
   competition later.
 - New history variables for debugging and evaluation, at minimum:
-  - `FATES_MOSS_FWET` — the fwet proxy (patch-level), plus its two ingredients
-    (top-soil-layer saturation and canopy wetted fraction as seen by FATES) so proxy
-    behavior can be decomposed;
-  - `FATES_MOSS_WETNESS_SCALER` — the `min(1, fwet/threshold)` wetness scalar actually
+  - `FATES_MOSS_FWET_LIQ` and `FATES_MOSS_FWET_TOT` — the two fwet proxies (§5), plus
+    their ingredients `FATES_MOSS_FWET_SOIL_LIQ`, `FATES_MOSS_FWET_SOIL_TOT`,
+    `FATES_MOSS_FWET_CANOPY_LIQ` and `FATES_MOSS_FWET_CANOPY_TOT`, so proxy behavior can be decomposed. These are
+    high-frequency history fields, since the proxies change every timestep
+    (`2026-10-02-moss-fwet-subdaily-design.md` §3.4);
+  - `FATES_MOSS_WETNESS_SCALER` — the `min(1, fwet_liq/threshold)` wetness scalar actually
     applied to photosynthetic capacity and to leaf maintenance respiration. Its long name
-    must also say it is *not* applied to moss fuel moisture, which has its own map (§6):
-    one proxy, three consumers, two of them governed by this scalar;
+    must also say it is *not* applied to moss fuel moisture or the CO₂ film, which read the
+    total-water proxy;
   - fuel load and fuel moisture for the live-moss and dead-moss classes
     (fuel-class-dimensioned history variables extend automatically when the dimension
     grows to 8);
@@ -362,14 +374,18 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
     sub-freezing layer 1, and not one was because the surface had dried. The term is now
     switched off by parameter, so the field reads zero for moss whatever the soil does;
     §12 records what fired it and what switching it off costs.
-  - **The diurnal cycle of moss GPP** — still open. The daily fwet proxy of §5 flattens it
-    entirely, and will until that proxy is given a sub-daily path.
+  - **The diurnal cycle of moss GPP** — still open. The daily fwet proxy holds moss's
+    wetness limitation constant through each day, so only light varies it. `2026-10-02-moss-fwet-subdaily-design.md` gives the proxies a sub-daily path;
+    check the cycle once that lands.
 
 ## 10. Testing
 
 - Existing balance checks (C/N/water/energy) remain fatal and must pass with `use_fates_moss`
   on and off.
-- `use_fates_moss = .false.` must be bit-for-bit with baseline (all changes gated).
+- `use_fates_moss = .false.` must be bit-for-bit with baseline (all changes gated). One
+  deliberate exception: ESCOMP/CTSM#4198, brought in by
+  `2026-10-02-moss-fwet-subdaily-design.md`, changes answers for every FATES run. From
+  then on, "baseline" means one generated after that change.
 - `use_fates_moss = .true.` with a parameter file lacking a moss PFT must abort cleanly.
 - Site-level smoke/exact-restart tests in nocomp-fixedbiogeo with a moss parameter file;
   new testmods dir + ExpectedTestFails hygiene.
@@ -378,8 +394,16 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
 
 ## 11. Later extensions (explicitly out of scope now)
 
-- fwet proxy upgrades: per-timestep instead of daily; standing water; water-table depth (new `bc_in` fields via the
-  standard 4-touch recipe).
+- fwet proxy upgrades: standing water; water-table depth (new `bc_in` fields via the
+  standard 4-touch recipe). (Per-timestep refresh is no longer a later extension; see
+  `2026-10-02-moss-fwet-subdaily-design.md`.)
+- **Moss fuel moisture from a daily mean of the total-water proxy** (Sam, 2026-10-02).
+  Every other fuel class's moisture comes from the fire-weather index, which is fed 24-hour
+  running means (`tveg24`, `precip24_pa`, `relhumid24_pa`, `wind24_pa`; `UpdateFireWeather`
+  in `SFMainMod`). Moss fuel moisture instead reads the total-water proxy at one instant at
+  the daily fire call. Once the proxy is refreshed every timestep, a 24-hour running mean
+  of it (one more running-mean patch member, restarted and fused like `tveg24`) would put
+  moss on the same footing as the other classes.
 - Moss temperature proxy (`t_grnd`/top-soil temperature) for gas parameters, consuming
   the per-cohort gas-parameter separation pattern.
 - Full competition: revisit `nclmax`, strict-PPA demotion, `comp_excln` weighting,
@@ -459,9 +483,7 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
   of this bullet named the `mat_thickness` mode of §4 as the principled fix; that mode was
   abandoned — see §4.) A second consequence: with 20 cm, moss sits above
   `min_max_dbh_for_trees` (15 cm), so if TRS is ever enabled moss would be classified a
-  tree and routed through the tree-recruitment path. A third: at 1.2 m, moss is taller than
-  any snowpack at these sites, so the snow-occlusion fiction listed above never actually
-  engages.
+  tree and routed through the tree-recruitment path.
 - **Moss displaces an existing HLM PFT rather than adding one.** The host's `natpft`
   dimension is bare ground plus 14 natural PFTs, and `fates_hlm_pftno` stays 14, so there
   is no free HLM index to give moss. `fates_params_moss.json` therefore hands HLM PFT 4

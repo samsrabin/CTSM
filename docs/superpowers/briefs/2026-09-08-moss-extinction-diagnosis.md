@@ -2,7 +2,7 @@
 
 **Written 2026-09-08 for a fresh session.** Branch `adrianna-moss-grass-pft` in
 `/glade/work/samrabin/ctsm_adrianna-moss-grass-pft`. This is plan Step 3e
-(`docs/superpowers/plans/2026-08-19-moss-grass-pft.md`, search "Step 3e"). Read the spec at
+(`docs/superpowers/plans/2026-08-19-moss-grass-pft/plan/task-12-step-03e.md`, search "Step 3e"). Read the spec at
 `docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md` for what moss is supposed to be.
 
 ## The task
