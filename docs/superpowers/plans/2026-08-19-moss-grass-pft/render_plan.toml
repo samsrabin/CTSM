@@ -2,5 +2,3 @@
 front = ["overview", "execution-process", "global-constraints"]
 back = ["upstream-fates-observations", "self-review"]
 spec = "docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md"
-repo_url = "https://github.com/samsrabin/CTSM"
-branch = "adrianna-moss-grass-pft"

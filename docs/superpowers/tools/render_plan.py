@@ -7,8 +7,12 @@ conda_env_render_plan.yml:
     conda run -n plan_render python docs/superpowers/tools/render_plan.py docs/superpowers/plans/<plan>
 
 A plan directory holds plan/*.md and render_plan.toml, which names the plan's
-front and back sections, its spec, and the repository and branch the page links
-to; see load_config() for the keys.
+front and back sections and its spec; see load_config() for the keys.
+
+Links to files in the repository, the plan's own sources included, are
+relative paths from the page to the file in this checkout, so they show
+exactly what is on disk and work only while the page stays where it was
+written.
 
 Each plan/*.md file becomes one collapsible section. A task's status (done,
 in progress, or to do) is worked out from its ticked checkboxes, counting its
@@ -28,6 +32,7 @@ timestamps, and a fixed section order.
 
 import html
 import importlib.metadata
+import os
 import re
 import sys
 import tomllib
@@ -40,7 +45,7 @@ REPO_ROOT = HERE.parents[2]
 REQUIREMENTS = HERE / "requirements.txt"
 CONFIG_NAME = "render_plan.toml"
 
-# Everything below down to REPO_TREE_URL is set by configure() from the plan
+# Everything below down to SPEC_FILE is set by configure() from the plan
 # directory given on the command line.
 PLAN_ROOT = PLAN_DIR = OUTPUT = None
 # Sections rendered before and after the task files, in this order. The task
@@ -57,11 +62,6 @@ TASK_FILE_RE = re.compile(r"task-(\d{2})([a-z]?)")
 # step files sort in step order: task-05-step-03a.md < task-05-step-10.md.
 STEP_FILE_RE = re.compile(r"task-(\d{2})([a-z]?)-step-(\d{2})([a-z]?)")
 
-# Repo-relative link targets in the plan point at files in this repo, as do
-# the page's links to the plan's own source files.
-REPO_BLOB_URL = REPO_TREE_URL = None
-# The plan directory, relative to the repository root.
-PLAN_REPO_PATH = None
 # The spec, relative to the repository root.
 SPEC_FILE = None
 
@@ -77,8 +77,6 @@ CONFIG_KEYS = {
     "front": "list of plan/<name>.md sections rendered before the tasks, in order",
     "back": "list of plan/<name>.md sections rendered after the tasks, in order",
     "spec": "the spec's path relative to the repository root",
-    "repo_url": "the repository's URL, such as https://github.com/<owner>/<repo>",
-    "branch": "the branch the page's links point at",
 }
 
 
@@ -99,19 +97,18 @@ def load_config(plan_root):
     for key in ("front", "back"):
         if not (isinstance(config[key], list) and all(isinstance(n, str) for n in config[key])):
             fail(f"{path}: {key} must be a list of section names")
-    for key in ("spec", "repo_url", "branch"):
-        if not isinstance(config[key], str):
-            fail(f"{path}: {key} must be a string")
+    if not isinstance(config["spec"], str):
+        fail(f"{path}: spec must be a string")
     return config
 
 
 def configure(plan_root):
     """Set the module's per-plan values from plan_root, which must lie inside the repository.
 
-    Every link to the plan's own files assumes the plan directory's
-    repository-relative path, so a plan outside the repository is refused.
+    Links to repository files are made relative to the plan directory, so a
+    plan outside the repository is refused.
     """
-    global PLAN_ROOT, PLAN_DIR, OUTPUT, FRONT, BACK, REPO_BLOB_URL, REPO_TREE_URL, PLAN_REPO_PATH, SPEC_FILE
+    global PLAN_ROOT, PLAN_DIR, OUTPUT, FRONT, BACK, SPEC_FILE
     PLAN_ROOT = plan_root.resolve()
     if not PLAN_ROOT.is_relative_to(REPO_ROOT):
         fail(f"{PLAN_ROOT} is not inside the repository at {REPO_ROOT}, so links to the plan's files would be wrong")
@@ -121,10 +118,6 @@ def configure(plan_root):
     PLAN_DIR = PLAN_ROOT / "plan"
     OUTPUT = PLAN_ROOT / f"{PLAN_ROOT.name}.html"
     FRONT, BACK = config["front"], config["back"]
-    repo_url = config["repo_url"].rstrip("/")
-    REPO_BLOB_URL = f"{repo_url}/blob/{config['branch']}/"
-    REPO_TREE_URL = f"{repo_url}/tree/{config['branch']}/"
-    PLAN_REPO_PATH = PLAN_ROOT.relative_to(REPO_ROOT).as_posix()
     SPEC_FILE = config["spec"]
 
 
@@ -192,11 +185,16 @@ def make_markdown():
         href = tokens[idx].attrGet("href")
         if href and is_repo_relative(href):
             path = href[2:] if href.startswith("./") else href.lstrip("/")
-            tokens[idx].attrSet("href", REPO_BLOB_URL + path)
+            tokens[idx].attrSet("href", page_relative(path))
         return self.renderToken(tokens, idx, options, env)
 
     md.add_render_rule("link_open", link_open)
     return md
+
+
+def page_relative(repo_path):
+    """The path from the page, which sits in the plan directory, to repo_path, given relative to the repository root."""
+    return Path(os.path.relpath(REPO_ROOT / repo_path, PLAN_ROOT)).as_posix()
 
 
 def is_repo_relative(href):
@@ -604,8 +602,7 @@ def render_section(md, section):
     body = md.renderer.render(section.tokens, md.options, section.env)
     children = "".join(render_section(md, child) for child in section.children)
     source_path = f"{PLAN_DIR.name}/{section.name}.md"
-    source_url = f"{REPO_BLOB_URL}{PLAN_REPO_PATH}/{source_path}"
-    source = f'<p class="source"><a href="{esc(source_url)}">{source_path}</a></p>\n'
+    source = f'<p class="source"><a href="{esc(source_path)}">{source_path}</a></p>\n'
     return (
         f"<details {attrs}>\n<summary>{''.join(parts)}</summary>\n"
         f'<div class="sec-body">\n{source}{body}{children}</div>\n</details>\n'
@@ -792,8 +789,8 @@ def render_page(md, front, top_tasks, tasks, steps, back):
     )
     if n[DROPPED]:
         tally += f' · <strong>{n[DROPPED]}</strong> dropped'
-    sources_url = f"{REPO_TREE_URL}{PLAN_REPO_PATH}/{PLAN_DIR.name}"
-    spec_url = f"{REPO_BLOB_URL}{SPEC_FILE}"
+    sources_url = PLAN_DIR.name
+    spec_url = page_relative(SPEC_FILE)
     toc = "".join(render_toc_entry(s) for s in front + top_tasks + back)
     sections = "".join(render_section(md, s) for s in front + top_tasks + back)
     return f"""<!DOCTYPE html>

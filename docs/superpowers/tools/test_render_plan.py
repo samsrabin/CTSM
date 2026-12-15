@@ -17,7 +17,7 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 RENDER_PLAN = HERE / "render_plan.py"
 
-TOML = 'front = ["overview"]\nback = []\nspec = "spec.md"\nrepo_url = "https://example.invalid/r"\nbranch = "b"\n'
+TOML = 'front = ["overview"]\nback = []\nspec = "spec.md"\n'
 
 T1 = "### Task 1: One\n"
 S1 = "#### Step 1: first\n\n- [x] **Step 1: first.** body\n"
@@ -252,6 +252,31 @@ class StepFileTests(unittest.TestCase):
         self.assertIn(
             'See <a href="#task-1-one" class="task-ref">Task 1</a>, Task 1a-1c, Tasks 1 and 2, '
             '<code>Task 1</code>, and <a href="#x">Task 1</a>.',
+            html,
+        )
+
+    def test_section_source_links_are_relative(self):
+        html = self.render_ok({"task-01": T1})
+        self.assertIn('<a href="plan/task-01.md">', html)
+
+    def test_spec_and_sources_links_are_relative(self):
+        # The fixture plan sits at docs/superpowers/tools/<tmp>/; its spec is spec.md at the repository root.
+        html = self.render_ok({"task-01": T1})
+        self.assertIn('<a href="plan">Plan sources</a>', html)
+        self.assertIn('<a href="../../../../spec.md">Spec</a>', html)
+
+    def test_repo_relative_links_are_relative_to_the_page(self):
+        html = self.render_ok(
+            {
+                "overview": "# Plan\n\n[a](docs/superpowers/tools/render_plan.py) "
+                "[b](./docs/superpowers/tools/render_plan.py#L5) [c](/docs/superpowers) "
+                "[d](https://example.invalid/x) [e](#task-1-one)\n",
+                "task-01": T1,
+            }
+        )
+        self.assertIn(
+            '<a href="../render_plan.py">a</a> <a href="../render_plan.py#L5">b</a> <a href="../..">c</a> '
+            '<a href="https://example.invalid/x">d</a> <a href="#task-1-one">e</a>',
             html,
         )
 
