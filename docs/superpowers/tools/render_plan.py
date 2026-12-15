@@ -55,7 +55,7 @@ IMPORTED_DISTRIBUTIONS = ["markdown-it-py", "mdit-py-plugins"]
 TASK_FILE_RE = re.compile(r"task-(\d{2})([a-z]?)")
 # A step of task-NN[x].md: the step number is zero-padded so that a task's
 # step files sort in step order: task-05-step-03a.md < task-05-step-10.md.
-STEP_FILE_RE = re.compile(r"task-(\d{2})([a-z]?)-step-(\d{2})([a-z]?)")
+STEP_FILE_RE = re.compile(r"task-(\d{2})([a-z]?)-step-(\d{1,2})([a-z]?)")
 
 # Repo-relative link targets in the plan point at files in this repo, as do
 # the page's links to the plan's own source files.
