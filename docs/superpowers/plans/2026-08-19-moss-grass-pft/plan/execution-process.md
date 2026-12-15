@@ -9,12 +9,10 @@ The main session is the **orchestrator**. For each task, in order:
    questions (each task's Step 0 lists known open questions — ask only what is genuinely
    unresolved).
 2. **Dispatch an implementer subagent** with the task text plus any Step 0 resolutions.
-3. **Dispatch a spec-compliance reviewer subagent** (checks the diff against the spec and
-   the task's requirements) and a **code-review subagent** (correctness, conventions,
-   conservation). Address all reviewer findings — re-dispatching the implementer as
-   needed — before committing.
-4. **Commit** only after reviewer comments are accounted for (see Git choreography).
-5. **Present the commit to Sam for review**, including which system tests are relevant
+3. **Dispatch a spec-compliance reviewer subagent** (checks the diff against the spec and the task's requirements) and a **code-review subagent** (correctness, conventions, conservation).
+4. **Dispatch a review-reviewer subagent for each review that has findings (Sam, 2026-12-15).** The orchestrator does not evaluate reviewer findings itself. A fresh subagent, not the reviewer, receives the review, the diff, and the task text, and judges each finding: whether it is true, whether it matters for the task, and whether its proposed fix is right. It limits itself strictly to the contents of that review: it raises no findings of its own and reviews no part of the diff that no finding concerns. It returns agree or disagree for each finding, with the reason for each disagreement. Findings it agrees with go to the implementer as the reviewer wrote them. The orchestrator makes a decision only where the review-reviewer disagrees with the reviewer, and puts that decision to Sam instead when it is Sam's to make. Re-dispatch the implementer with the resulting findings, then review again; every review round that has findings gets its own review-reviewer. Repeat until a review comes back with no findings.
+5. **Commit** only after reviewer comments are accounted for (see Git choreography).
+6. **Present the commit to Sam for review**, including which system tests are relevant
    and the expected outcome of each. **Running those CTSM-FATES tests is part of Sam's
    review** — Sam may run them or skip them. Do not start the next task until Sam
    approves.
@@ -47,7 +45,7 @@ of labor:**
 - **Sam (and Sam alone; may choose to skip):** all testing that actually RUNS
   CTSM-FATES — the ALP2 baseline b4b comparisons, the moss smoke + exact-restart tests,
   and science-sanity runs. **These happen as part of Sam's post-commit review (loop
-  step 5), not as a pre-commit gate.** Wherever a task's verification step names such
+  step 6), not as a pre-commit gate.** Wherever a task's verification step names such
   a test, read it as: Claude names which tests are relevant and states what outcome to
   expect from each, and presents that with the commit; Sam decides whether to run them
   during review, and approval proceeds on Sam's say-so either way. Claude does **not**
