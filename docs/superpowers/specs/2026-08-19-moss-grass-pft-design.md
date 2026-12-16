@@ -87,6 +87,8 @@ etc.), with these deliberate settings:
   drop the dbh threshold to ~0". That rested on an incomplete premise — it treated
   `seed_alloc` as the operative lever and did not account for `seed_alloc_mature` carrying
   the mature branch.)*
+
+  *(Amended 2026-12-16. Moss no longer inherits `seed_alloc_mature`: the dbh-as-height overlay sets it to 0.05, so reproduction is 5% of growth, and the maturity threshold of 0.001 cm makes every moss cohort mature (`docs/superpowers/specs/2026-12-14-moss-dbh-as-height-overlay-design.md` §5.2). The 0.25 above, and the instruction not to tidy it out of the moss column, describe the column before the overlay.)*
 - `fates_allom_dbh_maxheight` is **inherited from grass (20 cm), not made moss-specific.**
   An earlier version of this spec set it below 15 cm so germination would take the simple
   non-tree path rather than the tree-recruitment-scheme (TRS) machinery. That reason does
@@ -97,11 +99,15 @@ etc.), with these deliberate settings:
   the diameter at which height and max-leaf-biomass saturate, entering `d2h_*` and
   `d2blmax_*` only as `min(d, dbh_maxh)`, so inheriting 20 cm leaves moss height
   effectively unbounded under the grass power-law allometry (§4, §12).
+
+  *(Amended 2026-12-16. Under the dbh-as-height overlay the cap stays 20 cm but now bounds moss at a 0.2 m mat, since height in meters is dbh in centimeters ÷ 100 (§4). Only the height allometry saturates there; the overlay's linear leaf allometry does not, so above the cap leaf would keep growing at fixed height. The cap must therefore stay above any mat moss can reach, and is revisited once the mat carbon density is chosen (overlay spec §5.1).)*
 - Recruit height (`hgt_min`): a **realistic** moss height — a taller recruit inflates
   the allometric per-plant target biomass. Raise it only as a fallback if cohort
   termination floors (`store_c` and number-density minima, which apply in all modes, not
   just full competition) actually cull moss in testing; watch the termination-mortality
   history diagnostics (`FATES_MORTALITY_TERMINATION_*`).
+
+  *(Amended 2026-12-16. The `store_c` floor no longer applies to moss. The dbh-as-height overlay sets moss's `fates_alloc_storage_cushion` to 0, so moss has no storage target and carries no storage, and the termination test exempts a non-vascular PFT with a zero cushion from its storage disjunct. The leaf + sapwood + fine-root disjunct still applies, and is what culls a moss cohort whose leaf is exhausted (overlay spec §5.2).)*
 - **A shallow rooting profile with ZERO root carbon, and still NOT the NVP branch's
   no-root profile mode 4.** Moss transpiration is extracted from soil through the
   FATES-supplied root profile (`rootr`), so moss needs a rooting *profile*. It does not
@@ -157,6 +163,8 @@ etc.), with these deliberate settings:
 
   *(Amended 2026-10-20. The original text called the sapwood pool "a labeled carbon pool only; harmless without plant hydraulics", which missed its allocation cost.)*
 
+  *(Amended 2026-12-16. Moss no longer uses grass allometry. The dbh-as-height overlay sets `allom_lmode = 2`, so leaf carbon is linear in dbh, fixes crown area at a 0.005 m² footprint, and sets `fates_allom_agb1 = 0`, which zeroes woody mass and with it the sapwood target, so the allocation sink above no longer exists; `fates_allom_sai_scaler = 0` zeroes stem area too. Every pool but leaf and reproduction is zero by parameter. The percentages above describe the column before the overlay (overlay spec §5.1, §5.2, §5.7).)*
+
 ## 4. Height allometry
 
 Moss height is dynamic for free (height = allometric function of dbh; dbh is continuously
@@ -164,6 +172,8 @@ forced from leaf carbon for non-woody PFTs). **Moss uses the grass power law** �
 existing `allom_hmode = 3` (`d2h_2pwr`) with the `arctic_c3_grass` coefficients
 `d2h1 = 0.1812`, `d2h2 = 0.6384` that the moss column is seeded from. Zero new allometry
 code, and nothing on the namelist selects it.
+
+*(Amended 2026-12-16. Moss no longer uses the grass power law. The dbh-as-height overlay keeps `allom_hmode = 3` but sets `d2h1 = 0.01` and `d2h2 = 1`, so height in meters is dbh in centimeters ÷ 100: dbh is the mat height, and leaf carbon is footprint × height × mat carbon density. Height therefore saturates at 0.2 m, at the inherited `dbh_maxheight` of 20 cm, not at the 1.23 m given below (`docs/superpowers/specs/2026-12-14-moss-dbh-as-height-overlay-design.md` §5.1).)*
 
 *(Amended 2026-09-02. This section previously specified a second, namelist-selectable
 "mat thickness" mode — height = mat depth from leaf carbon and a moss bulk density,
@@ -484,6 +494,8 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
   abandoned — see §4.) A second consequence: with 20 cm, moss sits above
   `min_max_dbh_for_trees` (15 cm), so if TRS is ever enabled moss would be classified a
   tree and routed through the tree-recruitment path.
+
+  *(Amended 2026-12-16. The unbounded height no longer holds under the dbh-as-height overlay: height is dbh ÷ 100 m, so the 20 cm `dbh_maxheight` caps moss at a 0.2 m mat, and leaf carbon is tied to height through the footprint and mat carbon density rather than through `dh2blmax_3pwr_grass` (§4; `docs/superpowers/specs/2026-12-14-moss-dbh-as-height-overlay-design.md` §5.1). The TRS consequence still stands, because moss's maximum dbh is still 20 cm.)*
 - **Moss displaces an existing HLM PFT rather than adding one.** The host's `natpft`
   dimension is bare ground plus 14 natural PFTs, and `fates_hlm_pftno` stays 14, so there
   is no free HLM index to give moss. `fates_params_moss.json` therefore hands HLM PFT 4
