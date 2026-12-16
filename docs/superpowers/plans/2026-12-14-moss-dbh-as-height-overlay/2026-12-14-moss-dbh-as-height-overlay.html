@@ -135,8 +135,8 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <aside class="side">
 <header class="page">
 <p class="page-title">Moss dbh-as-height overlay: Implementation Plan</p>
-<p class="tally"><strong>1</strong> done · <strong>1</strong> in progress · <strong>12</strong> to do</p>
-<div class="overall"><span class="meter big" role="img" aria-label="6 of 81 steps ticked" title="6 of 81 steps ticked (7%)"><span class="fill" style="width:7.41%"></span></span><span class="count">6 of 81 steps ticked</span></div>
+<p class="tally"><strong>1</strong> done · <strong>2</strong> in progress · <strong>11</strong> to do</p>
+<div class="overall"><span class="meter big" role="img" aria-label="8 of 81 steps ticked" title="8 of 81 steps ticked (10%)"><span class="fill" style="width:9.88%"></span></span><span class="count">8 of 81 steps ticked</span></div>
 <p class="source-links"><a href="plan">Plan sources</a> · <a href="../../specs/2026-12-14-moss-dbh-as-height-overlay-design.md">Spec</a></p>
 <div class="buttons"><button type="button" id="expand-all">Expand all</button><button type="button" id="collapse-all">Collapse all</button></div>
 </header>
@@ -170,11 +170,11 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 </ul>
 </li>
-<li class="todo"><a class="toc-link" href="#task-3-switch-moss-to-the-overlay"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 3: Switch moss to the overlay</span><span class="count">0/8</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-3-switch-moss-to-the-overlay"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 3: Switch moss to the overlay</span><span class="count">2/8</span></a>
 <ul>
-<li class="todo"><a class="toc-link" href="#step-0-check-the-assumptions"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: check the assumptions</span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-0-check-the-assumptions"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: check the assumptions</span><span class="count">1/1</span></a>
 </li>
-<li class="todo"><a class="toc-link" href="#step-1-scaffold-the-new-routines"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: scaffold the new routines</span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-1-scaffold-the-new-routines"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 1: scaffold the new routines</span><span class="count">1/1</span></a>
 </li>
 <li class="todo"><a class="toc-link" href="#step-2-tests"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: tests</span><span class="count">0/1</span></a>
 </li>
@@ -644,8 +644,8 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </details>
 </div>
 </details>
-<details class="sec" id="task-3-switch-moss-to-the-overlay" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 3: Switch moss to the overlay</h3><span class="count">0/8</span><span class="meter mini" role="img" aria-label="0 of 8 steps ticked" title="0 of 8 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="task-3-switch-moss-to-the-overlay" data-status="in-progress" open>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 3: Switch moss to the overlay</h3><span class="count">2/8</span><span class="meter mini" role="img" aria-label="2 of 8 steps ticked" title="2 of 8 steps ticked (25%)"><span class="fill" style="width:25.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-03.md">plan/task-03.md</a></p>
 <p>The answer-changing task. Moss's parameters become the overlay's, so dbh is mat height in centimetres and leaf, height, and crown area are one quantity; the pools other than leaf and reproduction become zero; moss recruits start at full trim; and a deficit day takes its carbon from leaf instead of from the storage moss no longer has. A startup check pins the parameter settings the moss code relies on.</p>
@@ -669,28 +669,29 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <li>Consumes: <a href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" class="task-ref">Task 2</a>'s guards.</li>
 <li>Produces: <code>subroutine dbh_from_bleaf(bl, ipft, crowndamage, canopy_trim, elongf_leaf, d)</code> in <code>FatesAllometryMod</code> (<code>real(r8), intent(in) :: bl, canopy_trim, elongf_leaf</code>; <code>integer(i4), intent(in) :: ipft, crowndamage</code>; <code>real(r8), intent(out) :: d</code>), the exact inverse of <code>bleaf</code> under leaf mode 2, which <a href="#task-5-height-falls-with-leaf" class="task-ref">Task 5</a> reuses. A function <code>recruit_canopy_trim(ipft)</code> returning 1 for a non-vascular PFT and <code>init_recruit_trim</code> otherwise. A public constant <code>moss_leaf_floor</code> of 1e-11 kgC (spec §5.2) in <code>FatesConstantsMod</code>, which <a href="#task-6-stress-turnover-eq-3-and-its-counter-d_cum" class="task-ref">Task 6</a> reuses. The overlay's moss parameter column.</li>
 </ul>
-<details class="sec" id="step-0-check-the-assumptions" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: check the assumptions</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-0-check-the-assumptions" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 0: check the assumptions</h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-03-step-00.md">plan/task-03-step-00.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator).</strong>
+<li class="task-list-item checked"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 0 (orchestrator).</strong>
 <ul>
 <li>Confirm the phase-1 order: the <code>leaf_c0</code> snapshot, <code>leaf_c0(1:nleafage) = leaf_c(1:nleafage)</code> in section I, is taken before the turnover replacement (section &quot;III.  Prioritize some amount of carbon to replace leaf/root turnover&quot;) and the storage draw (block IV, <code>if( carbon_balance &lt; 0.0_r8 ) then</code> ... <code>store_c_flux           = carbon_balance</code>), and <code>net_alloc</code> is updated from <code>leaf_c(1) − leaf_c0(1)</code> only (<code>this%variables(leaf_c_id)%net_alloc(icd) + (leaf_c(icd) - leaf_c0(icd))</code> at the end of <code>DailyPRTAllometricCarbon</code>). The draw therefore takes from <code>leaf_c(1)</code>, which holds all moss leaf only while moss has one leaf age class; <a href="#step-5-the-overlay-parameters-and-the-startup-check" class="task-ref">Step 5</a>'s startup check requires it.</li>
 <li>Derive the respiration baserate. Spec §5.6 (B4) converts Druel's <code>fm_resp</code>, 0.0026 gC gC⁻¹ d⁻¹ at 0 °C (his <code>run.def</code>'s <code>CM_ZERO_LEAF__14</code>), by dividing by 86,400 s d⁻¹, by leaf N:C, and by FATES's leaf maintenance-respiration temperature factor at 0 °C under <code>ryan1991</code>, CTSM's default (<code>namelist_defaults_ctsm.xml</code>, <code>&lt;fates_leafresp_model           use_fates=&quot;.true.&quot;&gt;ryan1991&lt;/fates_leafresp_model&gt;</code>). That factor is <code>1.5 ** ((25 − 20)/10) × ft1_f(tfrz, lmrha) × fth_f(tfrz, lmrhd, lmrse, lmrc)</code>, from <code>LeafLayerMaintenanceRespiration_Ryan_1991</code>'s C3 branch: the Q10 term, the Arrhenius factor normalized to 25 °C, and its high-temperature inhibition term (in <code>LeafBiophysicsMod.F90</code>'s <code>LeafLayerMaintenanceRespiration_Ryan_1991</code>, <code>lmr25top = lb_params%maintresp_leaf_ryan1991_baserate(ft) * (1.5_r8 ** ((25._r8 - 20._r8)/10._r8))</code> and the C3 branch's <code>lmr = lmr25 * ft1_f(veg_tempk, lmrha) * &amp;</code> and <code>fth_f(veg_tempk, lmrhd, lmrse, lmrc)</code>); the spec gives 2.939e-6 gC gN⁻¹ s⁻¹ at N:C 0.04. Recompute it from the code. If the result differs from 2.939e-6 by more than 1%, stop and report to Sam: the spec's number is then wrong and the choice of reference is his.</li>
 <li>Choose the module for <code>recruit_canopy_trim</code> so that <code>EDPhysiologyMod</code> and <code>PRTParamsFATESMod</code> can both use it without a dependency cycle, and tell the implementer.</li>
 <li>Confirm that the moss column has one leaf age class and <code>fates_phen_leaf_habit</code> evergreen.</li>
+<li><strong>Result (2026-12-16):</strong> the phase-1 order holds as stated. The baserate recomputed from the code is 2.9399e-6 gC gN⁻¹ s⁻¹ (temperature factor 0.25590), within 0.03% of 2.939e-6. The moss column has one leaf age class (<code>fates_leafage_class</code> 1), <code>fates_phen_leaf_habit</code> 1 (evergreen), and leaf N:C 0.04. <code>recruit_canopy_trim</code> goes in <code>main/EDTypesMod.F90</code>, beside <code>init_recruit_trim</code>, which both callers already use; it takes <code>prt_params</code> from <code>PRTParametersMod</code>, which depends only on <code>FatesConstantsMod</code>, so no cycle arises.</li>
 </ul>
 </li>
 </ul>
 </div>
 </details>
-<details class="sec" id="step-1-scaffold-the-new-routines" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: scaffold the new routines</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-1-scaffold-the-new-routines" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 1: scaffold the new routines</h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-03-step-01.md">plan/task-03-step-01.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (implementer): scaffold.</strong> Add <code>dbh_from_bleaf</code> with the Interfaces signature and a body that sets <code>d = 0._r8</code>, and <code>recruit_canopy_trim</code> returning <code>init_recruit_trim</code>, and add <code>moss_leaf_floor</code> to <code>FatesConstantsMod</code>, beside <code>calloc_abs_error</code>, as a public parameter of 1e-11 kgC (spec §5.2), so that <a href="#step-2-tests" class="task-ref">Step 2</a>'s tests compile. Build, run the unit suites, commit FATES. Do not wire either into any caller yet.</li>
+<li class="task-list-item checked"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 1 (implementer): scaffold.</strong> Add <code>dbh_from_bleaf</code> with the Interfaces signature and a body that sets <code>d = 0._r8</code>, and <code>recruit_canopy_trim</code> returning <code>init_recruit_trim</code>, and add <code>moss_leaf_floor</code> to <code>FatesConstantsMod</code>, beside <code>calloc_abs_error</code>, as a public parameter of 1e-11 kgC (spec §5.2), so that <a href="#step-2-tests" class="task-ref">Step 2</a>'s tests compile. Build, run the unit suites, commit FATES. Do not wire either into any caller yet.</li>
 </ul>
 </div>
 </details>
