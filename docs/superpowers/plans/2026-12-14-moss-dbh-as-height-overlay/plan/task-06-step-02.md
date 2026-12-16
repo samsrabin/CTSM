@@ -9,4 +9,4 @@
   - `MossFusedDcum`: parents with `d_cum` 12 and 47 and leaf masses 3e-4 and 7e-4 return 47; swapping the leaf masses returns 12; equal leaf masses return the first argument's value. Red-first against the scaffold.
   - `cohortCopy_mossDcum_copied`: a cohort with `d_cum` 37 copied through `Copy` carries 37. Red-first: the scaffold leaves `d_cum` out of `Copy`.
 
-  Add `test_MossStressTurnover.pf` to `pfunit_sources` in `moss_overlay_test/CMakeLists.txt`, delete the stale driver object (see `pfunit-tests`), run, confirm that the `moss_overlay` executable's `(N tests)` count rose by the number added, and commit the tests alone in FATES.
+  Add `test_MossStressTurnover.pf` to `pfunit_sources` in `moss_overlay_test/CMakeLists.txt`, delete the stale driver object (see `pfunit-tests`), run, confirm that the `moss_overlay` executable's `(N tests)` count rose by the number added, and commit the tests alone in FATES. The green-throughout tests' mutations act on the code Step 3 writes, so their evidence comes after Step 3's commit.
