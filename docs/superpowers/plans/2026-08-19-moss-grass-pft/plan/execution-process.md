@@ -25,7 +25,7 @@ of labor:**
 - **Claude (required, every Fortran-touching task):** (a) verify CTSM-FATES **builds**:
   from the top of the checkout, `cd test-bld-adrianna-moss-grass-pft && qcmd -- ./case.build` (the `test-bld-adrianna-moss-grass-pft/`
   case will exist on the implementation machine; if it is missing, ask Sam rather than
-  creating one); (b) run the FATES functional/unit tests covering the touched code.
+  creating one); on a compute node (`PBS_JOBID` set, as in an interactive PBS job), run `./case.build` directly, without `qcmd`, whenever a build is needed and without asking first (Sam, 2026-12-15); (b) run the FATES functional/unit tests covering the touched code.
   **Always invoke the functional tests as
   `MPLBACKEND=Agg python run_functional_tests.py --save-figs -t <suite>`.** Without
   `MPLBACKEND=Agg` the run ends at an unconditional `plt.show()`
