@@ -28,7 +28,7 @@
 [submodule "fates"]
 path = src/fates
 url = https://github.com/samsrabin/fates
-fxtag = ed51b53b6ad47269f21dc9a833f344b90d466b49
+fxtag = 6dcb1c4dae0a42a5f75f42add076a2b25f379cba
 fxrequired = AlwaysRequired
 # Standard Fork to compare to with "git fleximod test" to ensure personal forks aren't committed
 fxDONOTUSEurl = https://github.com/NGEET/fates
