@@ -14,7 +14,7 @@ The answer-changing task. Moss's parameters become the overlay's, so dbh is mat 
 - Modify: `main/FatesConstantsMod.F90` (new public `moss_leaf_floor`)
 - Test: `testing/tests/unit/moss_overlay_test/test_MossDbhFromLeaf.pf`, `test_MossDeficitDraw.pf`, `test_MossRecruitTrim.pf`
 
-**Files (CTSM, orchestrator):** `docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md` §3, §4, §12.
+**Files (CTSM, orchestrator):** `docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md` §3 (including the `store_c` termination-floor clause, which stops applying to moss once its storage cushion is 0), §4, §12.
 
 **Interfaces:**
 - Consumes: Task 2's guards.

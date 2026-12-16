@@ -136,7 +136,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <header class="page">
 <p class="page-title">Moss dbh-as-height overlay: Implementation Plan</p>
 <p class="tally"><strong>1</strong> done · <strong>1</strong> in progress · <strong>12</strong> to do</p>
-<div class="overall"><span class="meter big" role="img" aria-label="4 of 81 steps ticked" title="4 of 81 steps ticked (5%)"><span class="fill" style="width:4.94%"></span></span><span class="count">4 of 81 steps ticked</span></div>
+<div class="overall"><span class="meter big" role="img" aria-label="6 of 81 steps ticked" title="6 of 81 steps ticked (7%)"><span class="fill" style="width:7.41%"></span></span><span class="count">6 of 81 steps ticked</span></div>
 <p class="source-links"><a href="plan">Plan sources</a> · <a href="../../specs/2026-12-14-moss-dbh-as-height-overlay-design.md">Spec</a></p>
 <div class="buttons"><button type="button" id="expand-all">Expand all</button><button type="button" id="collapse-all">Collapse all</button></div>
 </header>
@@ -156,15 +156,15 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 </ul>
 </li>
-<li class="in-progress"><a class="toc-link" href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 2: Make the shared paths safe for zero storage and a zero crown-area exponent</span><span class="count">2/5</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 2: Make the shared paths safe for zero storage and a zero crown-area exponent</span><span class="count">4/5</span></a>
 <ul>
 <li class="done"><a class="toc-link" href="#step-0-re-check-the-guarded-sites"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: re-check the guarded sites</span><span class="count">1/1</span></a>
 </li>
 <li class="done"><a class="toc-link" href="#step-1-tests"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 1: tests</span><span class="count">1/1</span></a>
 </li>
-<li class="todo"><a class="toc-link" href="#step-2-implement-the-guards"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: implement the guards</span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-2-implement-the-guards"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 2: implement the guards</span><span class="count">1/1</span></a>
 </li>
-<li class="todo"><a class="toc-link" href="#step-3-mutations-of-the-new-guards"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: mutations of the new guards</span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-3-mutations-of-the-new-guards"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 3: mutations of the new guards</span><span class="count">1/1</span></a>
 </li>
 <li class="todo"><a class="toc-link" href="#step-4-verify"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 4: verify</span><span class="count">0/1</span></a>
 </li>
@@ -509,7 +509,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </div>
 </details>
 <details class="sec" id="task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" data-status="in-progress" open>
-<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 2: Make the shared paths safe for zero storage and a zero crown-area exponent</h3><span class="count">2/5</span><span class="meter mini" role="img" aria-label="2 of 5 steps ticked" title="2 of 5 steps ticked (40%)"><span class="fill" style="width:40.00%"></span></span></summary>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 2: Make the shared paths safe for zero storage and a zero crown-area exponent</h3><span class="count">4/5</span><span class="meter mini" role="img" aria-label="4 of 5 steps ticked" title="4 of 5 steps ticked (80%)"><span class="fill" style="width:80.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-02.md">plan/task-02.md</a></p>
 <p>Guard work that must leave every answer bit-for-bit, moss included: none of the guarded cases is reached at the current moss parameters. It exists so that <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>'s parameters can run. Four changes: a floor on the storage target in the refill fraction, a zero-exponent return in the crown-area inverse, a moss exemption from the storage termination test, and a startup error for moss under CNP mode. It also commits the phase-3 unit test written 2026-12-14 (spec §5.9), which is uncommitted in the FATES tree today.</p>
@@ -522,10 +522,10 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <li>Test: <code>testing/tests/unit/moss_prt_phase3_test/</code> (existing, untracked) and its registrations in <code>testing/CMakeLists.txt</code> and <code>testing/config/unit.cfg</code> (existing, uncommitted)</li>
 <li>Test (new): <code>testing/tests/unit/moss_overlay_test/</code> with <code>CMakeLists.txt</code>, the shared fixture <code>MossOverlayFixtureMod.F90</code>, <code>test_MossCrownAreaInverse.pf</code>, <code>test_MossStorageRefill.pf</code>, and <code>test_MossCnpStop.pf</code>; register it as <code>moss_overlay</code> in <code>testing/CMakeLists.txt</code> and <code>testing/config/unit.cfg</code></li>
 </ul>
-<p><strong>Files (CTSM, orchestrator):</strong> <code>docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md</code> §3, the <code>store_c</code> termination-floor clause.</p>
+<p><strong>Files (CTSM, orchestrator):</strong> <code>docs/superpowers/specs/2026-12-14-moss-dbh-as-height-overlay-design.md</code> §5.2, the termination-test line. The main spec's §3 <code>store_c</code> termination-floor clause stays true after this task, because the exemption covers only a PFT with a storage cushion of 0 and moss keeps its cushion until <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>, which amends the clause.</p>
 <p><strong>Interfaces:</strong></p>
 <ul>
-<li>Produces: <code>carea_allom(dbh, nplant, site_spread, ipft, crowndamage, c_area, inverse=.true.)</code> sets <code>dbh = fates_unset_r8</code> when <code>fates_allom_d2bl2 + fates_allom_blca_expnt_diff</code> is 0, for leaf modes 1, 2, 3, and 5 (those using <code>carea_2pwr</code>), which fusion's existing fallback (<code>if (abs(dbh-fates_unset_r8)&lt;nearzero)</code> after the <code>inverse=.true.</code> call in <code>fuse_cohorts</code>) turns into the number-weighted mean dbh. The phase-1 storage refill sends nothing to storage when the storage target is 0. A cohort of a non-vascular PFT is never terminated for low storage. A run with a non-vascular PFT and <code>hlm_parteh_mode == prt_cnp_flex_allom_hyp</code> stops at startup.</li>
+<li>Produces: <code>carea_allom(dbh, nplant, site_spread, ipft, crowndamage, c_area, inverse=.true.)</code> sets <code>dbh = fates_unset_r8</code> when <code>fates_allom_d2bl2 + fates_allom_blca_expnt_diff</code> is 0, for leaf modes 1, 2, 3, and 5 (those using <code>carea_2pwr</code>), which fusion's existing fallback (<code>if (abs(dbh-fates_unset_r8)&lt;nearzero)</code> after the <code>inverse=.true.</code> call in <code>fuse_cohorts</code>) turns into the number-weighted mean dbh. The phase-1 storage refill sends nothing to storage when the storage target is 0. A cohort of a non-vascular PFT with a storage cushion of 0 is never terminated for low storage. A run with a non-vascular PFT and <code>hlm_parteh_mode == prt_cnp_flex_allom_hyp</code> stops at startup.</li>
 <li>Produces for later tasks: the <code>moss_overlay</code> unit-test directory and its once-per-executable fixture <code>MossOverlayFixtureMod</code>, which Tasks 3, 5, 6, 7, 8, and 10 add <code>.pf</code> files to.</li>
 </ul>
 <details class="sec" id="step-0-re-check-the-guarded-sites" data-status="done">
@@ -569,43 +569,56 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <li><code>phase1_positiveStorageTarget_refillUnchanged</code>: a mirror on a grass column with leaves on, a positive target, <code>0 &lt; store_c &lt; target_store_c</code>, and a balance small enough that the exponential term, not <code>store_below_target</code>, sets the flux, so that the flux depends on the divisor; the test's comment says so. The storage flux equals the value computed by hand in the test from the refill formula (the <code>else</code> branch of <code>if( carbon_balance &lt; 0.0_r8 )</code> in phase 1, from <code>store_below_target     = max(0.0_r8,target_store_c - store_c)</code> to <code>store_c_flux</code>). Green-throughout; its mutation raises the floor to a value above the target, and runs in <a href="#step-3-mutations-of-the-new-guards" class="task-ref">Step 3</a>.</li>
 </ul>
 </li>
-<li><strong>Exemption test</strong>, only if <a href="#step-0-re-check-the-guarded-sites" class="task-ref">Step 0</a> found <code>terminate_cohorts</code> reachable: a moss cohort with storage 0 and positive leaf survives a level-2 call (red-first: today <code>store_c  &lt; 1e-10_r8</code> terminates it), and a grass mirror with storage 0 is terminated as C-starved (green-throughout; its mutation applies the exemption to every PFT, and runs in <a href="#step-3-mutations-of-the-new-guards" class="task-ref">Step 3</a>).</li>
+<li><strong>Exemption test</strong>, only if <a href="#step-0-re-check-the-guarded-sites" class="task-ref">Step 0</a> found <code>terminate_cohorts</code> reachable: a moss cohort with storage 0, positive leaf, and a storage cushion of 0 survives a level-2 call (red-first: today <code>store_c  &lt; 1e-10_r8</code> terminates it), a moss cohort with storage 0, positive leaf, and a positive cushion is terminated as C-starved (Sam, 2026-12-15; red-first against an exemption for every non-vascular PFT), and a grass mirror with storage 0 and a storage cushion of 0 is terminated as C-starved, so that it pins the vascular test rather than the cushion test (green-throughout; its mutation applies the exemption to every PFT, and runs in <a href="#step-3-mutations-of-the-new-guards" class="task-ref">Step 3</a>).</li>
 <li><strong><code>test_MossCnpStop.pf</code></strong>, <code>checkParams_mossUnderCnp_stops</code>: with <code>hlm_parteh_mode = prt_cnp_flex_allom_hyp</code> and <code>hlm_use_moss = itrue</code> set in <code>setUp</code> and restored in <code>tearDown</code>, and the moss file read through the fixture, <code>FatesCheckParams(is_master=.true.)</code> stops, asserted with <code>@assertExceptionRaised(endrun_msg('Non-vascular (moss) PFTs require hlm_parteh_mode = prt_carbon_allom_hyp'))</code> on the message <a href="#step-2-implement-the-guards" class="task-ref">Step 2</a> gives the new stop (<code>endrun_msg</code> from <code>FatesUnitTestUtils</code>). Red-first: today nothing stops on this combination.</li>
 </ul>
 <p>Run <code>run_unit_tests.py -t moss_overlay</code> and <code>-t moss_prt_phase3</code>. A <code>-fpe0</code> trap kills the whole <code>moss_overlay</code> executable, so also run that executable directly, once per test, with <code>--filter &lt;test name&gt;</code>. At the test commit, record for each red-first test its own abort, with its <code>forrtl</code> error number and traceback, or its failed assertion, and for each other test a green result; that confirms the new tests ran. Commit the tests alone, in FATES.</p>
+<ul>
+<li><strong>Added after review (2026-12-15), each as its own test commit, never amending an earlier one:</strong>
+<ul>
+<li><code>MossOverlayFixtureMod</code> snapshots <code>prt_params</code> and the <code>hlm_*</code> switches the suites set on its first call and restores them on every later call, so no suite's result depends on which suites ran before it.</li>
+<li>The exemption suite's <code>setUp</code> sets the moss cushion to 0 for the surviving moss cohort, and adds the positive-cushion moss case above.</li>
+<li><code>terminate_cohorts</code> culls a moss cohort whose leaf, sapwood, and fine root are below 1e-10 kgC, with storage and cushion 0. Green-throughout; its mutation runs in <a href="#step-3-mutations-of-the-new-guards" class="task-ref">Step 3</a>.</li>
+<li>Two mirrors for the CNP stop: an all-vascular parameter set under <code>prt_cnp_flex_allom_hyp</code> does not stop, and the moss set under <code>prt_carbon_allom_hyp</code> does not stop. Green-throughout; their mutations run in <a href="#step-3-mutations-of-the-new-guards" class="task-ref">Step 3</a>.</li>
+</ul>
+</li>
+</ul>
 </li>
 </ul>
 </div>
 </details>
-<details class="sec" id="step-2-implement-the-guards" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: implement the guards</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-2-implement-the-guards" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 2: implement the guards</h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-02-step-02.md">plan/task-02-step-02.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item">
-<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2 (implementer).</strong> Invoke <code>pfunit-tests</code> first. Do not edit any test file.</p>
+<li class="task-list-item checked">
+<p><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 2 (implementer).</strong> Invoke <code>pfunit-tests</code> first. Do not edit any test file.</p>
 <ul>
 <li>Floor the divisor in the storage-target fraction at <code>nearzero</code>: <code>store_c / max(target_store_c, nearzero)</code>. Do not reorder the refill's operations. For any target above <code>nearzero</code> the value is unchanged.</li>
 <li>In <code>carea_2pwr</code>, when the inverse is requested and <code>crown_area_to_dbh_exponent</code> is 0 (compare with <code>abs(...) &lt; nearzero</code>), set <code>dbh = fates_unset_r8</code> and return before the division. A comment says that a zero exponent is a crown area independent of dbh, which moss's fixed footprint uses, so no dbh can be recovered and fusion falls back to the number-weighted mean.</li>
-<li>In <code>terminate_cohorts</code>, apply the <code>store_c &lt; 1e-10_r8</code> disjunct only to vascular PFTs. The leaf + sapwood + fine-root disjunct still applies to moss, and is what culls a moss cohort whose leaf is exhausted. The comment says moss has no storage pool.</li>
-<li>In <code>FatesCheckParams</code>, after the moss/vascular consistency check, stop with <code>call endrun(msg='Non-vascular (moss) PFTs require hlm_parteh_mode = prt_carbon_allom_hyp')</code> when <code>hlm_parteh_mode == prt_cnp_flex_allom_hyp</code> and any PFT is non-vascular: the moss branches exist only in the carbon-only allocation. The stop passes this message, not <code>errMsg(sourcefile, __LINE__)</code> as the existing stops do, so that <a href="#step-1-tests" class="task-ref">Step 1</a>'s test can match it.</li>
+<li>In <code>terminate_cohorts</code>, apply the <code>store_c &lt; 1e-10_r8</code> disjunct to every cohort except one of a non-vascular PFT whose <code>prt_params%cushion</code> is 0 (Sam, 2026-12-15). The storage target is proportional to the cushion, so a cushion of 0 means no storage target. Exempting every non-vascular PFT would let a moss cohort whose storage has emptied survive at today's moss cushion, and its maintenance-respiration factor of exactly 0 then divides 0 by 0 in <code>resp_m_unreduced</code> (<code>FatesPlantRespPhotosynthMod.F90</code>). The leaf + sapwood + fine-root disjunct still applies to moss, and is what culls a moss cohort whose leaf is exhausted. The comment says a non-vascular PFT with no storage target has no storage pool.</li>
+<li>In <code>FatesCheckParams</code>, after the moss/vascular consistency check, stop with <code>call endrun(msg='Non-vascular (moss) PFTs require hlm_parteh_mode = prt_carbon_allom_hyp')</code> when <code>hlm_parteh_mode == prt_cnp_flex_allom_hyp</code> and any PFT is non-vascular: moss allocation is implemented only for the carbon-only PARTEH hypothesis. The stop passes this message, not <code>errMsg(sourcefile, __LINE__)</code> as the existing stops do, so that <a href="#step-1-tests" class="task-ref">Step 1</a>'s test can match it, and passes <code>additional_msg=errMsg(sourcefile, __LINE__)</code> so that the log still records where it stopped.</li>
 </ul>
 <p>Run both unit suites (all green), build, review, and commit FATES, then CTSM (pointer, <code>fxtag</code>, ticks).</p>
 </li>
 </ul>
 </div>
 </details>
-<details class="sec" id="step-3-mutations-of-the-new-guards" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 3: mutations of the new guards</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-3-mutations-of-the-new-guards" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 3: mutations of the new guards</h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-02-step-03.md">plan/task-02-step-03.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item">
-<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3 (test-writing agent, re-dispatched).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first. Do not edit any test file. After <a href="#step-2-implement-the-guards" class="task-ref">Step 2</a>'s FATES commit, run each mutation of code <a href="#step-2-implement-the-guards" class="task-ref">Step 2</a> wrote: commit it, run the <code>moss_overlay</code> executable directly with <code>--filter &lt;test name&gt;</code>, show the named test red, and <code>git revert</code> the mutation.</p>
+<li class="task-list-item checked">
+<p><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 3 (test-writing agent, re-dispatched).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first. Do not edit any test file. After <a href="#step-2-implement-the-guards" class="task-ref">Step 2</a>'s FATES commit, run each mutation of code <a href="#step-2-implement-the-guards" class="task-ref">Step 2</a> wrote: commit it, run the <code>moss_overlay</code> executable directly with <code>--filter &lt;test name&gt;</code>, show the named test red, and <code>git revert</code> the mutation.</p>
 <ul>
 <li><code>carea_inverse_nonzeroExponent_roundTrips</code>: make the new zero-exponent return in <code>carea_2pwr</code> unconditional.</li>
 <li><code>phase1_positiveStorageTarget_refillUnchanged</code>: raise the <code>nearzero</code> floor in the storage-target fraction to a value above the test's target.</li>
-<li>The exemption test's grass mirror, if <a href="#step-1-tests" class="task-ref">Step 1</a> wrote it: apply the <code>terminate_cohorts</code> storage exemption to every PFT.</li>
+<li>The exemption test's grass mirror, if <a href="#step-1-tests" class="task-ref">Step 1</a> wrote it: delete <code>prt_params%vascular(currentCohort%pft) /= ifalse .or.</code> from the storage disjunct in <code>terminate_cohorts</code>, leaving the cushion test, so that a vascular PFT with no storage target is exempt too.</li>
+<li><code>carea_forward_zeroExponent_isFootprintAtAnyDbh</code>, its second (dbh 13) assertion: a mutation right at dbh 0.7 and wrong at dbh 13, such as multiplying the forward crown area by <code>max(dbh, 1 cm)</code>. (Clamping dbh before the power does not work: at a zero exponent the power is 1 whatever the dbh.)</li>
+<li>The leaf-exhausted moss test: wrap the whole carbon-starvation condition, not only its storage disjunct, in the exemption.</li>
+<li>The CNP mirrors: drop the non-vascular conjunct of the new stop (the all-vascular mirror), and drop its <code>hlm_parteh_mode</code> conjunct (the carbon-mode mirror).</li>
 </ul>
 <p>Report which assertion each mutation reddened, or the abort it caused. Then commit CTSM (pointer, <code>fxtag</code>, ticks).</p>
 </li>
@@ -642,7 +655,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <li>Modify: <code>main/FatesConstantsMod.F90</code> (new public <code>moss_leaf_floor</code>)</li>
 <li>Test: <code>testing/tests/unit/moss_overlay_test/test_MossDbhFromLeaf.pf</code>, <code>test_MossDeficitDraw.pf</code>, <code>test_MossRecruitTrim.pf</code></li>
 </ul>
-<p><strong>Files (CTSM, orchestrator):</strong> <code>docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md</code> §3, §4, §12.</p>
+<p><strong>Files (CTSM, orchestrator):</strong> <code>docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md</code> §3 (including the <code>store_c</code> termination-floor clause, which stops applying to moss once its storage cushion is 0), §4, §12.</p>
 <p><strong>Interfaces:</strong></p>
 <ul>
 <li>Consumes: <a href="#task-2-make-the-shared-paths-safe-for-zero-storage-and-a-zero-crown-area-exponent" class="task-ref">Task 2</a>'s guards.</li>
