@@ -501,6 +501,13 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <ul>
 <li><strong>Sent 2026-12-15.</strong> It asks two of the three <a href="#step-0-give-sam-the-points-to-raise" class="task-ref">Step 0</a> points: what the text meant given b₁ = 0.41, and which <code>k_l_max</code> is right. The question whether their runs reached a VPD of 2.07 kPa was not asked (Sam, 2026-12-15): the <code>fvpd</code> clamp stays whatever the answer.</li>
 <li>When Sam reports a reply, the orchestrator records here the date it arrived and its answer to each of the two points asked: which b₁ and a₁ their runs used and what the text meant; and which <code>k_l_max</code> their runs used. <a href="#step-0-is-there-a-reply" class="task-ref">Task 14 Step 0</a> checks this record.</li>
+<li><strong>Reply arrived 2026-12-16,</strong> from Arsène Druel, with a <code>run.def</code> he described as one of the latest he used for this work, possibly slightly later than the paper's (<code>docs/other/emails-with-arsene-druel/toprunv5.16-05v5.def</code>).
+<ul>
+<li><strong>a₁ and b₁:</strong> the runs used b₁ = 0.41 (<code>B1__14</code>) and g₀ = 0.052 (<code>G0__14</code>), as Table 2 gives. The <code>run.def</code> does not set a₁, so it is ORCHIDEE's default, which Table 2 gives as 0.85 for all PFTs. On the text: the optimization raised both g₀ and b₁, and in his words the larger b₁ reduces <code>fvpd</code> and so the impact of VPD on stomatal conductance. The orchestrator's reading, which he does not state: total moss conductance is nearly independent of VPD because g₀ is large, not because <code>fvpd</code> is.</li>
+<li><strong><code>k_l_max</code>:</strong> the runs used 0.005, the supplement's value (<code>NPP0_CUMUL_PARAM__04</code> = 0.0050); Table 2's 0.05 is an error. He notes that 0.005 is the minimum of the range the optimization tested, which may mean the value is imprecise.</li>
+<li><strong>Two moss values in the <code>run.def</code> differ from Table 2:</strong> SLA is 0.01 m² gC⁻¹ (Table 2: 0.0084), and the leaf maintenance-respiration coefficient <code>CM_ZERO_LEAF__14</code> is 0.0026 (Table 2: 2.57 × 10⁻³).</li>
+</ul>
+</li>
 </ul>
 </li>
 </ul>
