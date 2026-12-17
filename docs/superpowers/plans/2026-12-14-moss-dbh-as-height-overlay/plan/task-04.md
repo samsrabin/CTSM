@@ -5,7 +5,7 @@ Test-configuration work: a new testmod that starts moss as a closed mat of a giv
 1. **The moss file is shared, so the testmod edits a copy.** Its `shell_commands` copies `fates_params_moss.json` into the case, sets the moss PFT's `fates_recruit_init_density` to −4 with `tools/modify_fates_paramfile.py`, and points `fates_paramfile` at the copy, as `FatesColdPRT2/shell_commands` does for the default file. `FatesNvp` has already set `fates_paramfile`, so the testmod must replace that line in the case's `user_nl_clm`, not append a second one.
 
 **Files (CTSM):**
-- Create: `cime_config/testdefs/testmods_dirs/clm/FatesMossClosedMat/` (`include_user_mods` naming `../FatesSetupParamBuild`, which checks at case setup whether the modify script can run and prints advice if not, as `FatesColdPRT2` does; and `shell_commands`, which calls `$FATESDIR/tools/modify_fates_paramfile.py` directly, as `FatesColdPRT2/shell_commands` does)
+- Create: `cime_config/testdefs/testmods_dirs/clm/FatesMossClosedMat/` (`include_user_mods` naming `../FatesSetupParamBuild`, which checks at case creation whether the modify script can run and prints advice if not, as `FatesColdPRT2` does; and `shell_commands`, which calls `$FATESDIR/tools/modify_fates_paramfile.py` directly, as `FatesColdPRT2/shell_commands` does)
 - Modify: `cime_config/testdefs/testlist_clm.xml` (one entry)
 - Modify (orchestrator): main spec §10
 

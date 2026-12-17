@@ -135,8 +135,8 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <aside class="side">
 <header class="page">
 <p class="page-title">Moss dbh-as-height overlay: Implementation Plan</p>
-<p class="tally"><strong>2</strong> done · <strong>1</strong> in progress · <strong>11</strong> to do</p>
-<div class="overall"><span class="meter big" role="img" aria-label="14 of 81 steps ticked" title="14 of 81 steps ticked (17%)"><span class="fill" style="width:17.28%"></span></span><span class="count">14 of 81 steps ticked</span></div>
+<p class="tally"><strong>2</strong> done · <strong>2</strong> in progress · <strong>10</strong> to do</p>
+<div class="overall"><span class="meter big" role="img" aria-label="15 of 81 steps ticked" title="15 of 81 steps ticked (19%)"><span class="fill" style="width:18.52%"></span></span><span class="count">15 of 81 steps ticked</span></div>
 <p class="source-links"><a href="plan">Plan sources</a> · <a href="../../specs/2026-12-14-moss-dbh-as-height-overlay-design.md">Spec</a></p>
 <div class="buttons"><button type="button" id="expand-all">Expand all</button><button type="button" id="collapse-all">Collapse all</button></div>
 </header>
@@ -190,9 +190,9 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 </ul>
 </li>
-<li class="todo"><a class="toc-link" href="#task-4-a-closed-mat-start-test"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 4: A closed-mat start test</span><span class="count">0/4</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-4-a-closed-mat-start-test"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 4: A closed-mat start test</span><span class="count">1/4</span></a>
 <ul>
-<li class="todo"><a class="toc-link" href="#step-0-check-the-testmod-mechanics"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: check the testmod mechanics</span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-0-check-the-testmod-mechanics"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: check the testmod mechanics</span><span class="count">1/1</span></a>
 </li>
 <li class="todo"><a class="toc-link" href="#step-1-write-the-testmod-and-the-test-entry"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: write the testmod and the test entry</span><span class="count">0/1</span></a>
 </li>
@@ -786,8 +786,8 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </details>
 </div>
 </details>
-<details class="sec" id="task-4-a-closed-mat-start-test" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 4: A closed-mat start test</h3><span class="count">0/4</span><span class="meter mini" role="img" aria-label="0 of 4 steps ticked" title="0 of 4 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="task-4-a-closed-mat-start-test" data-status="in-progress" open>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 4: A closed-mat start test</h3><span class="count">1/4</span><span class="meter mini" role="img" aria-label="1 of 4 steps ticked" title="1 of 4 steps ticked (25%)"><span class="fill" style="width:25.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-04.md">plan/task-04.md</a></p>
 <p>Test-configuration work: a new testmod that starts moss as a closed mat of a given height instead of a token cover, and one new 2-year nocomp test that uses it (spec §5.4; Sam, 2026-11-11 and 2026-12-09). The cold-start moss tests stay as they are, so both establishment and a full mat are tested. Under the overlay, a negative <code>fates_recruit_init_density</code> is read as a dbh, so −4 starts a 4 cm mat covering the whole moss patch, with leaf from the identity (<code>init_cohorts</code> in <code>main/EDInitMod.F90</code>: the <code>else ! interpret as initial diameter and calculate density</code> branch of <code>if_init_dens</code> sets <code>dbh = abs(EDPftvarcon_inst%initd(pft))</code> and <code>cohort_n = patch_in%area/c_area</code>, then calls <code>bleaf</code> with <code>canopy_trim = 1.0_r8</code>). The −4 cm start is from spec §5.9 (Claude's call, 2026-12-14). At the moss SLA (0.01 m² gC⁻¹) and Druel's ρ that mat has an LAI of 2.0, below Eq. 4's <code>LAI_lim</code> of 2.4.</p>
@@ -796,7 +796,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </ol>
 <p><strong>Files (CTSM):</strong></p>
 <ul>
-<li>Create: <code>cime_config/testdefs/testmods_dirs/clm/FatesMossClosedMat/</code> (<code>include_user_mods</code> naming <code>../FatesSetupParamBuild</code>, which checks at case setup whether the modify script can run and prints advice if not, as <code>FatesColdPRT2</code> does; and <code>shell_commands</code>, which calls <code>$FATESDIR/tools/modify_fates_paramfile.py</code> directly, as <code>FatesColdPRT2/shell_commands</code> does)</li>
+<li>Create: <code>cime_config/testdefs/testmods_dirs/clm/FatesMossClosedMat/</code> (<code>include_user_mods</code> naming <code>../FatesSetupParamBuild</code>, which checks at case creation whether the modify script can run and prints advice if not, as <code>FatesColdPRT2</code> does; and <code>shell_commands</code>, which calls <code>$FATESDIR/tools/modify_fates_paramfile.py</code> directly, as <code>FatesColdPRT2/shell_commands</code> does)</li>
 <li>Modify: <code>cime_config/testdefs/testlist_clm.xml</code> (one entry)</li>
 <li>Modify (orchestrator): main spec §10</li>
 </ul>
@@ -805,12 +805,16 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <li>Consumes: <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>'s parameters.</li>
 <li>Produces: <code>SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss--clm-FatesMossClosedMat</code>, in categories <code>fates</code>, <code>fates_nvp</code>, and <code>fates_nvp_long</code>, with the cold-start sibling's wallclock of <code>00:30:00</code> (the <code>SMS_Ly2_D_Mmpi-serial</code> <code>1x1_ALP2</code> entry with testmods <code>clm/FatesColdNoCompFixedBioGeo--clm/FatesNvp--clm/FatesALP2BareGrassMoss</code>) and a <code>comment</code> option naming the closed-mat start and why the entry exists: it is the only test that starts moss as a full mat. Later tasks' verify steps name it as &quot;the closed-mat test&quot;.</li>
 </ul>
-<details class="sec" id="step-0-check-the-testmod-mechanics" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: check the testmod mechanics</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-0-check-the-testmod-mechanics" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 0: check the testmod mechanics</h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-04-step-00.md">plan/task-04-step-00.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (Step 0 agent).</strong> Confirm: CIME applies a testmod's <code>user_nl_clm</code> lines before its <code>shell_commands</code>, so editing the case's <code>user_nl_clm</code> in <code>shell_commands</code> sees <code>FatesNvp</code>'s <code>fates_paramfile</code> line; the moss PFT is index 15 for <code>modify_fates_paramfile.py --indices</code>; and the negative-density path in <code>init_cohorts</code> (<code>EDInitMod.F90</code>, the <code>else ! interpret as initial diameter and calculate density</code> branch of <code>if_init_dens</code>, which sets <code>dbh = abs(EDPftvarcon_inst%initd(pft))</code> and <code>cohort_n = patch_in%area/c_area</code> and then calls <code>bleaf</code> with <code>canopy_trim = 1.0_r8</code>) is taken under <code>FatesColdNoCompFixedBioGeo</code>.</li>
+<li class="task-list-item checked"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 0 (Step 0 agent).</strong> Confirm: CIME applies a testmod's <code>user_nl_clm</code> lines before its <code>shell_commands</code>, so editing the case's <code>user_nl_clm</code> in <code>shell_commands</code> sees <code>FatesNvp</code>'s <code>fates_paramfile</code> line; the moss PFT is index 15 for <code>modify_fates_paramfile.py --indices</code>; and the negative-density path in <code>init_cohorts</code> (<code>EDInitMod.F90</code>, the <code>else ! interpret as initial diameter and calculate density</code> branch of <code>if_init_dens</code>, which sets <code>dbh = abs(EDPftvarcon_inst%initd(pft))</code> and <code>cohort_n = patch_in%area/c_area</code> and then calls <code>bleaf</code> with <code>canopy_trim = 1.0_r8</code>) is taken under <code>FatesColdNoCompFixedBioGeo</code>.
+<ul>
+<li><strong>Result (2026-12-16):</strong> the mechanics hold. CIME applies each <code>--</code>-separated testmod in its own <code>apply_user_mods</code> call (<code>cime/CIME/case/case.py:1955-1966</code>); within a call it appends every <code>user_nl_*</code> in the include chain, then runs the concatenated <code>shell_commands</code> once, in the caseroot, during case creation (<code>cime/CIME/user_mod_support.py:40-121</code>). The new testmod therefore sees <code>FatesNvp</code>'s <code>fates_paramfile = '$SRCROOT/src/fates/parameter_files/fates_params_moss.json'</code>, the only <code>fates_paramfile</code> line in the chain. Moss is PFT 15 under <code>modify_fates_paramfile.py</code>'s 1-based <code>--indices</code>; its <code>fates_recruit_init_density</code> is 0.2 today, and <code>--values -4 --indices 15</code> changes only that entry. The tool's <code>--pft-names</code> option crashes in this version and must not be used. <code>init_cohorts</code> is unchanged since <code>aad460bd8</code> and takes the negative-density branch under <code>FatesColdNoCompFixedBioGeo</code> (no inventory init, not SP). With crown area fixed at the 0.005 m² footprint, <code>cohort_n = patch_in%area/c_area</code> makes moss crown area equal the patch area, with 0.2 kgC m⁻² of leaf (LAI 2.0). The <code>bleaf</code> call follows <code>endif if_init_dens</code> and serves both branches. A negative <code>initd</code> also sets site spread to 0, which changes no crown area here because every PFT's <code>d2ca_coefficient_min</code> equals its <code>_max</code>; only <code>FATES_CANOPY_SPREAD</code> differs for its first ~20 days. Two items were missing from what <code>shell_commands</code> must do, and Claude added both (Claude's call, 2026-12-16, logged for Sam): fail case creation unless exactly one <code>fates_paramfile</code> line naming <code>fates_params_moss.json</code> is already present, and exit nonzero if the copy, the modify call, or the line replacement fails. <code>fates_paramfile</code> is landroot-typed, so CIME never checks the file exists, and without these a misordered or failed testmod would run a cold start under the closed-mat name.</li>
+</ul>
+</li>
 </ul>
 </div>
 </details>
@@ -837,7 +841,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <div class="sec-body">
 <p class="source"><a href="plan/task-04-step-03.md">plan/task-04-step-03.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3 (Sam, during review).</strong> Expected: the new test runs to completion. The test has no baseline yet, so its comparison phase has nothing to compare against until a baseline is generated. On its first day moss crown area (<code>FATES_CROWNAREA_PF</code>) equals the moss patch's area (<code>FATES_NOCOMP_PATCHAREA_PF</code>), <code>FATES_MOSS_HEIGHT</code> is 0.04 m, and <code>FATES_LEAFC_PF</code> for moss is 0.04 m × 5 kgC m⁻³ × that area.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 3 (Sam, during review).</strong> Expected: the new test runs to completion. The test has no baseline yet, so its comparison phase has nothing to compare against until a baseline is generated. On its first day moss crown area (<code>FATES_CROWNAREA_PF</code>) equals the moss patch's area (<code>FATES_NOCOMP_PATCHAREA_PF</code>), and, to within about one day's leaf turnover (≈0.2%, since the day-1 record follows the first daily step), <code>FATES_MOSS_HEIGHT</code> is 0.04 m and <code>FATES_LEAFC_PF</code> for moss is 0.04 m × 5 kgC m⁻³ × that area.</li>
 </ul>
 </div>
 </details>
