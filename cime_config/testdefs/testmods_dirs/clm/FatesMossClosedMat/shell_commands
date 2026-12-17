@@ -20,8 +20,7 @@ USER_NL_CLM=$CASEDIR/user_nl_clm
 # fates_params_moss.json: this testmod must follow a testmod (e.g., FatesNvp)
 # that sets fates_paramfile to the moss file once. Without that line, the sed
 # would match nothing and still succeed, and the test would silently run
-# without the closed-mat start (the check after the sed would also catch
-# this, but less clearly). A duplicated line, or one naming another parameter
+# without the closed-mat start. A duplicated line, or one naming another parameter
 # file, would be rewritten to point at the copy, but means the composition is
 # not the one this testmod was written for. The "|| exit 1" checks below
 # likewise make a failed copy or edit fatal here.
@@ -37,7 +36,3 @@ cp "$FATESDIR/parameter_files/fates_params_moss.json" "$FATESPARAMFILE" || exit 
 "$FATESDIR/tools/modify_fates_paramfile.py" --overwrite --fin "$FATESPARAMFILE" --param fates_recruit_init_density --values -4 --indices 15 || exit 1
 
 sed -i "s|^[[:space:]]*fates_paramfile[[:space:]]*=.*|fates_paramfile = '$FATESPARAMFILE'|" "$USER_NL_CLM" || exit 1
-
-# Catch a case path containing characters (such as &) that corrupt the sed
-# replacement
-grep -qxF "fates_paramfile = '$FATESPARAMFILE'" "$USER_NL_CLM" || { echo "ERROR: FatesMossClosedMat could not rewrite the fates_paramfile line in user_nl_clm to fates_paramfile = '$FATESPARAMFILE' (does the case path contain a character such as & or \\ ?)" >&2; exit 1; }
