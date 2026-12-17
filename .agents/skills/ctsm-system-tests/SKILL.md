@@ -48,6 +48,7 @@ launched on your own judgment.
 | A namelist path that looks right reaches `lnd_in` verbatim and the run cannot open it | Relative-to-absolute conversion applies to namelist *defaults*, never to a user override | `$SRCROOT/...` in the testmod |
 | An input file was never fetched, and case setup never complained it was missing | A `landroot`-typed override does not enter `ctsm.input_data_list`, so CIME neither fetches nor existence-checks it | Not yours to paper over: tell the human, and offer either to pre-stage the file everywhere the test runs or to re-type the override so CIME does check it |
 | An `ExpectedTestFails` entry did not apply to a test that failed | Wrong phase named, or a testid suffix was appended to the test name | Name the phase the test actually fails in; never add a testid |
+| RUN fails at the first history write: `set_hist_filename : expected file extension ".nc"` in `lnd.log` | The test name is too long: the history file name built from the case name exceeds `max_length_filename` (199) in `src/main/histFileMod.F90` | Shorten the test name to 142 characters or fewer — see "Test names have a length limit" below |
 
 ## The verdict has to come from the phase statuses
 
@@ -101,6 +102,15 @@ rows and options:
 `TESTNAME.GRID.COMPSET.machine_compiler.testmods`, with `/` becoming `-` inside each
 testmod name and `--` joining them. Duration is part of it, so a `Ly2` twin of an `Ld5`
 test is a *different* test with no baseline until one is generated.
+
+**Test names have a length limit, and exceeding it fails at RUN, after a full build.** CTSM names each history file `./<case>.clm2.h<n><a|i>.YYYY-MM-DD-SSSSS.nc` and aborts at the first history write if that exceeds `max_length_filename` (199 characters, `src/main/histFileMod.F90`). The case name is `<test name>.[G|C|GC.]<test ID>`, and the test ID depends on who launched the test: `create_test`'s default is `YYYYMMDD_HHMMSS_xxxxxx` (22 characters), `run_sys_tests` uses `MMDD-HHMMSS` plus the machine's first two letters (13) for a test or test file and adds `_` plus the compiler's first three letters (17) for a suite. Allowing for the worst case, `.GC.` with `create_test`'s default ID, **a test name must be 142 characters or fewer.** Check every name in the test list, new ones included, in well under a second:
+
+```
+./cime/scripts/query_testlists --xml-testlist cime_config/testdefs/testlist_clm.xml -s \
+  | awk -F' : ' '{split($2, a, " "); if (length(a[1]) > 142) print length(a[1]), a[1]}' | sort -u
+```
+
+No output means every name fits. To shorten a name that is over, fold a testmod into the one listed just after it, by naming it in that testmod's `include_user_mods`, and drop it from the test's `testmods`: that removes `--clm-<name>` from the test name and applies the same settings in the same order. If a name is close to the limit, say so in an XML comment above its entry, so that the next person adds settings inside an existing testmod instead of appending another.
 
 **Suite categories need no registration** — a category exists because a
 `<machine ... category="..."/>` line names it. Confirm a new one took:
