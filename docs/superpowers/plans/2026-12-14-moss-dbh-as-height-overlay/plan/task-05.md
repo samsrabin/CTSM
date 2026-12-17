@@ -8,11 +8,10 @@ The overlay's central change: dbh follows leaf down as well as up, so a loss low
 - Modify (FATES): `biogeochem/EDCohortDynamicsMod.F90` (`EvaluateAndCorrectDBH`, the `else` branch of `if( prt_params%woody(currentCohort%pft) == itrue)`, which calls `ForceDBH( ..., bl=leaf_c )` when `( leaf_c - target_leaf_c ) > calloc_abs_error`)
 - Test (FATES): `testing/tests/unit/moss_overlay_test/test_MossDbhCorrection.pf`
 - Modify (FATES): `testing/tests/unit/moss_overlay_test/CMakeLists.txt` (`pfunit_sources`)
-- Modify (FATES, test infrastructure): `parteh/CMakeLists.txt`, add `PRTLossFluxesMod.F90` to the unit-test-only list
 - Create (CTSM): `diagnostics/moss-overlay-identity/check_identity.py` and `README.md`
 - Modify (CTSM): `cime_config/testdefs/testmods_dirs/clm/FatesNvp/user_nl_clm` (`hist_fincl1 += 'FATES_NPLANT_SZPF'`)
 - Modify (orchestrator): main spec §4
 
 **Interfaces:**
 - Consumes: `dbh_from_bleaf` (Task 3).
-- Produces: after `EvaluateAndCorrectDBH`, a moss cohort's leaf equals its target to `calloc_abs_error`. `check_identity.py` with arguments for the history files, the moss parameter file, and the case's `lnd_in`, exit status 0 when the identity holds on every checked day.
+- Produces: after `EvaluateAndCorrectDBH`, a moss cohort's leaf equals its target to `calloc_abs_error`. `check_identity.py` with arguments for the history files and the case's `lnd_in`, which names the moss parameter file unless an optional argument overrides it, exit status 0 when the identity holds on every checked day not marked as a moss-burn or over-cap day.
