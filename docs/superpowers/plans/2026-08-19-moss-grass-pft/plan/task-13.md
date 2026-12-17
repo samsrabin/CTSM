@@ -24,7 +24,7 @@ Steps 0–3 were Task 12 Steps 0–3, and Step 4 was Task 12 Step 12 (Sam, 2026-
 - Consumes: everything.
 - Produces: the complete spec §10 test matrix, green.
 
-- [ ] **Step 0 (orchestrator):** Review accumulated test coverage from Tasks 0, 5–12, the overlay plan of Task 12 Step 4 included,
+- [ ] **Step 0 (Step 0 agent):** Review accumulated test coverage from Tasks 0, 5–12, the overlay plan of Task 12 Step 4 included,
   against spec §10; list gaps. Ask Sam: any additional history variables or tests
   wanted before calling the implementation complete?
 - [ ] **Step 1: consolidate the suite.** Ensure the `fates_nvp` category contains the
