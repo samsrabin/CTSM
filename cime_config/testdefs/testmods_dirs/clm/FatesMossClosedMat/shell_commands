@@ -17,11 +17,14 @@ FATESPARAMFILE=$CASEDIR/fates_params_moss_closed_mat.json
 USER_NL_CLM=$CASEDIR/user_nl_clm
 
 # The line being replaced must already exist, exactly once, and name
-# fates_params_moss.json. A sed that matches nothing still succeeds, so if
-# this testmod were applied without or before a testmod that sets that line
-# (e.g., FatesNvp), or with the line duplicated, the test would silently run
-# an ordinary cold start under the closed-mat name. The "|| exit 1" checks
-# below likewise make a failed copy or edit fatal here.
+# fates_params_moss.json: this testmod must follow a testmod (e.g., FatesNvp)
+# that sets fates_paramfile to the moss file once. Without that line, the sed
+# would match nothing and still succeed, and the test would silently run
+# without the closed-mat start (the check after the sed would also catch
+# this, but less clearly). A duplicated line, or one naming another parameter
+# file, would be rewritten to point at the copy, but means the composition is
+# not the one this testmod was written for. The "|| exit 1" checks below
+# likewise make a failed copy or edit fatal here.
 nlines=$(grep -c "^[[:space:]]*fates_paramfile[[:space:]]*=" "$USER_NL_CLM")
 if [ "$nlines" -ne 1 ] || ! grep -q "^[[:space:]]*fates_paramfile[[:space:]]*=.*fates_params_moss\.json" "$USER_NL_CLM"; then
    echo "ERROR: FatesMossClosedMat needs exactly one fates_paramfile line in user_nl_clm, naming fates_params_moss.json (found $nlines fates_paramfile lines). Apply it after a testmod such as FatesNvp that sets that line." >&2
@@ -37,4 +40,4 @@ sed -i "s|^[[:space:]]*fates_paramfile[[:space:]]*=.*|fates_paramfile = '$FATESP
 
 # Catch a case path containing characters (such as &) that corrupt the sed
 # replacement
-grep -qxF "fates_paramfile = '$FATESPARAMFILE'" "$USER_NL_CLM" || exit 1
+grep -qxF "fates_paramfile = '$FATESPARAMFILE'" "$USER_NL_CLM" || { echo "ERROR: FatesMossClosedMat could not rewrite the fates_paramfile line in user_nl_clm to fates_paramfile = '$FATESPARAMFILE' (does the case path contain a character such as & or \\ ?)" >&2; exit 1; }
