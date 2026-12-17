@@ -1,0 +1,3 @@
+#### Step 2: implement the checks
+
+- [ ] **Step 2 (implementer).** Invoke `pfunit-tests` first. Do not edit any test file. Add the five conditions to the non-vascular loop in `FatesCheckParams`, in the style of the existing ones: each message names the parameter, its value and the PFT, and why moss needs it (moss dbh is mat height in centimetres, so height must be dbh ÷ 100 m; crown area must be a fixed footprint per plant, so that leaf carbon ÷ crown area is mat height × the live-mat carbon density). Extend the comment above the loop to cover height and crown area. Run the unit suites, build, and commit FATES. Review follows Step 3.
