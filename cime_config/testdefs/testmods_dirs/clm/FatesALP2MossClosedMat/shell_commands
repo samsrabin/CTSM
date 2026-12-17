@@ -2,8 +2,9 @@
 # from in a cold start. In nocomp mode, a negative fates_recruit_init_density
 # is read as the initial dbh of a single cohort that covers its whole patch,
 # and for moss, whose dbh is mat height in cm, that means a full mat of that
-# height. Must follow a testmod (e.g., FatesNvp) that sets fates_paramfile to
-# fates_params_moss.json.
+# height. Also brings in the ALP2 bare+grass+moss site setup, through its
+# include of FatesALP2BareGrassMoss. Must still follow a testmod (e.g.,
+# FatesNvp) that sets fates_paramfile to fates_params_moss.json.
 #
 # The moss parameter file is shared by other tests, so this edits a copy in
 # the case directory and points fates_paramfile at the copy, replacing the
@@ -26,7 +27,7 @@ USER_NL_CLM=$CASEDIR/user_nl_clm
 # likewise make a failed copy or edit fatal here.
 nlines=$(grep -c "^[[:space:]]*fates_paramfile[[:space:]]*=" "$USER_NL_CLM")
 if [ "$nlines" -ne 1 ] || ! grep -q "^[[:space:]]*fates_paramfile[[:space:]]*=.*fates_params_moss\.json" "$USER_NL_CLM"; then
-   echo "ERROR: FatesMossClosedMat needs exactly one fates_paramfile line in user_nl_clm, naming fates_params_moss.json (found $nlines fates_paramfile lines). Apply it after a testmod such as FatesNvp that sets that line." >&2
+   echo "ERROR: FatesALP2MossClosedMat needs exactly one fates_paramfile line in user_nl_clm, naming fates_params_moss.json (found $nlines fates_paramfile lines). Apply it after a testmod such as FatesNvp that sets that line." >&2
    exit 1
 fi
 

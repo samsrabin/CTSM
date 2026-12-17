@@ -5046,7 +5046,8 @@
     </options>
   </test>
 
-  <test name="SMS_Ly2_D_Mmpi-serial" grid="1x1_ALP2" compset="I2000Clm60Fates" testmods="clm/FatesColdNoCompFixedBioGeo--clm/FatesNvp--clm/FatesALP2BareGrassMoss--clm/FatesMossClosedMat">
+  <!-- This test name is within about 20 characters of making history file names exceed max_length_filename in src/main/histFileMod.F90. Add further settings inside FatesALP2MossClosedMat rather than as another testmod. -->
+  <test name="SMS_Ly2_D_Mmpi-serial" grid="1x1_ALP2" compset="I2000Clm60Fates" testmods="clm/FatesColdNoCompFixedBioGeo--clm/FatesNvp--clm/FatesALP2MossClosedMat">
     <machines>
       <machine name="derecho" compiler="intel" category="fates"/>
       <machine name="derecho" compiler="intel" category="fates_nvp"/>
