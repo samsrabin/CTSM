@@ -5046,6 +5046,18 @@
     </options>
   </test>
 
+  <test name="SMS_Ly2_D_Mmpi-serial" grid="1x1_ALP2" compset="I2000Clm60Fates" testmods="clm/FatesColdNoCompFixedBioGeo--clm/FatesNvp--clm/FatesALP2BareGrassMoss--clm/FatesMossClosedMat">
+    <machines>
+      <machine name="derecho" compiler="intel" category="fates"/>
+      <machine name="derecho" compiler="intel" category="fates_nvp"/>
+      <machine name="derecho" compiler="intel" category="fates_nvp_long"/>
+    </machines>
+    <options>
+      <option name="wallclock">00:30:00</option>
+      <option name="comment">2-year test of FATES at ALP2 (GSWP3v1 climate), bare+grass+moss, nocomp with prescribed biogeography (NOT SP mode - full FATES), with moss starting as a closed mat 4 cm tall instead of a cold-start token cover: the only test that starts moss as a full mat</option>
+    </options>
+  </test>
+
   <test name="SMS_Ly2_D_Mmpi-serial" grid="1x1_ALP2" compset="I2000Clm60FatesSpRsGs" testmods="clm/FatesColdSatPhen--clm/FatesALP2Bare">
     <machines>
       <machine name="derecho" compiler="intel" category="fates"/>

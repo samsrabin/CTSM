@@ -1,0 +1,32 @@
+# Start moss as a closed mat 4 cm tall instead of the token cover it starts
+# from in a cold start. In nocomp mode, a negative fates_recruit_init_density
+# is read as the initial dbh of a single cohort that covers its whole patch,
+# and for moss, whose dbh is mat height in cm, that means a full mat of that
+# height. Must follow a testmod (e.g., FatesNvp) that sets fates_paramfile to
+# fates_params_moss.json.
+#
+# The moss parameter file is shared by other tests, so this edits a copy in
+# the case directory and points fates_paramfile at the copy, replacing the
+# existing fates_paramfile line rather than adding a second one.
+
+SRCDIR=`./xmlquery SRCROOT --value`
+CASEDIR=`./xmlquery CASEROOT --value`
+FATESDIR=$SRCDIR/src/fates/
+
+FATESPARAMFILE=$CASEDIR/fates_params_moss_closed_mat.json
+USER_NL_CLM=$CASEDIR/user_nl_clm
+
+# fates_paramfile is not checked for existence at case setup, so a missing or
+# unmodified copy would otherwise run silently as an ordinary cold start.
+nlines=$(grep -c "^[[:space:]]*fates_paramfile[[:space:]]*=" "$USER_NL_CLM")
+if [ "$nlines" -ne 1 ] || ! grep -q "^[[:space:]]*fates_paramfile[[:space:]]*=.*fates_params_moss\.json" "$USER_NL_CLM"; then
+   echo "ERROR: FatesMossClosedMat needs exactly one fates_paramfile line in user_nl_clm, naming fates_params_moss.json (found $nlines fates_paramfile lines). Apply it after a testmod such as FatesNvp that sets that line." >&2
+   exit 1
+fi
+
+cp "$FATESDIR/parameter_files/fates_params_moss.json" "$FATESPARAMFILE" || exit 1
+
+# Moss is PFT 15 (1-based) in fates_params_moss.json
+"$FATESDIR/tools/modify_fates_paramfile.py" --overwrite --fin "$FATESPARAMFILE" --param fates_recruit_init_density --values -4 --indices 15 || exit 1
+
+sed -i "s|^[[:space:]]*fates_paramfile[[:space:]]*=.*|fates_paramfile = '$FATESPARAMFILE'|" "$USER_NL_CLM" || exit 1
