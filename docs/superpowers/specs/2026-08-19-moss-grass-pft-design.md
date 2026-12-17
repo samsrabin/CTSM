@@ -399,6 +399,7 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
 - `use_fates_moss = .true.` with a parameter file lacking a moss PFT must abort cleanly.
 - Site-level smoke/exact-restart tests in nocomp-fixedbiogeo with a moss parameter file;
   new testmods dir + ExpectedTestFails hygiene.
+  *(Amended 2026-12-16. Those tests cold-start moss from a token cover, so they exercise establishment but never a full-FATES moss canopy that covers its patch. Under the dbh-as-height overlay a negative `fates_recruit_init_density` is read as an initial mat height in cm, so the `FatesMossClosedMat` testmod starts moss as a closed 4 cm mat (LAI 2.0) instead, through a case copy of the moss parameter file. The closed-mat test, `SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss--clm-FatesMossClosedMat`, runs beside its cold-start sibling, so both establishment and a full mat are tested (overlay spec §5.4, §5.9).)*
 - Unit-testable pieces (the moss fuel-moisture function) get FATES functional/unit tests
   where the harness allows.
 
