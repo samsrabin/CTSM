@@ -5054,7 +5054,7 @@
     </machines>
     <options>
       <option name="wallclock">00:30:00</option>
-      <option name="comment">2-year test of FATES at ALP2 (GSWP3v1 climate), bare+grass+moss, nocomp with prescribed biogeography (NOT SP mode - full FATES), with moss starting as a closed mat 4 cm tall instead of a cold-start token cover: the only test that starts moss as a full mat</option>
+      <option name="comment">2-year test of FATES at ALP2 (GSWP3v1 climate), bare+grass+moss, nocomp with prescribed biogeography (NOT SP mode - full FATES), with moss starting as a closed mat 4 cm tall instead of a cold-start token cover: the only full-FATES test that starts moss as a full mat</option>
     </options>
   </test>
 

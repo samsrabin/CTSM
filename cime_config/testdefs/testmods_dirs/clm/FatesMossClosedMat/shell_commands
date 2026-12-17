@@ -16,8 +16,12 @@ FATESDIR=$SRCDIR/src/fates/
 FATESPARAMFILE=$CASEDIR/fates_params_moss_closed_mat.json
 USER_NL_CLM=$CASEDIR/user_nl_clm
 
-# fates_paramfile is not checked for existence at case setup, so a missing or
-# unmodified copy would otherwise run silently as an ordinary cold start.
+# The line being replaced must already exist, exactly once, and name
+# fates_params_moss.json. A sed that matches nothing still succeeds, so if
+# this testmod were applied without or before a testmod that sets that line
+# (e.g., FatesNvp), or with the line duplicated, the test would silently run
+# an ordinary cold start under the closed-mat name. The "|| exit 1" checks
+# below likewise make a failed copy or edit fatal here.
 nlines=$(grep -c "^[[:space:]]*fates_paramfile[[:space:]]*=" "$USER_NL_CLM")
 if [ "$nlines" -ne 1 ] || ! grep -q "^[[:space:]]*fates_paramfile[[:space:]]*=.*fates_params_moss\.json" "$USER_NL_CLM"; then
    echo "ERROR: FatesMossClosedMat needs exactly one fates_paramfile line in user_nl_clm, naming fates_params_moss.json (found $nlines fates_paramfile lines). Apply it after a testmod such as FatesNvp that sets that line." >&2
@@ -30,3 +34,7 @@ cp "$FATESDIR/parameter_files/fates_params_moss.json" "$FATESPARAMFILE" || exit 
 "$FATESDIR/tools/modify_fates_paramfile.py" --overwrite --fin "$FATESPARAMFILE" --param fates_recruit_init_density --values -4 --indices 15 || exit 1
 
 sed -i "s|^[[:space:]]*fates_paramfile[[:space:]]*=.*|fates_paramfile = '$FATESPARAMFILE'|" "$USER_NL_CLM" || exit 1
+
+# Catch a case path containing characters (such as &) that corrupt the sed
+# replacement
+grep -qxF "fates_paramfile = '$FATESPARAMFILE'" "$USER_NL_CLM" || exit 1
