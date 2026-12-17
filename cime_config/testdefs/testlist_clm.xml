@@ -5046,7 +5046,7 @@
     </options>
   </test>
 
-  <!-- This test name leaves history file names only 8 to 20 characters under max_length_filename in src/main/histFileMod.F90. The margin depends on the test ID and any baseline code (.G, .C, .GC) in the case ID, and is smallest with create_test's default test ID. Add further settings inside FatesALP2MossClosedMat rather than as another testmod. -->
+  <!-- This test name leaves history file names only 9 to 21 characters under max_length_filename in src/main/histFileMod.F90. The margin depends on the test ID and any baseline code (.G, .C, .GC) in the case ID, and is smallest with create_test's default test ID. Add further settings inside FatesALP2MossClosedMat rather than as another testmod. -->
   <test name="SMS_Ly2_D_Mmpi-serial" grid="1x1_ALP2" compset="I2000Clm60Fates" testmods="clm/FatesColdNoCompFixedBioGeo--clm/FatesNvp--clm/FatesALP2MossClosedMat">
     <machines>
       <machine name="derecho" compiler="intel" category="fates"/>
