@@ -72,8 +72,8 @@ Work spans two repositories:
 
 Per task that touches FATES: commit in `src/fates/` first, then commit in CTSM (including
 the submodule pointer bump and the matching `.gitmodules` `fxtag` — see below; the first
-FATES-touching task also updates the `url` to `samsrabin/fates`). One logical task = one
-CTSM commit (which may carry a FATES pointer bump) + at most one FATES commit.
+FATES-touching task also updates the `url` to `samsrabin/fates`). A task lands as many FATES
+commits as its steps need: scaffold, tests, implementation, each mutation and its revert, and each fix round, each doing one thing. Its CTSM commits carry the step ticks and, per the rules below, move the pointer once FATES is settled. No commit, in either repo, carries work from two tasks.
 
 **The `.gitmodules` `fxtag` must never lag the submodule pointer (Sam, 2026-08-25).**
 CTSM records the FATES hash in two independent places — the `src/fates` gitlink and
