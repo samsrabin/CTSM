@@ -136,7 +136,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <header class="page">
 <p class="page-title">Moss dbh-as-height overlay: Implementation Plan</p>
 <p class="tally"><strong>3</strong> done · <strong>4</strong> in progress · <strong>8</strong> to do</p>
-<div class="overall"><span class="meter big" role="img" aria-label="33 of 86 steps ticked" title="33 of 86 steps ticked (38%)"><span class="fill" style="width:38.37%"></span></span><span class="count">33 of 86 steps ticked</span></div>
+<div class="overall"><span class="meter big" role="img" aria-label="34 of 86 steps ticked" title="34 of 86 steps ticked (40%)"><span class="fill" style="width:39.53%"></span></span><span class="count">34 of 86 steps ticked</span></div>
 <p class="source-links"><a href="plan">Plan sources</a> · <a href="../../specs/2026-12-14-moss-dbh-as-height-overlay-design.md">Spec</a></p>
 <div class="buttons"><button type="button" id="expand-all">Expand all</button><button type="button" id="collapse-all">Collapse all</button></div>
 </header>
@@ -234,7 +234,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 </ul>
 </li>
-<li class="in-progress"><a class="toc-link" href="#task-6-stress-turnover-eq-3-and-its-counter-d_cum"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 6: Stress turnover (Eq. 3) and its counter <code>d_cum</code></span><span class="count">5/7</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-6-stress-turnover-eq-3-and-its-counter-d_cum"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 6: Stress turnover (Eq. 3) and its counter <code>d_cum</code></span><span class="count">6/7</span></a>
 <ul>
 <li class="done"><a class="toc-link" href="#step-0-check-the-sites"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: check the sites</span><span class="count">1/1</span></a>
 </li>
@@ -246,7 +246,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 <li class="done"><a class="toc-link" href="#step-4-ctsm-namelist-and-testmod"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 4: CTSM namelist and testmod</span><span class="count">1/1</span></a>
 </li>
-<li class="todo"><a class="toc-link" href="#step-5-amend-the-main-spec-1"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 5: amend the main spec</span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-5-amend-the-main-spec-1"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 5: amend the main spec</span><span class="count">1/1</span></a>
 </li>
 <li class="todo"><a class="toc-link" href="#step-6-verify-1"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 6: verify</span><span class="count">0/1</span></a>
 </li>
@@ -1056,7 +1056,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </div>
 </details>
 <details class="sec" id="task-6-stress-turnover-eq-3-and-its-counter-d_cum" data-status="in-progress" open>
-<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 6: Stress turnover (Eq. 3) and its counter <code>d_cum</code></h3><span class="count">5/7</span><span class="meter mini" role="img" aria-label="5 of 7 steps ticked" title="5 of 7 steps ticked (71%)"><span class="fill" style="width:71.43%"></span></span></summary>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 6: Stress turnover (Eq. 3) and its counter <code>d_cum</code></h3><span class="count">6/7</span><span class="meter mini" role="img" aria-label="6 of 7 steps ticked" title="6 of 7 steps ticked (86%)"><span class="fill" style="width:85.71%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-06.md">plan/task-06.md</a></p>
 <p>New moss state and a new loss. Each moss cohort carries <code>d_cum</code>, the number of consecutive days its NPP has been at or below 0, and loses leaf at Druel's Eq. 3 rate <code>k_l(d_cum)</code>, which is 0 until <code>d0</code>, rises linearly to <code>k_l_max</code> at <code>dm</code>, falls linearly back to 0 at <code>df</code>, and stays 0 beyond (spec §5.3). <code>k_l_max</code> is 0.005 d⁻¹ (Sam, 2026-12-04), <code>d0</code> 20, <code>dm</code> 60, and <code>df</code> 130 days. The loss goes into the leaf turnover slot in <code>MaintTurnoverSimpleRetranslocation</code>, so the litter code receives it and <a href="#task-5-height-falls-with-leaf" class="task-ref">Task 5</a>'s step lowers height the same day.</p>
@@ -1160,12 +1160,12 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </ul>
 </div>
 </details>
-<details class="sec" id="step-5-amend-the-main-spec-1" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 5: amend the main spec</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-5-amend-the-main-spec-1" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 5: amend the main spec</h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-06-step-05.md">plan/task-06-step-05.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 5 (orchestrator).</strong> Amend main spec §9 with the three new moss diagnostics and §8 with the four namelist reals. Commit with the tick.</li>
+<li class="task-list-item checked"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 5 (orchestrator).</strong> Amend main spec §9 with the three new moss diagnostics and §8 with the four namelist reals. Commit with the tick.</li>
 </ul>
 </div>
 </details>
