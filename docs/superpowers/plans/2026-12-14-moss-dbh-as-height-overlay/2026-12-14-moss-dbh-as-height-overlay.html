@@ -136,7 +136,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <header class="page">
 <p class="page-title">Moss dbh-as-height overlay: Implementation Plan</p>
 <p class="tally"><strong>3</strong> done · <strong>5</strong> in progress · <strong>7</strong> to do</p>
-<div class="overall"><span class="meter big" role="img" aria-label="38 of 86 steps ticked" title="38 of 86 steps ticked (44%)"><span class="fill" style="width:44.19%"></span></span><span class="count">38 of 86 steps ticked</span></div>
+<div class="overall"><span class="meter big" role="img" aria-label="39 of 86 steps ticked" title="39 of 86 steps ticked (45%)"><span class="fill" style="width:45.35%"></span></span><span class="count">39 of 86 steps ticked</span></div>
 <p class="source-links"><a href="plan">Plan sources</a> · <a href="../../specs/2026-12-14-moss-dbh-as-height-overlay-design.md">Spec</a></p>
 <div class="buttons"><button type="button" id="expand-all">Expand all</button><button type="button" id="collapse-all">Collapse all</button></div>
 </header>
@@ -252,7 +252,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 </ul>
 </li>
-<li class="in-progress"><a class="toc-link" href="#task-7-self-shading-turnover-eq-4"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 7: Self-shading turnover (Eq. 4)</span><span class="count">4/6</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-7-self-shading-turnover-eq-4"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 7: Self-shading turnover (Eq. 4)</span><span class="count">5/6</span></a>
 <ul>
 <li class="done"><a class="toc-link" href="#step-0-check-the-lai"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: check the LAI</span><span class="count">1/1</span></a>
 </li>
@@ -262,7 +262,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 <li class="done"><a class="toc-link" href="#step-3-implement"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 3: implement</span><span class="count">1/1</span></a>
 </li>
-<li class="todo"><a class="toc-link" href="#step-4-amend-the-main-spec"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 4: amend the main spec</span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-4-amend-the-main-spec"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 4: amend the main spec</span><span class="count">1/1</span></a>
 </li>
 <li class="todo"><a class="toc-link" href="#step-5-verify"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 5: verify</span><span class="count">0/1</span></a>
 </li>
@@ -1181,7 +1181,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </div>
 </details>
 <details class="sec" id="task-7-self-shading-turnover-eq-4" data-status="in-progress" open>
-<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 7: Self-shading turnover (Eq. 4)</h3><span class="count">4/6</span><span class="meter mini" role="img" aria-label="4 of 6 steps ticked" title="4 of 6 steps ticked (67%)"><span class="fill" style="width:66.67%"></span></span></summary>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 7: Self-shading turnover (Eq. 4)</h3><span class="count">5/6</span><span class="meter mini" role="img" aria-label="5 of 6 steps ticked" title="5 of 6 steps ticked (83%)"><span class="fill" style="width:83.33%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-07.md">plan/task-07.md</a></p>
 <p>A second loss, the one that limits standing biomass: when a moss cohort's LAI per crown area exceeds <code>LAI_lim</code>, it loses <code>exp(l_coef × (LAI − LAI_lim)) − 1</code> of its leaf per day; at or below <code>LAI_lim</code> the loss is 0, not negative (companion design, &quot;Self-shading turnover&quot;). <code>LAI_lim</code> is 2.4 and <code>l_coef</code> 0.014. The LAI is the cohort's <code>treelai</code>, which at turnover time holds the previous day's end-of-day value (<code>wrap_update_hlmfates_dyn</code>'s <code>call canopy_summarization(this%fates(nc)%nsites, &amp;</code> in <code>clmfates_interfaceMod.F90</code>, and <code>UpdateCohortLAI</code>'s <code>call  tree_lai_sai(leaf_c, currentCohort%pft, currentCohort%c_area, currentCohort%n, …</code> in <code>EDCanopyStructureMod.F90</code>); a one-day lag in a loss that acts on a slowly growing mat is accepted.</p>
@@ -1240,12 +1240,12 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </ul>
 </div>
 </details>
-<details class="sec" id="step-4-amend-the-main-spec" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 4: amend the main spec</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-4-amend-the-main-spec" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 4: amend the main spec</h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-07-step-04.md">plan/task-07-step-04.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4 (orchestrator).</strong> Add the two reals to §8 and the two variables to §9. Commit with the tick.</li>
+<li class="task-list-item checked"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 4 (orchestrator).</strong> Add the two reals to §8 and the two variables to §9. Commit with the tick.</li>
 </ul>
 </div>
 </details>

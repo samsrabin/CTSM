@@ -353,6 +353,7 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
   `fates_litterclass` parameter-file dimension, which must grow to 8 regardless — they
   stay on the parameter file like other array parameters.)
 - Moss stress turnover settings: the peak daily fraction of leaf lost to prolonged carbon stress (`fates_moss_stress_turnover_max`, default 0.005 d⁻¹) and the counts of consecutive days with NPP at or below 0 at which that loss starts, peaks, and ends (`fates_moss_stress_onset_days`, `fates_moss_stress_peak_days`, and `fates_moss_stress_end_days`, defaults 20, 60, and 130). *(Amended 2026-12-17. Added with the dbh-as-height overlay's stress turnover, Druel et al.'s Eq. 3.)*
+- Moss self-shading turnover settings: the leaf area per crown area above which moss loses leaf to self-shading (`fates_moss_selfshade_lai_lim`, default 2.4 m² leaf m⁻² crown) and the coefficient on the excess in the exponent of that daily loss fraction (`fates_moss_selfshade_coef`, default 0.014 per unit LAI). *(Amended 2026-12-17. Added with the dbh-as-height overlay's self-shading turnover, Druel et al.'s Eq. 4.)*
 
 ## 9. Diagnostics and validation
 
@@ -375,6 +376,7 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
     grows to 8);
   - moss height and the `moss_fines` litter pool.
   - `FATES_MOSS_DCUM_PF` (the number-weighted mean count of consecutive days with moss NPP at or below 0), `FATES_MOSS_STRESS_TURNOVER_PF` (the day's leaf loss to stress turnover), and `FATES_MOSS_LONGEVITY_TURNOVER_PF` (the day's leaf loss to leaf longevity alone), so that the stress loss can be told apart from background turnover. *(Amended 2026-12-17. Added with the dbh-as-height overlay's stress turnover.)*
+  - `FATES_MOSS_SELFSHADE_TURNOVER_PF` (the day's leaf loss to self-shading turnover) and `FATES_MOSS_TREELAI_PF` (the crown-area-weighted mean leaf area per crown area that the self-shading loss read, over moss cohorts not created that day). *(Amended 2026-12-17. Added with the dbh-as-height overlay's self-shading turnover.)*
 - Standard per-PFT biomass/GPP/crown-area variables come automatically.
 - Validation target: observed fractional cover of two moss species at boreal sites; plus
   qualitative fuel-load and fuel-moisture behavior.
