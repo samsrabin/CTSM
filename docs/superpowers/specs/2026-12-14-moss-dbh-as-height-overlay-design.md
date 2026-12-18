@@ -89,7 +89,7 @@
 
 ### 5.1 Geometry: one quantity in three units
 
-- **dbh is mat height in centimeters (proposal).** Height mode 3 is `h = a × min(dbh, dbh_maxheight)^b` (`biogeochem/FatesAllometryMod.F90:1987`); with `fates_allom_d2h1` = 0.01 and `fates_allom_d2h2` = 1 it is `h = dbh ÷ 100`, and its inverse, used by SP sizing and recruitment, is exact.
+- **dbh is mat height in centimeters (proposal).** Height mode 3 is `h = a × min(dbh, dbh_maxheight)^b` (`biogeochem/FatesAllometryMod.F90:1987`); with `fates_allom_d2h1` = 0.01 and `fates_allom_d2h2` = 1 it is `h = dbh ÷ 100`, and its inverse, used by SP sizing and recruitment, is exact to rounding.
 - **Leaf per plant is height × footprint × ρ (proposal).** Leaf mode 2 is `leaf = p1 × dbh^p2 ÷ c2b` (`:1588`), uncapped. With `fates_allom_d2bl2` = 1 and `fates_allom_d2bl1` = `c2b × A × ρ ÷ 100`, leaf carbon is `(dbh ÷ 100) × A × ρ`. At the starting values (ρ = 5 kgC m⁻³, A = 0.005 m², `c2b` = 2), `d2bl1` = 5 × 10⁻⁴ kgC per cm and a 2 cm recruit carries 0.5 gC of leaf.
 - **Crown area is the footprint (proposal).** Crown area follows the leaf mode and is `spreadterm × dbh^(d2bl2 + blca_expnt_diff)`, with `spreadterm` between `fates_allom_d2ca_coefficient_min` and `_max` by site spread (`:2647-2664`). With `fates_allom_blca_expnt_diff` = −1 the exponent is 0, and with min = max = A the crown area is A at any dbh and any spread. Moss cover therefore never responds to site crowding, only to plant number.
 - **The footprint A is 50 cm²** (Sam, 2026-11-10, "to start and tuned later"), set as the crown-area coefficient, so no new parameter is needed.
