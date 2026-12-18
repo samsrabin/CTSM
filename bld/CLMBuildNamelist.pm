@@ -4923,7 +4923,8 @@ sub setup_logic_fates {
                        "fates_moss_max_burn_frac", "fates_moss_vcmax_fwet_thresh",
                        "fates_moss_scale_resp_by_fwet", "fates_moss_co2_film_min",
                        "fates_moss_stress_turnover_max", "fates_moss_stress_onset_days",
-                       "fates_moss_stress_peak_days", "fates_moss_stress_end_days"
+                       "fates_moss_stress_peak_days", "fates_moss_stress_end_days",
+                       "fates_moss_selfshade_lai_lim", "fates_moss_selfshade_coef"
                     );
 
         foreach my $var ( @list ) {

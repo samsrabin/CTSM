@@ -272,7 +272,9 @@ contains
           fates_moss_stress_turnover_max,               &
           fates_moss_stress_onset_days,                 &
           fates_moss_stress_peak_days,                  &
-          fates_moss_stress_end_days
+          fates_moss_stress_end_days,                   &
+          fates_moss_selfshade_lai_lim,                 &
+          fates_moss_selfshade_coef
 
     ! Ozone vegetation stress method
     namelist / clm_inparm / o3_veg_stress_method
@@ -565,7 +567,7 @@ contains
 
        ! Range checks on the moss parameters with well-defined bounds:
        ! fates_moss_max_burn_frac, fates_moss_vcmax_fwet_thresh, fates_moss_co2_film_min,
-       ! and the four fates_moss_stress_* parameters.
+       ! the four fates_moss_stress_* parameters, and the two fates_moss_selfshade_* parameters.
        ! The four fuel moisture coefficients are deliberately not checked: their form is
        ! moisture = max(0, intercept + slope*fwet), so a negative intercept is a legitimate
        ! way to express "dry until a wetness threshold" rather than an error.
@@ -623,6 +625,21 @@ contains
                   ', fates_moss_stress_end_days = ',fates_moss_stress_end_days, &
                   ' are not supported, must satisfy 0 <= onset < peak < end.'
              call endrun(msg=' ERROR: invalid values for fates_moss_stress_*_days in CLM namelist. '//&
+                  errMsg(sourcefile, __LINE__))
+          endif
+          ! The LAI above which self-shading loss begins. A moss cohort always has some leaf,
+          ! so a limit of 0 or below would make the loss act on every moss cohort every day.
+          if (fates_moss_selfshade_lai_lim <= 0.0_r8) then
+             write(iulog,*)'ERROR: fates_moss_selfshade_lai_lim = ',fates_moss_selfshade_lai_lim, &
+                  ' is not supported, must be greater than 0.0.'
+             call endrun(msg=' ERROR: invalid value for fates_moss_selfshade_lai_lim in CLM namelist. '//&
+                  errMsg(sourcefile, __LINE__))
+          endif
+          ! A negative coefficient would make the self-shading loss a gain.
+          if (fates_moss_selfshade_coef < 0.0_r8) then
+             write(iulog,*)'ERROR: fates_moss_selfshade_coef = ',fates_moss_selfshade_coef, &
+                  ' is not supported, must be at least 0.0.'
+             call endrun(msg=' ERROR: invalid value for fates_moss_selfshade_coef in CLM namelist. '//&
                   errMsg(sourcefile, __LINE__))
           endif
        end if
@@ -942,6 +959,8 @@ contains
     call mpi_bcast (fates_moss_stress_onset_days, 1, MPI_REAL8, 0, mpicom, ier)
     call mpi_bcast (fates_moss_stress_peak_days, 1, MPI_REAL8, 0, mpicom, ier)
     call mpi_bcast (fates_moss_stress_end_days, 1, MPI_REAL8, 0, mpicom, ier)
+    call mpi_bcast (fates_moss_selfshade_lai_lim, 1, MPI_REAL8, 0, mpicom, ier)
+    call mpi_bcast (fates_moss_selfshade_coef, 1, MPI_REAL8, 0, mpicom, ier)
 
     call mpi_bcast (fates_parteh_mode, 1, MPI_INTEGER, 0, mpicom, ier)
     call mpi_bcast (fates_seeddisp_cadence, 1, MPI_INTEGER, 0, mpicom, ier)
@@ -1373,6 +1392,8 @@ contains
        write(iulog, *) '    fates_moss_stress_onset_days = ', fates_moss_stress_onset_days
        write(iulog, *) '    fates_moss_stress_peak_days = ', fates_moss_stress_peak_days
        write(iulog, *) '    fates_moss_stress_end_days = ', fates_moss_stress_end_days
+       write(iulog, *) '    fates_moss_selfshade_lai_lim = ', fates_moss_selfshade_lai_lim
+       write(iulog, *) '    fates_moss_selfshade_coef = ', fates_moss_selfshade_coef
     end if
   end subroutine control_print
 

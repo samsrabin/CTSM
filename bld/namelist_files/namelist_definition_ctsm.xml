@@ -853,6 +853,16 @@ range: greater than fates_moss_stress_peak_days)
 (only relevant if use_fates_moss is true).
 </entry>
 
+<entry id="fates_moss_selfshade_lai_lim" type="real" category="physics" group="clm_inparm">
+Leaf area per crown area above which a moss cohort loses leaf to self-shading; at or below it the self-shading loss is 0 (units: m2 leaf/m2 crown; valid range: greater than 0). The default follows LAI_lim in Table 2 of Druel et al. (2017, Geosci. Model Dev.)
+(only relevant if use_fates_moss is true).
+</entry>
+
+<entry id="fates_moss_selfshade_coef" type="real" category="physics" group="clm_inparm">
+Coefficient of moss leaf loss to self-shading: above fates_moss_selfshade_lai_lim, a moss cohort loses exp(fates_moss_selfshade_coef * (LAI - fates_moss_selfshade_lai_lim)) - 1 of its leaf per day, where LAI is its leaf area per crown area (units: m2 crown/m2 leaf; valid range: at least 0, where 0 turns the loss off). The default follows l_coef in Table 2 of Druel et al. (2017, Geosci. Model Dev.), which lists its unit as day-1; because the coefficient multiplies LAI inside the exponent it is per unit LAI, and the per-day rate is the resulting loss fraction
+(only relevant if use_fates_moss is true).
+</entry>
+
 <entry id="fates_harvest_mode" type="char*18" category="physics"
         group="clm_inparm" valid_values="no_harvest,event_code,landuse_timeseries,luhdata_area,luhdata_mass">
 Set FATES harvesting mode by setting fates_harvest_mode to a valid string option.

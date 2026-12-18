@@ -399,6 +399,10 @@ module clm_varctl
   real(r8), public           :: fates_moss_stress_peak_days = 60._r8
   ! consecutive days of NPP <= 0 from which moss loses no more leaf to stress (days)
   real(r8), public           :: fates_moss_stress_end_days = 130._r8
+  ! leaf area per crown area above which moss loses leaf to self-shading (m2 leaf/m2 crown)
+  real(r8), public           :: fates_moss_selfshade_lai_lim = 2.4_r8
+  ! exponential coefficient of moss leaf loss to self-shading (m2 crown/m2 leaf)
+  real(r8), public           :: fates_moss_selfshade_coef = 0.014_r8
   
   !----------------------------------------------------------
   !  LUNA switches		

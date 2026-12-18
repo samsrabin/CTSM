@@ -36,6 +36,8 @@ hist_fincl1 += 'FATES_MOSS_HEIGHT'
 hist_fincl1 += 'FATES_MOSS_DCUM_PF'
 hist_fincl1 += 'FATES_MOSS_STRESS_TURNOVER_PF'
 hist_fincl1 += 'FATES_MOSS_LONGEVITY_TURNOVER_PF'
+hist_fincl1 += 'FATES_MOSS_SELFSHADE_TURNOVER_PF'
+hist_fincl1 += 'FATES_MOSS_TREELAI_PF'
 
 ! Instantaneous total (liquid plus ice) soil water, the CTSM field FATES_MOSS_FWET_SOIL_TOT is
 ! checked against. The empty-tapes setting from clm/Fates removes it otherwise, and a daily

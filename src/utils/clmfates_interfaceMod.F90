@@ -86,6 +86,8 @@ module CLMFatesInterfaceMod
    use clm_varctl        , only : fates_moss_stress_onset_days
    use clm_varctl        , only : fates_moss_stress_peak_days
    use clm_varctl        , only : fates_moss_stress_end_days
+   use clm_varctl        , only : fates_moss_selfshade_lai_lim
+   use clm_varctl        , only : fates_moss_selfshade_coef
    use clm_varctl        , only : flandusepftdat
    use clm_varctl        , only : fates_seeddisp_cadence
    use clm_varctl        , only : fates_inventory_ctrl_filename
@@ -693,6 +695,8 @@ module CLMFatesInterfaceMod
         call set_fates_ctrlparms('moss_stress_onset_days',rval=fates_moss_stress_onset_days)
         call set_fates_ctrlparms('moss_stress_peak_days',rval=fates_moss_stress_peak_days)
         call set_fates_ctrlparms('moss_stress_end_days',rval=fates_moss_stress_end_days)
+        call set_fates_ctrlparms('moss_selfshade_lai_lim',rval=fates_moss_selfshade_lai_lim)
+        call set_fates_ctrlparms('moss_selfshade_coef',rval=fates_moss_selfshade_coef)
 
         if(fates_moss_scale_resp_by_fwet) then
            pass_moss_scale_resp_by_fwet = 1
