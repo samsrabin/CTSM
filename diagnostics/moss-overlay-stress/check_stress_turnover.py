@@ -50,15 +50,17 @@ checked. A model that recorded the diagnostic but never passed the rate on as
 extra_leaf_turnover would pass.
 
 The checks need one moss cohort, and moss recruitment ends that. A recruit cohort starts
-with d_cum 0, cannot fuse on the day it is recruited, and counts in the plant-weighted
+with d_cum 0, cannot fuse with older cohorts on the day it is recruited, and counts in
+the plant-weighted
 FATES_MOSS_DCUM_PF and in FATES_NPLANT_PF while carrying its own count and its own stress
-loss; recruits that survive stay separate cohorts with counts of their own. So the checks
-judge only the window of records before the first record with moss recruitment
+loss; recruits that survive may stay separate cohorts with counts of their own. So the
+checks judge only the window of records before the first record with moss recruitment
 (FATES_RECRUITMENT_PF > 0 for moss), and the report gives the window's last date and the
 number of records left out. On a run that recruits moss in its first year the window
-cannot see the autumn-onset stress run, the next year's reset, or, in an ERS test,
-continuity across the restart (which CIME's COMPARE_base_rest covers). A reset that lands
-on the first recruitment day falls outside the window too. After the window the report
+cannot see the next stress run, the next year's reset, or, in an ERS test, continuity
+across the restart (which CIME's COMPARE_base_rest covers). The one exception is a reset
+on the first recruitment day itself, which check 1 still judges (see check_dcum_steps).
+After the window the report
 lists each stress run's start, peak count, and reset date, read from the plant-weighted
 count; that listing is approximate, unchecked, and does not affect the exit status.
 
@@ -66,7 +68,8 @@ Checks, each on records in the window with moss (FATES_NPLANT_PF > 0) and, where
 compares a day with the one before, only where the two records are consecutive days that
 both have moss:
   1. d_cum steps: FATES_MOSS_DCUM_PF[D] is FATES_MOSS_DCUM_PF[D-1] + 1 where
-     FATES_NPP_PF[D] <= 0, and 0 where it is > 0.
+     FATES_NPP_PF[D] <= 0, and 0 where it is > 0. Stress days and resets are counted
+     separately, and a pass with no reset checked says so.
   2. Where the loss is non-zero: FATES_MOSS_STRESS_TURNOVER_PF[D] is non-zero exactly where
      d0 < d_cum[D] < df (both strict, as in MossStressTurnoverRate), and exactly zero
      elsewhere.
@@ -632,28 +635,58 @@ def relative_error(observed, expected):
     return abs(observed - expected) / abs(expected)
 
 
-def check_dcum_steps(records):
-    """Check 1. Returns (pairs checked, violations)."""
-    checked = 0
-    violations = []
-    for i, current in enumerate(records):
-        previous = previous_with_moss(records, i)
+@dataclass
+class StepResult:
+    stress_days: int  # pairs checked where the count should go up by one
+    resets: int  # pairs checked where the count should go to zero
+    first_recruitment_judged: bool  # whether the first recruitment day was judged as a reset
+    violations: list
+
+
+def step_violation(previous, current, stress_day, expected):
+    return Violation(
+        label=current.label,
+        detail=(
+            f"d_cum {previous.dcum:g} -> {current.dcum:g}, NPP {current.npp:.6g} "
+            f"({'stress day' if stress_day else 'not a stress day'}), expected {expected:g}"
+        ),
+    )
+
+
+def check_dcum_steps(window, rest):
+    """Check 1, on the window and, for resets only, on the first recruitment day."""
+    result = StepResult(0, 0, False, [])
+    for i, current in enumerate(window):
+        previous = previous_with_moss(window, i)
         if previous is None:
             continue
-        checked += 1
         stress_day = current.npp <= 0
         expected = previous.dcum + 1 if stress_day else 0.0
+        if stress_day:
+            result.stress_days += 1
+        else:
+            result.resets += 1
         if current.dcum != expected:
-            violations.append(
-                Violation(
-                    label=current.label,
-                    detail=(
-                        f"d_cum {previous.dcum:g} -> {current.dcum:g}, NPP {current.npp:.6g} "
-                        f"({'stress day' if stress_day else 'not a stress day'}), expected {expected:g}"
-                    ),
-                )
-            )
-    return checked, violations
+            result.violations.append(step_violation(previous, current, stress_day, expected))
+
+    # The first recruitment day D is judged in one direction only: positive NPP must reset
+    # the count to exactly 0. Recruits enter with d_cum 0 (ZeroValues in FatesCohortMod.F90)
+    # and cannot fuse with the old cohort on their recruitment day (fuse_cohorts fuses new
+    # cohorts only with each other), and FATES_NPP_PF counts only cohorts that are not new
+    # (update_history_dyn), so positive NPP on D proves the old moss cohort is there and is
+    # its NPP. FATES_MOSS_DCUM_PF sums recruits at 0 with it, so a reset gives exactly 0,
+    # and a missed one gives about the old count, the recruits being few plants against the
+    # old cohort's. The other direction is not judged: NPP <= 0 with a count of 0 is also
+    # what a terminated old cohort gives, and NPP can be exactly 0 on a live cohort.
+    if window and rest:
+        previous, current = window[-1], rest[0]
+        consecutive = previous.has_moss and current.has_moss and current.day - previous.day == ONE_DAY
+        if consecutive and current.npp > 0:
+            result.resets += 1
+            result.first_recruitment_judged = True
+            if current.dcum != 0:
+                result.violations.append(step_violation(previous, current, False, 0.0))
+    return result
 
 
 def check_nonzero(records, stress):
@@ -837,11 +870,16 @@ def report(records, window, rest, nfiles, moss, stress, tolerance, single):
 
     failed = False
 
-    checked, violations = check_dcum_steps(window)
-    print(f"Check 1, d_cum steps: {checked} days checked; FATES_MOSS_DCUM_PF is the previous day's + 1 if FATES_NPP_PF <= 0, else 0")
-    list_violations("violations", violations)
-    print(f"  violations: {len(violations)}")
-    failed |= bool(violations)
+    steps = check_dcum_steps(window, rest)
+    print(
+        f"Check 1, d_cum steps: {steps.stress_days} stress days and {steps.resets} resets checked; "
+        "FATES_MOSS_DCUM_PF is the previous day's + 1 if FATES_NPP_PF <= 0, else 0"
+    )
+    if steps.first_recruitment_judged:
+        print(f"  the resets include the first recruitment day, {rest[0].label}, judged for a reset only")
+    list_violations("violations", steps.violations)
+    print(f"  violations: {len(steps.violations)}")
+    failed |= bool(steps.violations)
     print()
 
     checked, violations = check_nonzero(window, stress)
@@ -921,8 +959,15 @@ def report(records, window, rest, nfiles, moss, stress, tolerance, single):
     if failed:
         print("FAIL: at least one violation or judged stress run above the tolerance in the checked window.")
         return EXIT_FAIL
-    if result.compared == 0 or not judged:
-        print("PASS, but with nothing compared in check 3 or no stress run judged in check 4; see above.")
+    gaps = []
+    if steps.resets == 0:
+        gaps.append("no reset checked in check 1")
+    if result.compared == 0:
+        gaps.append("nothing compared in check 3")
+    if not judged:
+        gaps.append("no stress run judged in check 4")
+    if gaps:
+        print(f"PASS, but with {'; '.join(gaps)}; see above.")
     else:
         print("PASS: every day and every judged stress run in the checked window is within the tolerance.")
     return EXIT_PASS

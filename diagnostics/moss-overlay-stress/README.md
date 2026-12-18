@@ -22,13 +22,13 @@ conda run -n ctsm_pylib python /path/to/diagnostics/moss-overlay-stress/check_st
 
 ## What it checks
 
-The checks need a single moss cohort, and moss recruitment ends that: a recruit cohort starts with `d_cum` 0, cannot fuse on the day it is recruited, and counts in the plant-weighted `FATES_MOSS_DCUM_PF` and in `FATES_NPLANT_PF` while carrying its own count and stress loss, and recruits that survive stay separate cohorts. So the script checks only the window of records before the first record with moss recruitment (`FATES_RECRUITMENT_PF` > 0 for moss), and reports the window's last date and how many records it leaves out. On a run that recruits moss in its first year, the window cannot see the autumn-onset stress run, the next year's reset, or, in an ERS test, continuity across the restart (CIME's `COMPARE_base_rest` covers that). A reset landing on the first recruitment day also falls outside the window.
+The checks need a single moss cohort, and moss recruitment ends that: a recruit cohort starts with `d_cum` 0, cannot fuse with older cohorts on the day it is recruited, and counts in the plant-weighted `FATES_MOSS_DCUM_PF` and in `FATES_NPLANT_PF` while carrying its own count and stress loss, and recruits that survive may stay separate cohorts. So the script checks only the window of records before the first record with moss recruitment (`FATES_RECRUITMENT_PF` > 0 for moss), and reports the window's last date and how many records it leaves out. On a run that recruits moss in its first year, the window cannot see the next stress run, the next year's reset, or, in an ERS test, continuity across the restart (CIME's `COMPARE_base_rest` covers that). The one exception is the first recruitment day itself: if it and the day before both have moss and its `FATES_NPP_PF` is above zero, check 1 requires its `FATES_MOSS_DCUM_PF` to be exactly 0, since the recruits enter at 0 and `FATES_NPP_PF` positive can only come from the old cohort. The other direction is not judged there, because a terminated old cohort also gives NPP 0 and a count of 0.
 
 Within the window, each check uses only records with moss (`FATES_NPLANT_PF` > 0), and a check that compares a day with the day before uses only days whose previous day is in the window with moss on both.
 
 The script checks the recorded diagnostic (rate × leaf, which `MossMaintTurnover` sets before it calls `PRTMaintTurnover`), not that the loss was taken from the leaf pool: a model that recorded the diagnostic but never passed the rate on as `extra_leaf_turnover` would pass.
 
-1. **d_cum steps:** `FATES_MOSS_DCUM_PF` is the previous day's value + 1 on a day whose `FATES_NPP_PF` is at or below zero, and 0 on a day whose `FATES_NPP_PF` is above zero. The NPP that decides a day is on that day's own record.
+1. **d_cum steps:** `FATES_MOSS_DCUM_PF` is the previous day's value + 1 on a day whose `FATES_NPP_PF` is at or below zero, and 0 on a day whose `FATES_NPP_PF` is above zero. The NPP that decides a day is on that day's own record. Stress days and resets are counted separately.
 2. **Where the loss is non-zero:** `FATES_MOSS_STRESS_TURNOVER_PF` is non-zero exactly where d0 < d_cum < df (both strict) and exactly zero elsewhere.
 3. **Per-day fraction:** wherever k_l(d_cum) > 0, the day's fraction `FATES_MOSS_STRESS_TURNOVER_PF` × 86400 ÷ `FATES_NPLANT_PF`, divided by the previous day's `FATES_LEAFC_PF` ÷ `FATES_NPLANT_PF`, equals k_l(d_cum) computed from the `lnd_in` values. The comparison is per plant because the day's mortality lowers the plant count between the leaf the loss acts on and the day's record, while a plant's leaf is unchanged from the previous day's record to the moment of the loss.
 4. **Per stress run:** every run of consecutive stress days is listed with its start date, length, range of d_cum, and the sum and the product of (1 − fraction) of its per-day fractions, next to the same quantities computed from k_l over the same days. A run with a fraction on every count where k_l > 0 is judged against the sum and product of k_l over all those counts. With whole-number d0, dm, and df the sum is (df − d0) ÷ 2 × k_l_max.
@@ -57,7 +57,7 @@ After the checks, an informational section lists the stress runs after the windo
 
 Exit status:
 
-- 0: no violation in checks 1 to 3 and no judged stress run outside the tolerance, in the window. The last line says so when check 3 compared no day or check 4 judged no run.
+- 0: no violation in checks 1 to 3 and no judged stress run outside the tolerance, in the window. The last line says so when check 1 checked no reset, check 3 compared no day, or check 4 judged no run.
 - 1: at least one violation, or a judged stress run outside the tolerance, in the window.
 - 2: the inputs were refused; the reason is printed.
 - 3: the script failed unexpectedly; the traceback is printed. This says nothing about the model either way.
