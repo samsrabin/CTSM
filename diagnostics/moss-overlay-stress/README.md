@@ -22,7 +22,11 @@ conda run -n ctsm_pylib python /path/to/diagnostics/moss-overlay-stress/check_st
 
 ## What it checks
 
-Each check uses only records with moss (`FATES_NPLANT_PF` > 0), and a check that compares a day with the day before uses only days whose previous day is on the tape with moss on both.
+The checks need a single moss cohort, and moss recruitment ends that: a recruit cohort starts with `d_cum` 0, cannot fuse on the day it is recruited, and counts in the plant-weighted `FATES_MOSS_DCUM_PF` and in `FATES_NPLANT_PF` while carrying its own count and stress loss, and recruits that survive stay separate cohorts. So the script checks only the window of records before the first record with moss recruitment (`FATES_RECRUITMENT_PF` > 0 for moss), and reports the window's last date and how many records it leaves out. On a run that recruits moss in its first year, the window cannot see the autumn-onset stress run, the next year's reset, or, in an ERS test, continuity across the restart (CIME's `COMPARE_base_rest` covers that). A reset landing on the first recruitment day also falls outside the window.
+
+Within the window, each check uses only records with moss (`FATES_NPLANT_PF` > 0), and a check that compares a day with the day before uses only days whose previous day is in the window with moss on both.
+
+The script checks the recorded diagnostic (rate × leaf, which `MossMaintTurnover` sets before it calls `PRTMaintTurnover`), not that the loss was taken from the leaf pool: a model that recorded the diagnostic but never passed the rate on as `extra_leaf_turnover` would pass.
 
 1. **d_cum steps:** `FATES_MOSS_DCUM_PF` is the previous day's value + 1 on a day whose `FATES_NPP_PF` is at or below zero, and 0 on a day whose `FATES_NPP_PF` is above zero. The NPP that decides a day is on that day's own record.
 2. **Where the loss is non-zero:** `FATES_MOSS_STRESS_TURNOVER_PF` is non-zero exactly where d0 < d_cum < df (both strict) and exactly zero elsewhere.
@@ -38,20 +42,23 @@ The script refuses (exit 2) with the reason when:
 - moss can be grazed (`fates_landuse_grazing_rate` × the moss `fates_landuse_grazing_palatability` > 0 for some land-use class), or the moss PFT is not evergreen (`fates_phen_leaf_habit` other than 1), since either changes leaf between the previous day's record and the day's loss;
 - a record is not one day's values, or two records fall on the same day;
 - a field is missing, the tape has more than one grid cell, or the tape's PFT count differs from the parameter file's;
-- no record has moss, or no two consecutive days both have moss;
-- a record shows more than one moss cohort: moss plants in more than one size class of `FATES_NPLANT_SZPF`, or a `FATES_MOSS_DCUM_PF` that is not a whole number;
+- `FATES_NPLANT_PF` or the moss `FATES_RECRUITMENT_PF` is not finite on some record (either would hide a record's moss or the window's end), or another field read is not finite on a record with moss;
+- no record before the first moss recruitment has moss, or no two consecutive days before it both have moss;
+- a record in the window shows more than one moss cohort: moss plants in more than one size class of `FATES_NPLANT_SZPF`, or a `FATES_MOSS_DCUM_PF` that is not a whole number;
 - the `lnd_in`, the parameter file, or a history file cannot be read or parsed.
 
-Several moss cohorts in one size class with equal counts cannot be seen on the tape. They arise when a disturbance such as fire splits the moss patch, and check 3 then holds only as far as the cohorts' mortality on the day is the same.
+Several moss cohorts in one size class with equal counts cannot be seen on the tape; check 3 then holds only as far as the cohorts' mortality on the day is the same.
 
 ## What it reports
 
-For each of checks 1 to 3, every violation is listed with its date and the values involved. Check 3 also prints the number of days compared and the largest relative error. On a day with moss recruitment (`FATES_RECRUITMENT_PF` > 0) the new plants count in `FATES_NPLANT_PF` but carry no stress loss, and on fusing they can bring a different count, so violations on such days are marked `recruit` and do not fail the check. A stress run with recruitment on a day where k_l > 0 is not judged.
+For each of checks 1 to 3, every violation is listed with its date and the values involved. Check 3 also prints the number of days compared and the largest relative error.
+
+After the checks, an informational section lists the stress runs after the window: for each, its start date, its peak `d_cum` rounded to a whole number, and its reset date (or "no reset by end of tape"). It is unchecked and approximate, since there `FATES_MOSS_DCUM_PF` is a plant-weighted mean over several cohorts, and it does not affect the exit status.
 
 Exit status:
 
-- 0: no unmarked violation in checks 1 to 3, and no judged stress run outside the tolerance. The last line says so when check 3 compared no day or check 4 judged no run.
-- 1: at least one unmarked violation, or a judged stress run outside the tolerance.
+- 0: no violation in checks 1 to 3 and no judged stress run outside the tolerance, in the window. The last line says so when check 3 compared no day or check 4 judged no run.
+- 1: at least one violation, or a judged stress run outside the tolerance, in the window.
 - 2: the inputs were refused; the reason is printed.
 - 3: the script failed unexpectedly; the traceback is printed. This says nothing about the model either way.
 

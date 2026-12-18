@@ -44,8 +44,27 @@ falls by day D's mortality before day D's history. So for one moss cohort and no
 exactly: the per-plant leaf, not the per-area leaf, carries over. Dividing by the previous
 day's FATES_LEAFC_PF alone would be off by that day's surviving fraction of plants.
 
-Checks, each on records with moss (FATES_NPLANT_PF > 0) and, where a check compares a day
-with the one before, only where the two records are consecutive days that both have moss:
+What is checked is the recorded diagnostic, rate x leaf, which MossMaintTurnover sets
+before it calls PRTMaintTurnover; that the rate is then removed from the leaf pool is not
+checked. A model that recorded the diagnostic but never passed the rate on as
+extra_leaf_turnover would pass.
+
+The checks need one moss cohort, and moss recruitment ends that. A recruit cohort starts
+with d_cum 0, cannot fuse on the day it is recruited, and counts in the plant-weighted
+FATES_MOSS_DCUM_PF and in FATES_NPLANT_PF while carrying its own count and its own stress
+loss; recruits that survive stay separate cohorts with counts of their own. So the checks
+judge only the window of records before the first record with moss recruitment
+(FATES_RECRUITMENT_PF > 0 for moss), and the report gives the window's last date and the
+number of records left out. On a run that recruits moss in its first year the window
+cannot see the autumn-onset stress run, the next year's reset, or, in an ERS test,
+continuity across the restart (which CIME's COMPARE_base_rest covers). A reset that lands
+on the first recruitment day falls outside the window too. After the window the report
+lists each stress run's start, peak count, and reset date, read from the plant-weighted
+count; that listing is approximate, unchecked, and does not affect the exit status.
+
+Checks, each on records in the window with moss (FATES_NPLANT_PF > 0) and, where a check
+compares a day with the one before, only where the two records are consecutive days that
+both have moss:
   1. d_cum steps: FATES_MOSS_DCUM_PF[D] is FATES_MOSS_DCUM_PF[D-1] + 1 where
      FATES_NPP_PF[D] <= 0, and 0 where it is > 0.
   2. Where the loss is non-zero: FATES_MOSS_STRESS_TURNOVER_PF[D] is non-zero exactly where
@@ -71,20 +90,18 @@ Refusals (exit 2, with the reason), for inputs the identities do not cover:
   - a record that is not one day's values, or two records on the same day;
   - a missing field, a tape with more than one grid cell, or a PFT count that differs
     from the parameter file's;
-  - no record with moss, or no two consecutive days that both have moss;
-  - evidence of more than one moss cohort on a record: moss plants in more than one size
-    class of FATES_NPLANT_SZPF, or a FATES_MOSS_DCUM_PF that is not a whole number (a
-    single cohort's count always is, and a mean over cohorts whose counts differ is not).
-    Several moss cohorts in one size class with equal counts cannot be seen on the tape.
-    They arise when a disturbance such as fire splits the moss patch; the identity then
-    holds only to the extent that the cohorts' mortality on the day is the same.
+  - a non-finite FATES_NPLANT_PF or moss FATES_RECRUITMENT_PF on any record (either would
+    hide a record's moss or the window's end), or a non-finite value in any other field
+    read on a record with moss;
+  - no record with moss before the first moss recruitment, or no two consecutive days
+    before it that both have moss;
+  - evidence of more than one moss cohort on a record in the window: moss plants in more
+    than one size class of FATES_NPLANT_SZPF, or a FATES_MOSS_DCUM_PF that is not a whole
+    number (a single cohort's count always is, and a mean over cohorts whose counts differ
+    is not). Several moss cohorts in one size class with equal counts cannot be seen on
+    the tape; the identity in check 3 then holds only to the extent that the cohorts'
+    mortality on the day is the same.
   - inputs that cannot be read or parsed.
-
-On a day with moss recruitment (FATES_RECRUITMENT_PF > 0 for moss) the new plants are in
-FATES_NPLANT_PF but carry no stress loss, and on fusing they can bring a different stress
-count or the survivor's new-cohort status, so violations on such days are listed but
-marked "recruit" and do not fail the check. A stress run containing a marked day is not
-judged in check 4.
 
 Tolerance: the identity in check 3 is exact up to rounding. Each record value is a few
 products and a time mean of a value that is constant through the day, and the script adds
@@ -95,8 +112,8 @@ is single precision. Check 4 uses the same tolerance: a run's sum has at most th
 relative error, and its product at most that times sum(k_l) / (1 - k_l_max). Checks 1
 and 2 are exact.
 
-Exit status: 0 if no unmarked violation in checks 1-3 and no judged run in check 4 fails;
-1 otherwise; 2 if the inputs were refused; 3 if the script itself failed unexpectedly (the
+Exit status: 0 if no violation in checks 1-3 and no judged run in check 4 fails; 1
+otherwise; 2 if the inputs were refused; 3 if the script itself failed unexpectedly (the
 traceback is printed), which says nothing about the model.
 
 Run with the ctsm_pylib Python (needs numpy, xarray, netCDF4, and cftime).
@@ -218,11 +235,12 @@ class Record:
     stress: float  # kgC m-2 s-1
     dcum: float  # days
     npp: float  # kgC m-2 s-1
-    recruit: bool
+    recruitment: float  # moss FATES_RECRUITMENT_PF
+    size_classes: int  # moss size classes of FATES_NPLANT_SZPF holding plants
+    size_classes_finite: bool  # whether every moss entry of FATES_NPLANT_SZPF is finite
 
     @property
     def has_moss(self):
-        # "> 0" is false for NaN, so fill values read as no moss.
         return bool(self.nplant > 0)
 
 
@@ -230,7 +248,6 @@ class Record:
 class Violation:
     label: str
     detail: str
-    recruit: bool
 
 
 @dataclass
@@ -238,7 +255,6 @@ class StressRun:
     start: str
     dcums: list = field(default_factory=list)
     fractions: list = field(default_factory=list)  # observed fraction or None, per day
-    recruit: list = field(default_factory=list)
 
 
 def parse_args(argv):
@@ -251,12 +267,12 @@ def parse_args(argv):
             "matches the rate computed from lnd_in, day by day and over each stress run."
         ),
         epilog=(
-            "Violations on a day with moss recruitment are marked 'recruit' and do not fail "
-            "the check. Exit status: 0 if no unmarked violation and no judged stress run "
+            "Only records before the first moss recruitment are checked, since recruits are "
+            "extra moss cohorts. Exit status: 0 if no violation and no judged stress run "
             "fails; 1 otherwise; 2 if the inputs were refused, with the reason (for example "
             "more than one non-vascular PFT, a FATES-SP run, records that are not one per "
-            "day, a missing field, no moss on the tape, or evidence of more than one moss "
-            "cohort); 3 if the script failed unexpectedly, which says nothing about the "
+            "day, a missing or non-finite field, no moss before the first moss recruitment, "
+            "or evidence of more than one moss cohort before it); 3 if the script failed unexpectedly, which says nothing about the "
             "model. See the module docstring for the reasoning."
         ),
     )
@@ -513,16 +529,13 @@ def read_file(path, moss):
         pft_of = np.asarray(dataset["fates_pftmap_levscpf"].values, dtype=int)
         moss_classes = [index for index, pft in enumerate(pft_of) if pft == moss.pft]
         by_class = dataset[FIELD_NPLANT_SZPF].isel({DIM_SCPF: moss_classes}).transpose("time", DIM_SCPF, ...)
-        occupied = (np.asarray(by_class.values, dtype=float).reshape(dataset.sizes["time"], len(moss_classes)) > 0).sum(axis=1)
+        by_class = np.asarray(by_class.values, dtype=float).reshape(dataset.sizes["time"], len(moss_classes))
+        occupied = (by_class > 0).sum(axis=1)
+        finite = np.isfinite(by_class).all(axis=1)
 
         records = []
         for t, day in enumerate(days):
             label = day.strftime("%Y-%m-%d")
-            if occupied[t] > 1:
-                raise Refusal(
-                    f"{path}, {label}: moss plants are in {occupied[t]} size classes of {FIELD_NPLANT_SZPF}, so there is "
-                    "more than one moss cohort; the checks need exactly one"
-                )
             records.append(
                 Record(
                     day=day,
@@ -533,27 +546,62 @@ def read_file(path, moss):
                     stress=series[FIELD_STRESS][t],
                     dcum=series[FIELD_DCUM][t],
                     npp=series[FIELD_NPP][t],
-                    recruit=bool(series[FIELD_RECRUIT][t] > 0),
+                    recruitment=series[FIELD_RECRUIT][t],
+                    size_classes=int(occupied[t]),
+                    size_classes_finite=bool(finite[t]),
                 )
             )
         single = any(is_single_precision(dataset[name]) for name in FIELDS)
         return records, single
 
 
-def whole_counts(records):
-    """Refuse a non-whole moss d_cum, and round the rest to the whole numbers they stand for.
+def refuse_non_finite(records):
+    """Refuse a non-finite value where the checks would otherwise skip or misread it.
+
+    A NaN plant count would hide a record's moss, and a NaN recruitment the window's end,
+    so those two must be finite on every record; the other fields, on every record with
+    moss.
+    """
+    for r in records:
+        bad = [name for name, value in ((FIELD_NPLANT, r.nplant), (FIELD_RECRUIT, r.recruitment)) if not np.isfinite(value)]
+        if r.has_moss:
+            values = ((FIELD_LEAF, r.leaf), (FIELD_STRESS, r.stress), (FIELD_DCUM, r.dcum), (FIELD_NPP, r.npp))
+            bad += [name for name, value in values if not np.isfinite(value)]
+            if not r.size_classes_finite:
+                bad.append(FIELD_NPLANT_SZPF)
+        if bad:
+            raise Refusal(f"{r.path}, {r.label}: non-finite moss {', '.join(bad)}")
+
+
+def split_at_recruitment(records):
+    """The records before the first with moss recruitment, and the rest."""
+    for i, r in enumerate(records):
+        if r.recruitment > 0:
+            return records[:i], records[i:]
+    return records, []
+
+
+def refuse_several_cohorts(window):
+    """Refuse a window showing more than one moss cohort; round each count to a whole number.
 
     The rounding removes the few ulps the plant-weighted mean (n x d) / n can leave, so
     that the checks can compare counts exactly.
     """
-    mixed = [r for r in records if r.has_moss and not abs(r.dcum - round(r.dcum)) <= DCUM_WHOLE_SLACK]
+    for r in window:
+        if r.has_moss and r.size_classes > 1:
+            raise Refusal(
+                f"{r.path}, {r.label}: moss plants are in {r.size_classes} size classes of {FIELD_NPLANT_SZPF}, so there is "
+                "more than one moss cohort before the first moss recruitment; the checks need exactly one"
+            )
+    mixed = [r for r in window if r.has_moss and not abs(r.dcum - round(r.dcum)) <= DCUM_WHOLE_SLACK]
     if mixed:
         examples = ", ".join(f"{r.label} ({r.dcum:.9g})" for r in mixed[:5])
         raise Refusal(
-            f"{FIELD_DCUM} is not a whole number on {len(mixed)} record(s) with moss, e.g. {examples}: a mean over "
-            "moss cohorts whose counts differ, so there is more than one moss cohort; the checks need exactly one"
+            f"{FIELD_DCUM} is not a whole number on {len(mixed)} record(s) with moss before the first moss recruitment, "
+            f"e.g. {examples}: a mean over moss cohorts whose counts differ, so there is more than one moss cohort; "
+            "the checks need exactly one"
         )
-    for r in records:
+    for r in window:
         if r.has_moss:
             r.dcum = float(round(r.dcum))
 
@@ -603,7 +651,6 @@ def check_dcum_steps(records):
                         f"d_cum {previous.dcum:g} -> {current.dcum:g}, NPP {current.npp:.6g} "
                         f"({'stress day' if stress_day else 'not a stress day'}), expected {expected:g}"
                     ),
-                    recruit=current.recruit,
                 )
             )
     return checked, violations
@@ -618,7 +665,7 @@ def check_nonzero(records, stress):
             continue
         checked += 1
         expect_loss = stress.d0 < current.dcum < stress.df
-        has_loss = current.stress != 0  # true for NaN, which is listed
+        has_loss = current.stress != 0
         if has_loss != expect_loss:
             violations.append(
                 Violation(
@@ -627,7 +674,6 @@ def check_nonzero(records, stress):
                         f"d_cum {current.dcum:g}, {FIELD_STRESS} {current.stress:.6g}; expected "
                         f"{'non-zero' if expect_loss else 'zero'}"
                     ),
-                    recruit=current.recruit,
                 )
             )
     return checked, violations
@@ -668,7 +714,6 @@ def check_fractions(records, stress, tolerance):
                 Violation(
                     label=current.label,
                     detail=f"d_cum {current.dcum:g}, fraction {observed:.9g}, k_l {expected:.9g}, relative error {error:.3e}",
-                    recruit=current.recruit,
                 )
             )
     return FractionResult(compared, not_computable, worst, violations)
@@ -689,7 +734,6 @@ def stress_runs(records):
             runs.append(run)
         run.dcums.append(current.dcum)
         run.fractions.append(None if previous is None else fraction(previous, current))
-        run.recruit.append(current.recruit)
     return runs
 
 
@@ -700,7 +744,7 @@ class RunResult:
     product: float
     expected_total: float
     expected_product: float
-    verdict: str  # "pass", "FAIL", "partial", or "recruit"
+    verdict: str  # "pass", "FAIL", or "partial"
 
 
 def judge_runs(runs, stress, tolerance):
@@ -715,18 +759,46 @@ def judge_runs(runs, stress, tolerance):
         product = float(np.prod([1 - f for _, f in known]))
         expected_total = sum(stress.k_l(d) for d, _ in known)
         expected_product = float(np.prod([1 - stress.k_l(d) for d, _ in known]))
-        covered = loss_days and loss_days <= {d for d, _ in known}
-        marked = any(r for d, r in zip(run.dcums, run.recruit) if d in loss_days)
-        if not covered:
+        if not (loss_days and loss_days <= {d for d, _ in known}):
             verdict = "partial"
-        elif marked:
-            verdict = "recruit"
         else:
             # Written so that a NaN error counts as above the tolerance.
             good = relative_error(total, full_total) <= tolerance and relative_error(product, full_product) <= tolerance
             verdict = "pass" if good else "FAIL"
         results.append(RunResult(run, total, product, expected_total, expected_product, verdict))
     return results, full_total, full_product
+
+
+@dataclass
+class LaterRun:
+    start: str
+    peak: int
+    end: str = "no reset by end of tape"
+
+
+def later_runs(rest):
+    """Stress runs after the window, read from the plant-weighted count rounded to a whole
+    number: a run starts where it rises from 0 and ends where it is back at 0."""
+    runs = []
+    run = None
+    for i, r in enumerate(rest):
+        if not r.has_moss:
+            if run is not None:
+                run.end = f"moss gone on {r.label}"
+                run = None
+            continue
+        count = int(round(r.dcum))
+        if run is None:
+            if count >= 1:
+                start = r.label if count == 1 or i > 0 else f"{r.label} (count {count} already)"
+                run = LaterRun(start=start, peak=count)
+                runs.append(run)
+        elif count == 0:
+            run.end = r.label
+            run = None
+        else:
+            run.peak = max(run.peak, count)
+    return runs
 
 
 # --- report --------------------------------------------------------------------------------
@@ -737,14 +809,10 @@ def list_violations(title, violations):
         return
     print(f"  {title} ({len(violations)}):")
     for v in violations:
-        print(f"    {v.label}  {v.detail}{'  [recruit]' if v.recruit else ''}")
+        print(f"    {v.label}  {v.detail}")
 
 
-def unmarked(violations):
-    return [v for v in violations if not v.recruit]
-
-
-def report(records, nfiles, moss, stress, tolerance, single):
+def report(records, window, rest, nfiles, moss, stress, tolerance, single):
     """Print the report; return the exit status."""
     loss_days = stress.loss_days()
     print(f"Parameter file: {moss.path}")
@@ -754,39 +822,43 @@ def report(records, nfiles, moss, stress, tolerance, single):
         f"df = {stress.df:g} days, k_l_max = {stress.k_l_max:g} per day"
     )
     print(f"Tape precision: {'single' if single else 'double'}; tolerance on relative error: {tolerance:g}")
-    with_moss = sum(r.has_moss for r in records)
-    pairs = sum(previous_with_moss(records, i) is not None for i in range(len(records)))
-    print(
-        f"Records: {len(records)} from {nfiles} file(s), {records[0].label} to {records[-1].label}; "
-        f"{with_moss} with moss; {pairs} days whose previous day is on the tape with moss on both"
-    )
-    print(f"Days with moss recruitment: {sum(r.recruit for r in records if r.has_moss)}")
+    print(f"Records: {len(records)} from {nfiles} file(s), {records[0].label} to {records[-1].label}")
+    if rest:
+        print(
+            f"Checked window: {window[0].label} to {window[-1].label}, the records before the first moss recruitment "
+            f"({rest[0].label}); records left out: {len(rest)}"
+        )
+    else:
+        print("Checked window: every record; there is no moss recruitment on the tape")
+    with_moss = sum(r.has_moss for r in window)
+    pairs = sum(previous_with_moss(window, i) is not None for i in range(len(window)))
+    print(f"In the window: {with_moss} records with moss; {pairs} days whose previous day is in the window with moss on both")
     print()
 
     failed = False
 
-    checked, violations = check_dcum_steps(records)
+    checked, violations = check_dcum_steps(window)
     print(f"Check 1, d_cum steps: {checked} days checked; FATES_MOSS_DCUM_PF is the previous day's + 1 if FATES_NPP_PF <= 0, else 0")
     list_violations("violations", violations)
-    print(f"  unmarked violations: {len(unmarked(violations))}")
-    failed |= bool(unmarked(violations))
+    print(f"  violations: {len(violations)}")
+    failed |= bool(violations)
     print()
 
-    checked, violations = check_nonzero(records, stress)
+    checked, violations = check_nonzero(window, stress)
     print(f"Check 2, where the loss is non-zero: {checked} days checked; {FIELD_STRESS} non-zero exactly where {stress.d0:g} < d_cum < {stress.df:g}")
     list_violations("violations", violations)
-    print(f"  unmarked violations: {len(unmarked(violations))}")
-    failed |= bool(unmarked(violations))
+    print(f"  violations: {len(violations)}")
+    failed |= bool(violations)
     print()
 
-    result = check_fractions(records, stress, tolerance)
+    result = check_fractions(window, stress, tolerance)
     print(
         f"Check 3, per-day fraction: {result.compared} days with k_l(d_cum) > 0 compared; fraction = "
         f"{FIELD_STRESS} x {SEC_PER_DAY:g} / {FIELD_NPLANT} over the previous day's {FIELD_LEAF} / {FIELD_NPLANT}"
     )
     if result.not_computable:
         print(
-            f"  days with k_l(d_cum) > 0 but no previous day with moss on the tape, not compared: "
+            f"  days with k_l(d_cum) > 0 but no previous day with moss and leaf in the window, not compared: "
             f"{len(result.not_computable)} ({', '.join(result.not_computable[:5])}{', ...' if len(result.not_computable) > 5 else ''})"
         )
     if result.worst is not None:
@@ -794,17 +866,17 @@ def report(records, nfiles, moss, stress, tolerance, single):
     else:
         print("  no day compared: the stress loss never switched on (d_cum never above d0) on a comparable day")
     list_violations("above the tolerance", result.violations)
-    print(f"  unmarked days above the tolerance: {len(unmarked(result.violations))}")
-    failed |= bool(unmarked(result.violations))
+    print(f"  days above the tolerance: {len(result.violations)}")
+    failed |= bool(result.violations)
     print()
 
-    results, full_total, full_product = judge_runs(stress_runs(records), stress, tolerance)
+    results, full_total, full_product = judge_runs(stress_runs(window), stress, tolerance)
     if loss_days:
-        window = f"d_cum {loss_days[0]} to {loss_days[-1]}"
+        counts = f"d_cum {loss_days[0]} to {loss_days[-1]}"
     else:
-        window = "no d_cum"
+        counts = "no d_cum"
     print(
-        f"Check 4, per stress run: a run is judged if it has a fraction on every count with k_l > 0 ({window}); "
+        f"Check 4, per stress run: a run is judged if it has a fraction on every count with k_l > 0 ({counts}); "
         f"expected sum {full_total:.9g} (closed form (df - d0) / 2 x k_l_max = {(stress.df - stress.d0) / 2 * stress.k_l_max:.9g}, "
         f"equal for whole-number d0, dm, and df), expected product of (1 - k_l) {full_product:.9g}"
     )
@@ -822,24 +894,37 @@ def report(records, nfiles, moss, stress, tolerance, single):
                 f"{r.expected_total:12.9g}  {r.product:12.9g}  {r.expected_product:12.9g}  {r.verdict}"
             )
     else:
-        print("  no stress runs on the tape")
+        print("  no stress runs in the window")
     judged = [r for r in results if r.verdict in ("pass", "FAIL")]
     failing_runs = [r for r in results if r.verdict == "FAIL"]
     print(
         f"  runs: {len(results)}; judged: {len(judged)}; failed: {len(failing_runs)}; "
-        f"not judged for lacking a fraction on some count with k_l > 0: {sum(r.verdict == 'partial' for r in results)}; "
-        f"not judged for recruitment: {sum(r.verdict == 'recruit' for r in results)}"
+        f"not judged for lacking a fraction on some count with k_l > 0: {sum(r.verdict == 'partial' for r in results)}"
     )
     failed |= bool(failing_runs)
     print()
 
+    if rest:
+        print(
+            "After the window (UNCHECKED, approximate: there are several moss cohorts here, so the count is a "
+            "plant-weighted mean over cohorts, rounded; this listing does not affect the exit status):"
+        )
+        later = later_runs(rest)
+        if later:
+            print(f"    {'start':<10}  {'peak d_cum':>10}  reset")
+            for r in later:
+                print(f"    {r.start:<10}  {r.peak:>10}  {r.end}")
+        else:
+            print("  no stress runs after the window")
+        print()
+
     if failed:
-        print("FAIL: at least one unmarked violation or judged stress run above the tolerance.")
+        print("FAIL: at least one violation or judged stress run above the tolerance in the checked window.")
         return EXIT_FAIL
     if result.compared == 0 or not judged:
         print("PASS, but with nothing compared in check 3 or no stress run judged in check 4; see above.")
     else:
-        print("PASS: every unmarked day and every judged stress run is within the tolerance.")
+        print("PASS: every day and every judged stress run in the checked window is within the tolerance.")
     return EXIT_PASS
 
 
@@ -862,15 +947,22 @@ def main(argv=None):
         for earlier, later in zip(records, records[1:]):
             if earlier.day == later.day:
                 raise Refusal(f"{earlier.path} and {later.path} both have a record for {later.label}; the checks need one record per day")
-        if not any(r.has_moss for r in records):
+        refuse_non_finite(records)
+        window, rest = split_at_recruitment(records)
+        if not any(r.has_moss for r in window):
+            if rest:
+                raise Refusal(f"no record before the first moss recruitment ({rest[0].label}) has moss ({FIELD_NPLANT} > 0), so there is nothing to check")
             raise Refusal(f"no record in the {len(args.history_files)} history file(s) has moss ({FIELD_NPLANT} > 0); is this a moss run?")
-        if not any(previous_with_moss(records, i) is not None for i in range(len(records))):
-            raise Refusal("no two consecutive days on the tape both have moss, so no day can be compared with the one before")
-        whole_counts(records)
+        if not any(previous_with_moss(window, i) is not None for i in range(len(window))):
+            raise Refusal(
+                "no two consecutive days before the first moss recruitment both have moss, so no day can be compared "
+                "with the one before"
+            )
+        refuse_several_cohorts(window)
         tolerance = args.tolerance
         if tolerance is None:
             tolerance = TOLERANCE_SINGLE if single else TOLERANCE_DOUBLE
-        return report(records, len(args.history_files), moss, stress, tolerance, single)
+        return report(records, window, rest, len(args.history_files), moss, stress, tolerance, single)
     except Refusal as refusal:
         print(f"REFUSED: {refusal}", file=sys.stderr)
         return EXIT_REFUSED
