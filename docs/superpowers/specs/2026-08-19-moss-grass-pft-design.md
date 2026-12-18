@@ -202,6 +202,7 @@ not resurrected:
   prescribed `htop`), `FatesInventoryInitMod` (inventory init) and `EDInitMod` (cold
   start). `ForceDBH` instead pushes diameter toward actual leaf carbon one-way, converging
   on the trimmed target `bleaf = blmax*canopy_trim*elongf_leaf`.
+  *(Amended 2026-12-17. Moss no longer goes through `ForceDBH`. Under the dbh-as-height overlay, `EvaluateAndCorrectDBH` sets a moss cohort's dbh from its actual leaf carbon with the exact inverse `dbh_from_bleaf` whenever the two differ by more than `calloc_abs_error`, in either direction, so moss height follows leaf mass down as well as up and the mat lowers on the day leaf is lost. Every other non-woody PFT keeps the one-way `ForceDBH` push described above (`docs/superpowers/specs/2026-12-14-moss-dbh-as-height-overlay-design.md` §5.2).)*
 
 Height feeds snow occlusion of leaf and stem area: `EDCanopyStructureMod` compares
 `currentSite%snow_depth` against canopy-layer top and bottom heights derived from cohort
