@@ -135,8 +135,8 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <aside class="side">
 <header class="page">
 <p class="page-title">Moss dbh-as-height overlay: Implementation Plan</p>
-<p class="tally"><strong>3</strong> done · <strong>5</strong> in progress · <strong>7</strong> to do</p>
-<div class="overall"><span class="meter big" role="img" aria-label="39 of 86 steps ticked" title="39 of 86 steps ticked (45%)"><span class="fill" style="width:45.35%"></span></span><span class="count">39 of 86 steps ticked</span></div>
+<p class="tally"><strong>3</strong> done · <strong>6</strong> in progress · <strong>6</strong> to do</p>
+<div class="overall"><span class="meter big" role="img" aria-label="40 of 86 steps ticked" title="40 of 86 steps ticked (47%)"><span class="fill" style="width:46.51%"></span></span><span class="count">40 of 86 steps ticked</span></div>
 <p class="source-links"><a href="plan">Plan sources</a> · <a href="../../specs/2026-12-14-moss-dbh-as-height-overlay-design.md">Spec</a></p>
 <div class="buttons"><button type="button" id="expand-all">Expand all</button><button type="button" id="collapse-all">Collapse all</button></div>
 </header>
@@ -358,7 +358,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 </ul>
 </li>
-<li class="todo"><a class="toc-link" href="#task-14-parameterization"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 14: Parameterization</span><span class="count">0/9</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-14-parameterization"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 14: Parameterization</span><span class="count">1/9</span></a>
 <ul>
 <li class="todo"><a class="toc-link" href="#step-0-is-there-a-reply"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: is there a reply?</span><span class="count">0/1</span></a>
 </li>
@@ -372,7 +372,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 <li class="todo"><a class="toc-link" href="#step-5-the-conductance-parameters"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 5: the conductance parameters</span><span class="count">0/1</span></a>
 </li>
-<li class="todo"><a class="toc-link" href="#step-6-k_l_max"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 6: <code>k_l_max</code></span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-6-k_l_max"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 6: <code>k_l_max</code></span><span class="count">1/1</span></a>
 </li>
 <li class="todo"><a class="toc-link" href="#step-7-the-clumping-index"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 7: the clumping index</span><span class="count">0/1</span></a>
 </li>
@@ -501,7 +501,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <ul>
 <li>b₁ = 0.41 kPa⁻¹ against the paper's text, &quot;We thus defined the coefficients a1 and b1 (see Table 2) so that the VPD dependence of leaf stomatal conductance fvpd in Eq. (2) is almost independent of VPD&quot;, while 0.41 is three times the grass value of 0.14 and gives a steeper response (spec §5.6). The supplement's search range for b₁, 0.15 to 0.45 (<code>docs/brainstorming/2026-11-12-moss-dbh-as-height-overlay-review.md</code>, decision 6a), lies wholly above the grass 0.14, so the fit could not have produced a flatter <code>fvpd</code> than grass's. The question is what they meant, and which values their runs used.</li>
 <li><code>x = a₁ − b₁ × VPD</code> reaches 0 at a VPD of 2.07 kPa and <code>fvpd</code> is negative above it; ORCHIDEE's <code>diffuco.f90</code> has no guard. Did their runs ever reach that VPD?</li>
-<li>Which <code>k_l_max</code> their runs used: Table 2 prints 0.05 d⁻¹, while the supplement's search range (0.005–0.025) and posterior (0.0050) and the code default (<code>npp0_c(4)</code>) all give 0.005 (spec §5.3). The spec asks to revisit the 0.005 if their runs used 0.05.</li>
+<li>Which <code>k_l_max</code> their runs used: Table 2 prints 0.05 d⁻¹, while the supplement's search range (0.005–0.025) and posterior (0.0050) and the code default (<code>npp0_c(4)</code>) all give 0.005 (spec §5.3). The spec asked to revisit the 0.005 if their runs used 0.05.</li>
 </ul>
 <p>Wording, recipients, and channel are Sam's.</p>
 </li>
@@ -1683,12 +1683,12 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </details>
 </div>
 </details>
-<details class="sec" id="task-14-parameterization" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 14: Parameterization</h3><span class="count">0/9</span><span class="meter mini" role="img" aria-label="0 of 9 steps ticked" title="0 of 9 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="task-14-parameterization" data-status="in-progress" open>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 14: Parameterization</h3><span class="count">1/9</span><span class="meter mini" role="img" aria-label="1 of 9 steps ticked" title="1 of 9 steps ticked (11%)"><span class="fill" style="width:11.11%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-14.md">plan/task-14.md</a></p>
-<p>Literature work that determines the overlay's parameters, with the 2026-12-14 values as starting points (spec §7; Sam, 2026-12-09 and 2026-12-14). Each step records its sources in the generator's comments, or, for a namelist value (a₁, b₁, <code>k_l_max</code>), in its description in <code>namelist_definition_ctsm.xml</code>. A parameter for which the literature yields no defensible value is a stop: report to Sam, who decides whether to search further, keep the starting value, or proceed some other way. A choice that needs new code, such as a temperature-dependent longevity, is not made here: stop and report, and Sam decides whether it becomes a task. The moss SLA of 0.01 m² gC⁻¹ comes from Druel's <code>run.def</code>; Table 2's 0.0084 may be a reasonable alternative (Sam, 2026-12-16). Likewise <code>fm_resp</code>, from which the generator derives the respiration baserate, is 0.0026 gC gC⁻¹ d⁻¹ from the <code>run.def</code>, and Table 2's 2.57 × 10⁻³ may be a reasonable alternative (Sam, 2026-12-16).</p>
-<p><strong>Files (FATES):</strong> <code>tools/make_moss_params.py</code> and the regenerated moss file; <code>biogeophys/LeafBiophysicsMod.F90</code>, the comment at a₁ and b₁. Namelist defaults in CTSM for a₁, b₁, or <code>k_l_max</code> if they move, and their descriptions in <code>bld/namelist_files/namelist_definition_ctsm.xml</code>. Main spec where a value it states moves (orchestrator).</p>
+<p>Literature work that determines the overlay's parameters, with the 2026-12-14 values as starting points (spec §7; Sam, 2026-12-09 and 2026-12-14). Each step records its sources in the generator's comments, or, for a namelist value (a₁ or b₁), in its description in <code>namelist_definition_ctsm.xml</code>. A parameter for which the literature yields no defensible value is a stop: report to Sam, who decides whether to search further, keep the starting value, or proceed some other way. A choice that needs new code, such as a temperature-dependent longevity, is not made here: stop and report, and Sam decides whether it becomes a task. The moss SLA of 0.01 m² gC⁻¹ comes from Druel's <code>run.def</code>; Table 2's 0.0084 may be a reasonable alternative (Sam, 2026-12-16). Likewise <code>fm_resp</code>, from which the generator derives the respiration baserate, is 0.0026 gC gC⁻¹ d⁻¹ from the <code>run.def</code>, and Table 2's 2.57 × 10⁻³ may be a reasonable alternative (Sam, 2026-12-16).</p>
+<p><strong>Files (FATES):</strong> <code>tools/make_moss_params.py</code> and the regenerated moss file; <code>biogeophys/LeafBiophysicsMod.F90</code>, the comment at a₁ and b₁. Namelist defaults in CTSM for a₁ or b₁ if they move, and their descriptions in <code>bld/namelist_files/namelist_definition_ctsm.xml</code>. Main spec where a value it states moves (orchestrator).</p>
 <p><strong>Interfaces:</strong></p>
 <ul>
 <li>Consumes: Druel et al.'s reply to <a href="#task-1-ask-druel-et-al-about-the-conductance-terms-vpd-parameters" class="task-ref">Task 1</a>; <a href="#task-11-does-eq-4-ever-act" class="task-ref">Task 11</a>'s run and analysis script, rerun in Step 3 after <a href="#task-13-moss-co₂-water-film-reads-the-canopy-ingredient-alone" class="task-ref">Task 13</a>; <a href="#task-13-moss-co₂-water-film-reads-the-canopy-ingredient-alone" class="task-ref">Task 13</a>'s change to what the moss CO₂ film reads, which raises the film factor, and with it moss net uptake at a given model state, wherever a moss patch's top soil layer is wetter than its canopy.</li>
@@ -1747,12 +1747,17 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </ul>
 </div>
 </details>
-<details class="sec" id="step-6-k_l_max" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 6: <code>k_l_max</code></h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-6-k_l_max" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 6: <code>k_l_max</code></h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-14-step-06.md">plan/task-14-step-06.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 6: <code>k_l_max</code>.</strong> If the reply shows the paper's runs used 0.05 d⁻¹, revisit the 0.005 default (spec §5.3).</li>
+<li class="task-list-item checked">
+<p><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 6: <code>k_l_max</code> — NOT NEEDED (Sam, 2026-12-18).</strong> Druel's reply, recorded in <a href="../../../../task-01-step-01.md">Task 1 Step 1</a>, confirms that the paper's runs used 0.005 d⁻¹ and that Table 2's 0.05 is an error, so the 0.005 default stands and is not revisited (spec §5.3). The original text follows for the record.</p>
+<blockquote>
+<p>If the reply shows the paper's runs used 0.05 d⁻¹, revisit the 0.005 default (spec §5.3).</p>
+</blockquote>
+</li>
 </ul>
 </div>
 </details>
@@ -1770,7 +1775,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <div class="sec-body">
 <p class="source"><a href="plan/task-14-step-08.md">plan/task-14-step-08.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 8.</strong> Regenerate the moss file, run the unit suites, build, and commit FATES; then review, and commit CTSM with the main-spec amendments for any stated value that moved. Sam's review, for each value that moved: ρ, the longevity, or <code>k_l_max</code> changes the nocomp moss tests and the closed-mat test, not the SP moss tests (ρ is unused under SP, spec §5.1; <a href="#step-6-verify-1" class="task-ref">Task 6 Step 6</a> leaves the SP moss tests' values unchanged by Eq. 3); A, N:C, SLA, clumping, a₁, or b₁ changes those and the SP moss tests too. <code>fates_allom_dbh_maxheight</code> and <code>fates_recruit_seed_dbh_repro_threshold</code> change nothing while they stay non-binding, as <a href="#step-1-the-live-mat-carbon-density-and-what-depends-on-it" class="task-ref">Step 1</a> requires. The <code>FatesMossParams</code> tests read the moss file against a non-moss fsurdat, so no moss-column value reaches them. What the change looks like: at a new ρ, moss height for a given leaf per m² of mat scales as 1 ÷ ρ, the closed-mat test's starting LAI changes (<a href="#step-1-the-live-mat-carbon-density-and-what-depends-on-it" class="task-ref">Step 1</a>), and <code>check_identity.py</code> still passes with ρ read from the regenerated file; at a new A, moss plant number scales as 1 ÷ A in every moss test, SP included; at a new longevity, the nocomp moss tests' leaf turnover and <code>FATES_MOSS_HEIGHT</code> change; at a new <code>k_l_max</code>, <code>FATES_MOSS_STRESS_TURNOVER_PF</code> changes (<a href="#task-6-stress-turnover-eq-3-and-its-counter-d_cum" class="task-ref">Task 6</a>); at a new a₁ or b₁, moss transpiration and the quantities <a href="#step-6-verify-2" class="task-ref">Task 10 Step 6</a> lists change; at a new N:C, moss leaf maintenance respiration changes through the baserate the generator recomputes (<a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>), and moss NPP with it; at a new clumping index, moss light absorption and GPP change. If a₁, b₁, or <code>k_l_max</code> moved, every FATES test's namelist differs from baseline, with answers unchanged outside the moss tests. Run <code>check_identity.py</code> again, since ρ and A enter it.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 8.</strong> Regenerate the moss file, run the unit suites, build, and commit FATES; then review, and commit CTSM with the main-spec amendments for any stated value that moved. Sam's review, for each value that moved: ρ or the longevity changes the nocomp moss tests and the closed-mat test, not the SP moss tests (ρ is unused under SP, spec §5.1); A, N:C, SLA, clumping, a₁, or b₁ changes those and the SP moss tests too. <code>fates_allom_dbh_maxheight</code> and <code>fates_recruit_seed_dbh_repro_threshold</code> change nothing while they stay non-binding, as <a href="#step-1-the-live-mat-carbon-density-and-what-depends-on-it" class="task-ref">Step 1</a> requires. The <code>FatesMossParams</code> tests read the moss file against a non-moss fsurdat, so no moss-column value reaches them. What the change looks like: at a new ρ, moss height for a given leaf per m² of mat scales as 1 ÷ ρ, the closed-mat test's starting LAI changes (<a href="#step-1-the-live-mat-carbon-density-and-what-depends-on-it" class="task-ref">Step 1</a>), and <code>check_identity.py</code> still passes with ρ read from the regenerated file; at a new A, moss plant number scales as 1 ÷ A in every moss test, SP included; at a new longevity, the nocomp moss tests' leaf turnover and <code>FATES_MOSS_HEIGHT</code> change; at a new a₁ or b₁, moss transpiration and the quantities <a href="#step-6-verify-2" class="task-ref">Task 10 Step 6</a> lists change; at a new N:C, moss leaf maintenance respiration changes through the baserate the generator recomputes (<a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>), and moss NPP with it; at a new clumping index, moss light absorption and GPP change. If a₁ or b₁ moved, every FATES test's namelist differs from baseline, with answers unchanged outside the moss tests. Run <code>check_identity.py</code> again, since ρ and A enter it.</li>
 </ul>
 </div>
 </details>
