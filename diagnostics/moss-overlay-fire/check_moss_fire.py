@@ -17,6 +17,11 @@ What the model does each day, from src/fates:
   - So, apart from that day's recruits, nothing between one day's history and the next
     adds moss plants: day D's moss plant count less day D's recruits is at most day D-1's
     count, and below it on a day moss plants die by fire.
+  - The fire model sets each moss cohort's fire mortality (fire_mort) before recruitment,
+    and a recruit starts with none (ZeroValues in biogeochem/FatesCohortMod.F90); cohort
+    fusion conserves n x fire_mort. So fire kills only moss plants that existed when the
+    day's dynamics began, which are those on day D-1's record: on a day after one with no
+    moss plants, moss fire mortality is exactly 0.
   - History (main/FatesHistoryInterfaceMod.F90), per m2 of land:
       FATES_MORTALITY_FIRE_CFLUX_PF = per PFT, the carbon of the plants fire killed that
         day, (fmort_carbonflux_canopy + fmort_carbonflux_ustory) / g_per_kg, kg m-2 s-1.
@@ -32,8 +37,13 @@ What the model does each day, from src/fates:
       FATES_FUEL_BURNT_BURNFRAC_FC = per fuel class, the sum over patches of the class's
         burnt fraction x the patch's burnt fraction x its share of the site, 1. Every term
         is non-negative, so the live-moss (7th) entry is nonzero on any day a patch with
-        a nonzero live-moss burnt fraction burns. It can also be nonzero on a day only a
-        non-moss patch burns;
+        a nonzero live-moss burnt fraction burns. Those fractions are still in place when
+        history is written: spawn_patches leaves the burned patch's patch and fuel burnt
+        fractions on its remaining area (at least 0.1% of it, since a day's disturbance is
+        capped at max_daily_disturbance_rate), the new patch starts with both at 0, and
+        patch fusion area-weights both (fuse_2_patches, and fuel%Fuse in
+        fire/FatesFuelMod.F90). Nothing resets them before the next day's fire model. The
+        entry can also be nonzero on a day only a non-moss patch burns;
       FATES_BURNFRAC = the site's burned area fraction per second, s-1. A grass patch can
         burn alone, so it does not say that moss burned.
   - FATES dynamics run on the first timestep of each day and history is filled right after
@@ -46,16 +56,19 @@ gate multiple, defaults to 100):
   1. Fire mortality only where live moss burns, on every record: moss
      FATES_MORTALITY_FIRE_CFLUX_PF is not nonzero on a day whose live-moss entry of
      FATES_FUEL_BURNT_BURNFRAC_FC is zero. An exact comparison: both sides are exactly
-     zero when nothing burns.
+     zero when nothing burns, and on a correct model the entry is nonzero at history time
+     wherever moss fire mortality is (see FATES_FUEL_BURNT_BURNFRAC_FC above).
   2. No gain on a fire day, on each day with moss fire mortality whose previous calendar
-     day also has a record: the relative plant loss net of recruits,
+     day also has a record with moss plants: the relative plant loss net of recruits,
          loss = 1 - (FATES_NPLANT_PF[D] - FATES_RECRUITMENT_PF[D] / 365) / FATES_NPLANT_PF[D-1],
      is not below -tol.
   3. Plant loss where the fire flux implies one, on the days check 2 judges: where the
      implied loss,
          implied = FATES_MORTALITY_FIRE_CFLUX_PF[D] x 86400 / FATES_VEGC_PF[D-1],
      is above the gate, loss is above tol. A day whose implied loss is above tol but not
-     above the gate is listed without being judged.
+     above the gate is listed without being judged. A day whose previous day has moss
+     plants but no moss carbon (FATES_VEGC_PF[D-1] <= 0) is a violation, since moss plants
+     cannot carry zero carbon, and the implied loss is not defined there.
   The implied loss is only an estimate of the plants lost. It weights each dead plant by
   its carbon and divides by the site's moss carbon, while loss counts plants. The two agree
   only when the burned plants carry the site-average moss carbon per plant, which under the
@@ -66,10 +79,14 @@ gate multiple, defaults to 100):
   site-average moss carbon per plant, and other deaths only add to the plant loss, so on a correct
   model check 3 can fail on a day only if the plants fire killed carried more than G times
   the site-average moss carbon per plant.
+  4. Fire mortality only on moss that existed the day before, on each day with moss fire
+     mortality whose previous calendar day also has a record: moss FATES_NPLANT_PF[D-1] is
+     above 0. Fire kills only plants that existed before the day's recruitment, so moss
+     fire mortality after a day with no moss plants is a defect; checks 2 and 3 do not
+     judge such a day, since loss is not defined there.
 
 A day with moss fire mortality but no record for its previous day (the first record, or one
-after a gap), or whose previous day has no moss plants or no moss carbon, is listed and not
-judged by checks 2 and 3. Check 1 judges every record.
+after a gap) is listed and not judged by checks 2, 3, and 4. Check 1 judges every record.
 
 The report gives, for information: the number of days with FATES_BURNFRAC nonzero; the
 number with the live-moss entry of FATES_FUEL_BURNT_BURNFRAC_FC nonzero, and the first such
@@ -209,8 +226,8 @@ def parse_args(argv):
     parser = argparse.ArgumentParser(
         description=(
             "Check, day by day on a moss run's daily history tape, that fire kills moss only where live moss burns: "
-            f"moss {FIELD_FIRE} is nonzero only on days whose live-moss (7th) entry of {FIELD_BURNT} is nonzero, and "
-            "on each day with moss fire mortality moss plants are not gained net of that day's recruits, and are "
+            f"moss {FIELD_FIRE} is nonzero only on days whose live-moss (7th) entry of {FIELD_BURNT} is nonzero and "
+            "only after a day with moss plants, and on each day with moss fire mortality moss plants are not gained net of that day's recruits, and are "
             "lost where the fire flux implies a loss above the gate."
         ),
         epilog=(
@@ -531,13 +548,13 @@ def previous_day(records, i):
 
 @dataclass
 class FireDay:
-    """A day with moss fire mortality, and what checks 2 and 3 make of it."""
+    """A day with moss fire mortality, and what checks 2, 3, and 4 make of it."""
 
     record: Record
     previous: object  # the previous day's Record, or None
-    loss: object  # relative plant loss net of recruits, or None if not judged
-    implied: object  # implied loss, or None if not judged
-    not_judged: object  # why checks 2 and 3 do not judge the day, or None
+    loss: object  # relative plant loss net of recruits, or None if not defined
+    implied: object  # implied loss, or None if not defined
+    not_judged: object  # why checks 2, 3, and 4 do not judge the day, or None
     note: str = ""
 
 
@@ -550,14 +567,15 @@ def fire_days(records):
         previous = previous_day(records, i)
         if previous is None:
             days.append(FireDay(current, None, None, None, "no record for the previous day"))
-        elif not previous.nplant > 0:
-            days.append(FireDay(current, previous, None, None, "the previous day has no moss plants"))
-        elif not previous.vegc > 0:
-            days.append(FireDay(current, previous, None, None, "the previous day has no moss carbon"))
-        else:
+            continue
+        # Both are left undefined where their denominator is not positive; check 4 and
+        # check 3 count those days as violations.
+        loss = implied = None
+        if previous.nplant > 0:
             loss = 1.0 - (current.nplant - current.recruits) / previous.nplant
-            implied = current.fire * SEC_PER_DAY / previous.vegc
-            days.append(FireDay(current, previous, loss, implied, None))
+            if previous.vegc > 0:
+                implied = current.fire * SEC_PER_DAY / previous.vegc
+        days.append(FireDay(current, previous, loss, implied, None))
     return days
 
 
@@ -577,30 +595,47 @@ def check_live_moss_burnt(records):
 
 @dataclass
 class LossResult:
-    judged: int  # days judged by check 2
-    gated: int  # of them, days whose implied loss is above the gate, judged by check 3
+    compared: int  # days with a previous-day record, judged by check 4
+    judged: int  # of them, days whose previous day has moss plants, judged by check 2
+    gated: int  # of those, days judged by check 3
     gains: list  # check 2 violations
     no_loss: list  # check 3 violations
     below_gate: list  # FireDays whose implied loss is above the tolerance but not above the gate
+    no_moss_before: list  # check 4 violations
+
+
+def add_note(d, note):
+    d.note = ", ".join(filter(None, (d.note, note)))
 
 
 def check_losses(days, tolerance, gate):
-    """Checks 2 and 3, on the days with moss fire mortality that can be judged."""
-    result = LossResult(0, 0, [], [], [])
+    """Checks 2, 3, and 4, on the days with moss fire mortality whose previous day has a record."""
+    result = LossResult(0, 0, 0, [], [], [], [])
     for d in days:
         if d.not_judged is not None:
             continue
+        result.compared += 1
+        if d.loss is None:
+            # Fire kills only plants that existed before the day's recruitment.
+            add_note(d, "no moss plants the day before")
+            result.no_moss_before.append(Violation(label=d.record.label, detail=describe_day(d)))
+            continue
         result.judged += 1
         if d.loss < -tolerance:
-            d.note = "gain"
+            add_note(d, "gain")
             result.gains.append(Violation(label=d.record.label, detail=describe_day(d)))
-        if d.implied > gate:
+        if d.implied is None:
+            # Moss plants cannot carry zero carbon, so the tape contradicts itself.
+            result.gated += 1
+            add_note(d, "moss plants but no moss carbon the day before")
+            result.no_loss.append(Violation(label=d.record.label, detail=describe_day(d)))
+        elif d.implied > gate:
             result.gated += 1
             if not d.loss > tolerance:
-                d.note = ", ".join(filter(None, (d.note, "no plant loss above the gate")))
+                add_note(d, "no plant loss above the gate")
                 result.no_loss.append(Violation(label=d.record.label, detail=describe_day(d)))
         elif d.implied > tolerance:
-            d.note = ", ".join(filter(None, (d.note, "implied loss below the gate, not judged by check 3")))
+            add_note(d, "implied loss below the gate, not judged by check 3")
             result.below_gate.append(d)
     return result
 
@@ -618,7 +653,12 @@ def describe_day(d):
     text += f", recruits {r.recruits:.6g} m-2"
     if d.not_judged is not None:
         return text + f"; not judged: {d.not_judged}"
-    return text + f"; relative loss net of recruits {d.loss:.6e}, implied loss {d.implied:.6e}"
+    if d.loss is None:
+        return text + "; relative loss net of recruits not defined (no moss plants the day before)"
+    text += f"; relative loss net of recruits {d.loss:.6e}"
+    if d.implied is None:
+        return text + f", implied loss not defined (previous day's {FIELD_VEGC} {d.previous.vegc:.6g})"
+    return text + f", implied loss {d.implied:.6e}"
 
 
 def list_violations(title, violations):
@@ -671,15 +711,16 @@ def report(records, nfiles, moss, spitfire_mode, tolerance, gate_multiple, singl
         f"({FIELD_NPLANT} - {FIELD_RECRUIT} / {DAYS_PER_YEAR:g}) / previous day's {FIELD_NPLANT}, >= -tolerance"
     )
     if not_judged:
-        print(f"  days with moss fire mortality not judged by checks 2 and 3: {len(not_judged)}")
+        print(f"  days with moss fire mortality and no record for the previous day, not judged by checks 2, 3, and 4: {len(not_judged)}")
     list_violations("violations", losses.gains)
     print(f"  violations: {len(losses.gains)}")
     failed |= bool(losses.gains)
     print()
 
     print(
-        f"Check 3, plant loss where the fire flux implies one: {losses.gated} days with implied loss, {FIELD_FIRE} x "
-        f"{SEC_PER_DAY:g} / previous day's {FIELD_VEGC}, above the gate; relative plant loss net of recruits > tolerance"
+        f"Check 3, plant loss where the fire flux implies one: {losses.gated} days judged, those whose implied loss, "
+        f"{FIELD_FIRE} x {SEC_PER_DAY:g} / previous day's {FIELD_VEGC}, is above the gate (relative plant loss net of "
+        f"recruits > tolerance) or whose previous day has moss plants but no moss carbon (a violation)"
     )
     print(f"  days with implied loss above the tolerance but not above the gate, not judged: {len(losses.below_gate)}")
     for d in losses.below_gate:
@@ -687,6 +728,15 @@ def report(records, nfiles, moss, spitfire_mode, tolerance, gate_multiple, singl
     list_violations("violations", losses.no_loss)
     print(f"  violations: {len(losses.no_loss)}")
     failed |= bool(losses.no_loss)
+    print()
+
+    print(
+        f"Check 4, fire mortality only on moss that existed the day before: {losses.compared} days judged; previous "
+        f"day's {FIELD_NPLANT} > 0"
+    )
+    list_violations("violations", losses.no_moss_before)
+    print(f"  violations: {len(losses.no_moss_before)}")
+    failed |= bool(losses.no_moss_before)
     print()
 
     print(f"Days with moss fire mortality ({len(days)}):")
@@ -700,10 +750,10 @@ def report(records, nfiles, moss, spitfire_mode, tolerance, gate_multiple, singl
     if not days:
         print(f"PASS: moss never has fire mortality ({len(live_moss)} days with live moss burnt, {len(burning)} days with {FIELD_BURNFRAC} nonzero).")
         return EXIT_PASS
-    counts = f"moss fire mortality on {len(days)} days; {losses.judged} judged by check 2, {losses.gated} by check 3"
+    counts = f"moss fire mortality on {len(days)} days; {losses.judged} judged by check 2, {losses.gated} by check 3, {losses.compared} by check 4"
     gaps = []
     if not_judged:
-        gaps.append(f"{len(not_judged)} day(s) with moss fire mortality could not be judged by checks 2 and 3")
+        gaps.append(f"{len(not_judged)} day(s) with moss fire mortality had no record for the previous day, so checks 2, 3, and 4 could not judge them")
     if losses.below_gate:
         gaps.append(f"{len(losses.below_gate)} day(s) had an implied loss above the tolerance but not above the gate, not judged by check 3")
     if gaps:

@@ -1,6 +1,6 @@
 # Moss fire mortality check
 
-SPITFIRE kills moss plants in proportion to the live-moss fuel it consumes: a moss cohort's fire mortality is its patch's burnt fraction of the live-moss fuel class, and the plants it kills are those in the patch's burned area. Survivors keep their leaf. `check_moss_fire.py` checks the consequences on a moss run's daily history tape, day by day: moss has fire mortality only on days the live-moss fuel class burns, and on each day with moss fire mortality, moss plants are not gained net of that day's recruits, and are lost wherever the carbon fire killed implies a clear loss. It also reports how often the site, the live-moss fuel, and moss plants burned. The module docstring gives the reasoning from the code behind every rule below.
+SPITFIRE kills moss plants in proportion to the live-moss fuel it consumes: a moss cohort's fire mortality is its patch's burnt fraction of the live-moss fuel class, and the plants it kills are those in the patch's burned area. Survivors keep their leaf. `check_moss_fire.py` checks the consequences on a moss run's daily history tape, day by day: moss has fire mortality only on days the live-moss fuel class burns and only after a day with moss plants, and on each day with moss fire mortality, moss plants are not gained net of that day's recruits, and are lost wherever the carbon fire killed implies a clear loss. It also reports how often the site, the live-moss fuel, and moss plants burned. The module docstring gives the reasoning from the code behind every rule below.
 
 ## Running it
 
@@ -30,13 +30,14 @@ conda run -n ctsm_pylib python /path/to/diagnostics/moss-overlay-fire/check_moss
 
 The checks:
 
-1. **Fire mortality only where live moss burns,** on every record: moss `FATES_MORTALITY_FIRE_CFLUX_PF` is not nonzero on a day whose live-moss entry of `FATES_FUEL_BURNT_BURNFRAC_FC` is zero. This is an exact comparison: both are exactly zero on a day nothing burns, and the live-moss entry sums non-negative terms, one per patch, so it is nonzero whenever a patch with a nonzero live-moss burnt fraction burns.
-2. **No gain on a fire day,** on each day with moss fire mortality whose previous calendar day also has a record: the relative plant loss net of recruits is not below −tolerance.
-3. **Plant loss where the fire flux implies one,** on the days check 2 judges: where the implied loss is above the gate (the gate multiple × the tolerance), the relative plant loss net of recruits is above the tolerance. A day whose implied loss is above the tolerance but not above the gate is listed without being judged.
+1. **Fire mortality only where live moss burns,** on every record: moss `FATES_MORTALITY_FIRE_CFLUX_PF` is not nonzero on a day whose live-moss entry of `FATES_FUEL_BURNT_BURNFRAC_FC` is zero. This is an exact comparison: both are exactly zero on a day nothing burns, and the live-moss entry sums non-negative terms, one per patch, so it is nonzero whenever a patch with a nonzero live-moss burnt fraction burns. Those fractions are still in place when history is written: `spawn_patches` leaves the burned patch's patch and fuel burnt fractions on its remaining area (at least 0.1% of it, since a day's disturbance is capped), the new patch starts with both at 0, and patch fusion area-weights both. Nothing resets them before the next day's fire model.
+2. **No gain on a fire day,** on each day with moss fire mortality whose previous calendar day also has a record with moss plants: the relative plant loss net of recruits is not below −tolerance.
+3. **Plant loss where the fire flux implies one,** on the days check 2 judges: where the implied loss is above the gate (the gate multiple × the tolerance), the relative plant loss net of recruits is above the tolerance. A day whose implied loss is above the tolerance but not above the gate is listed without being judged. A day whose previous day has moss plants but no moss carbon (`FATES_VEGC_PF` ≤ 0) is a violation, since moss plants cannot carry zero carbon, and the implied loss is not defined there.
+4. **Fire mortality only on moss that existed the day before,** on each day with moss fire mortality whose previous calendar day also has a record: that day's moss `FATES_NPLANT_PF` is above 0. The fire model sets each moss cohort's fire mortality before the day's recruitment, recruits start with none, and cohort fusion conserves plants × fire mortality, so fire kills only plants that existed when the day began. Moss fire mortality after a day with no moss plants is therefore a defect. Checks 2 and 3 do not judge such a day, since the plant loss is not defined there.
 
 The implied loss is only an estimate of the plants lost, hence the gate. It weights each dead plant by its carbon and divides by the site's moss carbon, while the plant loss counts plants. The two agree only when the burned plants carry the site-average moss carbon per plant, which under the moss overlay scales with mat height, so it differs wherever mats of different heights coexist; fire splits a moss patch, so they can. The carbon in the flux also leaves out reproductive tissue, which `FATES_VEGC_PF` includes.
 
-A day with moss fire mortality but no record for its previous day (the first record, or one after a gap in the tape), or whose previous day has no moss plants or no moss carbon, is listed and not judged by checks 2 and 3. Check 1 judges every record.
+A day with moss fire mortality but no record for its previous day (the first record, or one after a gap in the tape) is listed and not judged by checks 2, 3, and 4. Check 1 judges every record.
 
 `FATES_MORTALITY_PF` cannot show moss fire mortality: nothing sets the per-fire-type mortality it sums, for any PFT. That is why the check reads the fire carbon flux.
 
@@ -66,7 +67,7 @@ For each check, every violation is listed with its date and the values involved,
 
 Exit status:
 
-- 0: no violation. The last line says whether moss ever had fire mortality and, if it did, how many days checks 2 and 3 judged. It also says when a day with moss fire mortality could not be judged, and when a day's implied loss was above the tolerance but not above the gate.
+- 0: no violation. The last line says whether moss ever had fire mortality and, if it did, how many days checks 2, 3, and 4 judged. It also says when a day with moss fire mortality could not be judged for want of a record for its previous day, and when a day's implied loss was above the tolerance but not above the gate.
 - 1: at least one violation.
 - 2: the inputs were refused; the reason is printed.
 - 3: the script failed unexpectedly; the traceback is printed. This says nothing about the model either way.
