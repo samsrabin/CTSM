@@ -13,6 +13,8 @@ prefixes do not count as words.
 Usage: find_reflows.py [REV_OLD [REV_NEW]] [-- PATH...]
   With no revisions: compares HEAD with the working tree (staged and
   unstaged). With one revision REV: compares REV~1 with REV.
+Submodule pointers are skipped; run the tool inside a submodule to
+check its files.
 Exits 1 if anything is reported.
 """
 import difflib
@@ -81,7 +83,7 @@ def main(argv):
     else:
         old_rev, new_rev = argv[0], argv[1]
     top = git("rev-parse", "--show-toplevel").strip()
-    diff_args = ["diff", "--name-only", "--diff-filter=M", old_rev] + ([new_rev] if new_rev else []) + ["--", *paths]
+    diff_args = ["diff", "--name-only", "--diff-filter=M", "--ignore-submodules", old_rev] + ([new_rev] if new_rev else []) + ["--", *paths]
     status = 0
     for path in git(*diff_args).split():
         old_text = git("show", old_rev + ":" + path)
