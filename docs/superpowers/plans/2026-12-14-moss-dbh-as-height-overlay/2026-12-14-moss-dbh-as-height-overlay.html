@@ -136,7 +136,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <header class="page">
 <p class="page-title">Moss dbh-as-height overlay: Implementation Plan</p>
 <p class="tally"><strong>3</strong> done · <strong>6</strong> in progress · <strong>7</strong> to do</p>
-<div class="overall"><span class="meter big" role="img" aria-label="42 of 101 steps ticked" title="42 of 101 steps ticked (42%)"><span class="fill" style="width:41.58%"></span></span><span class="count">42 of 101 steps ticked</span></div>
+<div class="overall"><span class="meter big" role="img" aria-label="43 of 101 steps ticked" title="43 of 101 steps ticked (43%)"><span class="fill" style="width:42.57%"></span></span><span class="count">43 of 101 steps ticked</span></div>
 <p class="source-links"><a href="plan">Plan sources</a> · <a href="../../specs/2026-12-14-moss-dbh-as-height-overlay-design.md">Spec</a></p>
 <div class="buttons"><button type="button" id="expand-all">Expand all</button><button type="button" id="collapse-all">Collapse all</button></div>
 </header>
@@ -204,7 +204,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 </ul>
 </li>
-<li class="in-progress"><a class="toc-link" href="#task-5-height-falls-with-leaf"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 5: Height falls with leaf</span><span class="count">11/15</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-5-height-falls-with-leaf"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 5: Height falls with leaf</span><span class="count">12/15</span></a>
 <ul>
 <li class="done"><a class="toc-link" href="#step-0-check-the-call-and-its-outputs"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: check the call and its outputs</span><span class="count">1/1</span></a>
 </li>
@@ -222,7 +222,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 <li class="in-progress"><a class="toc-link" href="#step-7-system-tests"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Step 7: system tests</span><span class="count">1/2</span></a>
 </li>
-<li class="in-progress"><a class="toc-link" href="#task-5b-refuse-moss-parameter-files-that-break-the-height-and-crown-geometry"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 5b: Refuse moss parameter files that break the height and crown geometry</span><span class="count">4/6</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-5b-refuse-moss-parameter-files-that-break-the-height-and-crown-geometry"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 5b: Refuse moss parameter files that break the height and crown geometry</span><span class="count">5/6</span></a>
 <ul>
 <li class="done"><a class="toc-link" href="#step-0-check-the-list-of-geometry-conditions"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: check the list of geometry conditions</span><span class="count">1/1</span></a>
 </li>
@@ -234,7 +234,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 <li class="todo"><a class="toc-link" href="#step-4-review"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 4: review</span><span class="count">0/1</span></a>
 </li>
-<li class="todo"><a class="toc-link" href="#step-5-system-tests"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 5: system tests</span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-5-system-tests"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 5: system tests</span><span class="count">1/1</span></a>
 </li>
 </ul>
 </li>
@@ -908,7 +908,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </div>
 </details>
 <details class="sec" id="task-5-height-falls-with-leaf" data-status="in-progress" open>
-<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 5: Height falls with leaf</h3><span class="count">11/15</span><span class="meter mini" role="img" aria-label="11 of 15 steps ticked" title="11 of 15 steps ticked (73%)"><span class="fill" style="width:73.33%"></span></span></summary>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 5: Height falls with leaf</h3><span class="count">12/15</span><span class="meter mini" role="img" aria-label="12 of 15 steps ticked" title="12 of 15 steps ticked (80%)"><span class="fill" style="width:80.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-05.md">plan/task-05.md</a></p>
 <p>The overlay's central change: dbh follows leaf down as well as up, so a loss lowers the mat the same day and there is never a deficit to refill (spec §5.2). For moss, <code>EvaluateAndCorrectDBH</code> sets dbh from leaf with <code>dbh_from_bleaf</code> whenever the two disagree, in either direction; other PFTs keep the one-way <code>ForceDBH</code> push. The task also adds the standalone script that checks the overlay identity on history output (spec §5.8; Sam, 2026-12-14), which is deleted before merge (<a href="../2026-08-19-moss-grass-pft/plan/task-13.md">main-plan Task 13</a>).</p>
@@ -1031,7 +1031,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </div>
 </details>
 <details class="sec" id="task-5b-refuse-moss-parameter-files-that-break-the-height-and-crown-geometry" data-status="in-progress" open>
-<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 5b: Refuse moss parameter files that break the height and crown geometry</h3><span class="count">4/6</span><span class="meter mini" role="img" aria-label="4 of 6 steps ticked" title="4 of 6 steps ticked (67%)"><span class="fill" style="width:66.67%"></span></span></summary>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 5b: Refuse moss parameter files that break the height and crown geometry</h3><span class="count">5/6</span><span class="meter mini" role="img" aria-label="5 of 6 steps ticked" title="5 of 6 steps ticked (83%)"><span class="fill" style="width:83.33%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-05b.md">plan/task-05b.md</a></p>
 <p>Mostly mechanical work that extends <a href="#task-3-switch-moss-to-the-overlay" class="task-ref">Task 3</a>'s startup check in <code>FatesCheckParams</code> (<code>main/EDPftvarcon.F90</code>, the loop over non-vascular PFTs that refuses any leaf mode but 2): for each non-vascular PFT the run also stops unless <code>fates_allom_hmode</code> is 3 with <code>fates_allom_d2h1</code> 0.01 and <code>fates_allom_d2h2</code> 1, so that height in metres is dbh ÷ 100; unless <code>fates_allom_d2bl2 + fates_allom_blca_expnt_diff</code> is 0, the crown-area exponent; and unless <code>fates_allom_d2ca_coefficient_min</code> equals <code>_max</code>, so that crown area is a fixed footprint per plant whatever the site's spread (Sam, 2026-12-17). These are the settings that make a moss cohort's height and crown area the mat height and footprint its leaf carbon implies, and today nothing names a file that breaks them: the generator checks only <code>d2bl1 ÷ c2b</code>, the unit suites pin only the committed file's height settings, as test preconditions, and write their own crown-area values in memory, and the identity script, which would show only an unexplained mismatch, is deleted before merge. The moss file as committed passes, so no answer changes.</p>
@@ -1109,12 +1109,16 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </ul>
 </div>
 </details>
-<details class="sec" id="step-5-system-tests" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 5: system tests</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-5-system-tests" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 5: system tests</h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-05b-step-05.md">plan/task-05b-step-05.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 5 (Sam): system tests.</strong> Expected: no test changes answers. Any FATES moss test starting past <code>FatesCheckParams</code> shows the moss file passes the new checks.</li>
+<li class="task-list-item checked"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 5 (Sam): system tests.</strong> Expected: no test changes answers. Any FATES moss test starting past <code>FatesCheckParams</code> shows the moss file passes the new checks.
+<ul>
+<li><strong>Done (Sam, 2026-12-18):</strong> the closed-mat test and the nocomp cold-start moss test (<code>SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel</code>, testmods <code>clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2MossClosedMat</code> and <code>…--clm-FatesALP2BareGrassMoss</code>), built at CTSM <code>ef72cde9d</code> (FATES <code>159b3eeb4</code>), in <code>tests_1218-095754de</code>, pass every step, NLCOMP and BASELINE against <a href="#task-5-height-falls-with-leaf" class="task-ref">Task 5</a>'s run included: no answer changes. Both runs got past <code>FatesCheckParams</code>, so the source tree's moss file and the closed-mat test's file pass the new checks.</li>
+</ul>
+</li>
 </ul>
 </div>
 </details>
