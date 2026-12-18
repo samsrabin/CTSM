@@ -99,7 +99,8 @@ FATES_MOSS_SELFSHADE_TURNOVER_PF is not 0 is also a violation. A FATES_MOSS_TREE
 above the limit is not by itself one: within the rounding band the recorded value can sit
 just above the limit while the rate read one at or below it, and outside the band a
 treelai above the limit with no loss already fails check 2 or 4. On a FATES-SP run the
-flag changes nothing, since the SP check already requires the loss to be 0.
+flag changes nothing, since the SP check already requires the loss to be 0. A refusal (exit 2)
+stops the script before this check, so it was then not evaluated.
 
 Check on a FATES-SP run: FATES_MOSS_TREELAI_PF and FATES_MOSS_SELFSHADE_TURNOVER_PF are
 exactly 0 on every record; a non-finite value is a violation.
