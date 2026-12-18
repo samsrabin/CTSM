@@ -136,7 +136,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <header class="page">
 <p class="page-title">Moss dbh-as-height overlay: Implementation Plan</p>
 <p class="tally"><strong>3</strong> done · <strong>7</strong> in progress · <strong>6</strong> to do</p>
-<div class="overall"><span class="meter big" role="img" aria-label="47 of 103 steps ticked" title="47 of 103 steps ticked (46%)"><span class="fill" style="width:45.63%"></span></span><span class="count">47 of 103 steps ticked</span></div>
+<div class="overall"><span class="meter big" role="img" aria-label="49 of 103 steps ticked" title="49 of 103 steps ticked (48%)"><span class="fill" style="width:47.57%"></span></span><span class="count">49 of 103 steps ticked</span></div>
 <p class="source-links"><a href="plan">Plan sources</a> · <a href="../../specs/2026-12-14-moss-dbh-as-height-overlay-design.md">Spec</a></p>
 <div class="buttons"><button type="button" id="expand-all">Expand all</button><button type="button" id="collapse-all">Collapse all</button></div>
 </header>
@@ -260,7 +260,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 </ul>
 </li>
-<li class="in-progress"><a class="toc-link" href="#task-7-self-shading-turnover-eq-4"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 7: Self-shading turnover (Eq. 4)</span><span class="count">7/12</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-7-self-shading-turnover-eq-4"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 7: Self-shading turnover (Eq. 4)</span><span class="count">9/12</span></a>
 <ul>
 <li class="done"><a class="toc-link" href="#step-0-check-the-lai"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: check the LAI</span><span class="count">1/1</span></a>
 </li>
@@ -276,13 +276,13 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 <li class="done"><a class="toc-link" href="#step-6-system-tests"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 6: system tests</span><span class="count">1/1</span></a>
 </li>
-<li class="in-progress"><a class="toc-link" href="#task-7b-record-moss-leaf-loss-diagnostics-as-the-leaf-actually-removed"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 7b: Record moss leaf-loss diagnostics as the leaf actually removed</span><span class="count">1/5</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-7b-record-moss-leaf-loss-diagnostics-as-the-leaf-actually-removed"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 7b: Record moss leaf-loss diagnostics as the leaf actually removed</span><span class="count">3/5</span></a>
 <ul>
 <li class="done"><a class="toc-link" href="#step-0-define-the-split"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: define the split</span><span class="count">1/1</span></a>
 </li>
-<li class="todo"><a class="toc-link" href="#step-1-tests-3"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: tests</span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-1-tests-3"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 1: tests</span><span class="count">1/1</span></a>
 </li>
-<li class="todo"><a class="toc-link" href="#step-2-implement"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: implement</span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-2-implement"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 2: implement</span><span class="count">1/1</span></a>
 </li>
 <li class="todo"><a class="toc-link" href="#step-3-review"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: review</span><span class="count">0/1</span></a>
 </li>
@@ -1269,7 +1269,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </div>
 </details>
 <details class="sec" id="task-7-self-shading-turnover-eq-4" data-status="in-progress" open>
-<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 7: Self-shading turnover (Eq. 4)</h3><span class="count">7/12</span><span class="meter mini" role="img" aria-label="7 of 12 steps ticked" title="7 of 12 steps ticked (58%)"><span class="fill" style="width:58.33%"></span></span></summary>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 7: Self-shading turnover (Eq. 4)</h3><span class="count">9/12</span><span class="meter mini" role="img" aria-label="9 of 12 steps ticked" title="9 of 12 steps ticked (75%)"><span class="fill" style="width:75.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-07.md">plan/task-07.md</a></p>
 <p>A second loss, the one that limits standing biomass: when a moss cohort's LAI per crown area exceeds <code>LAI_lim</code>, it loses <code>exp(l_coef × (LAI − LAI_lim)) − 1</code> of its leaf per day; at or below <code>LAI_lim</code> the loss is 0, not negative (companion design, &quot;Self-shading turnover&quot;). <code>LAI_lim</code> is 2.4 and <code>l_coef</code> 0.014. The LAI is the cohort's <code>treelai</code>, which at turnover time holds the previous day's end-of-day value (<code>wrap_update_hlmfates_dyn</code>'s <code>call canopy_summarization(this%fates(nc)%nsites, &amp;</code> in <code>clmfates_interfaceMod.F90</code>, and <code>UpdateCohortLAI</code>'s <code>call  tree_lai_sai(leaf_c, currentCohort%pft, currentCohort%c_area, currentCohort%n, …</code> in <code>EDCanopyStructureMod.F90</code>); a one-day lag in a loss that acts on a slowly growing mat is accepted.</p>
@@ -1361,7 +1361,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </div>
 </details>
 <details class="sec" id="task-7b-record-moss-leaf-loss-diagnostics-as-the-leaf-actually-removed" data-status="in-progress" open>
-<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 7b: Record moss leaf-loss diagnostics as the leaf actually removed</h3><span class="count">1/5</span><span class="meter mini" role="img" aria-label="1 of 5 steps ticked" title="1 of 5 steps ticked (20%)"><span class="fill" style="width:20.00%"></span></span></summary>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 7b: Record moss leaf-loss diagnostics as the leaf actually removed</h3><span class="count">3/5</span><span class="meter mini" role="img" aria-label="3 of 5 steps ticked" title="3 of 5 steps ticked (60%)"><span class="fill" style="width:60.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-07b.md">plan/task-07b.md</a></p>
 <p>A correction to the diagnostics of Tasks 6 and 7, with no change to the leaf a moss cohort loses (Sam, 2026-12-18). <code>MossMaintTurnover</code> (<code>FatesMossGrowthMod</code>) records the day's stress loss and self-shading loss as each rate × the leaf before turnover, and the longevity loss as the rest of the day's leaf turnover, floored at 0. On a day when <code>PRTMaintTurnover</code>'s leaf floor (<code>moss_leaf_floor</code>) cuts the day's loss short, the leaf removed is less than the fractions imply, so the stress and self-shading diagnostics, and the history fields <code>FATES_MOSS_STRESS_TURNOVER_PF</code> and <code>FATES_MOSS_SELFSHADE_TURNOVER_PF</code> built from them, record more than was removed; where the leaf removed is less than the stress and self-shading losses alone, the three no longer sum to the leaf turnover, and otherwise the longevity loss absorbs the whole cut. After this task each diagnostic records its share of the leaf actually removed, in proportion to its daily fraction, so that on every day the three sum to that day's leaf turnover.</p>
@@ -1389,13 +1389,13 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </ul>
 </div>
 </details>
-<details class="sec" id="step-1-tests-3" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: tests</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-1-tests-3" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 1: tests</h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-07b-step-01.md">plan/task-07b-step-01.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item">
-<p><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (test-writing agent).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first. In <code>test_MossMaintTurnover.pf</code>, through <code>MossMaintTurnover</code> alone, whose interface does not change, so the tests compile against today's code:</p>
+<li class="task-list-item checked">
+<p><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 1 (test-writing agent).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first. In <code>test_MossMaintTurnover.pf</code>, through <code>MossMaintTurnover</code> alone, whose interface does not change, so the tests compile against today's code:</p>
 <ul>
 <li><strong>A floor day with all three fractions non-zero and distinct:</strong> each diagnostic equals its fraction's share of the leaf removed, as this task's split defines it (the leaf removed being the leaf before turnover − <code>moss_leaf_floor</code>), and the three sum to the leaf turnover the day added. The existing understory-in-drought setup at <code>treelai_beyond_leaf</code> is such a day. This test replaces <code>mossMaintTurnover_extraLossExceedsLeaf_zeroLongevityLoss</code>, whose assertion that the longevity loss is exactly 0 on that day is what the split changes (it becomes about 2.5e-7 kgC); its check that leaf ends at the floor is kept. Here the stress and self-shading fractions alone exceed the whole leaf.</li>
 <li><strong>A floor day where the stress and self-shading fractions alone do not reach the cap but the summed fractions do,</strong> the regime in which today's longevity loss absorbs the whole cut: the same three shares and the same sum. Use the understory-in-drought setup at <code>treelai_test</code> (longevity 1/730, stress 0.01, self-shading exp(0.065) − 1 ≈ 0.0672) with leaf = 1.0844 × <code>moss_leaf_floor</code>, as a named constant whose comment derives the window it sits in from 1 − (summed fractions) &lt; <code>moss_leaf_floor</code> ÷ leaf ≤ 1 − (stress + self-shading fractions), i.e. leaf ÷ <code>moss_leaf_floor</code> in [1.08361, 1.08522). Red-first: today's code records stress as its rate × leaf, above its share, and longevity as the whole remainder, below its share. Without this test, an overwrite gated on today's remainder going negative, rather than on the scale being below 1, passes every other test.</li>
@@ -1408,12 +1408,12 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </ul>
 </div>
 </details>
-<details class="sec" id="step-2-implement" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 2: implement</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-2-implement" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 2: implement</h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-07b-step-02.md">plan/task-07b-step-02.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 2 (implementer).</strong> Implement the split this task's text defines, without changing the leaf removed on any day: add the optional <code>leaf_turnover_scale</code> output to <code>PRTMaintTurnover</code> and <code>MaintTurnoverSimpleRetranslocation</code>, set at the cap only for <code>carbon12_element</code>, and to 0 where the uncapped removal is 0 so that it is never 0 ÷ 0, with a one-line code comment that moss's single leaf age class is what lets the one capped position's scale apply to the whole leaf; pass it from <code>MossMaintTurnover</code>, and overwrite the three diagnostics there only when it is below 1, leaving today's three statements untouched so that non-floor values stay bit-for-bit. Update <code>MossMaintTurnover</code>'s comment on why the longevity remainder can fall below zero, since a floor day no longer reaches it. Do not edit a test file. Unit suites, build, commit FATES. The test-writing agent, re-dispatched, then runs any mutations <a href="#step-1-tests-3" class="task-ref">Step 1</a>'s green-throughout assertions owe against that commit; then review, and commit CTSM.</li>
+<li class="task-list-item checked"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 2 (implementer).</strong> Implement the split this task's text defines, without changing the leaf removed on any day: add the optional <code>leaf_turnover_scale</code> output to <code>PRTMaintTurnover</code> and <code>MaintTurnoverSimpleRetranslocation</code>, set at the cap only for <code>carbon12_element</code>, and to 0 where the uncapped removal is 0 so that it is never 0 ÷ 0, with a one-line code comment that moss's single leaf age class is what lets the one capped position's scale apply to the whole leaf; pass it from <code>MossMaintTurnover</code>, and overwrite the three diagnostics there only when it is below 1, leaving today's three statements untouched so that non-floor values stay bit-for-bit. Update <code>MossMaintTurnover</code>'s comment on why the longevity remainder can fall below zero, since a floor day no longer reaches it. Do not edit a test file. Unit suites, build, commit FATES. The test-writing agent, re-dispatched, then runs any mutations <a href="#step-1-tests-3" class="task-ref">Step 1</a>'s green-throughout assertions owe against that commit; then review, and commit CTSM.</li>
 </ul>
 </div>
 </details>
