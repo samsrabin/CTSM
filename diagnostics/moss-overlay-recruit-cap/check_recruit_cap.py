@@ -217,7 +217,7 @@ def parse_args(argv):
         "--expect-full",
         action="store_true",
         help=(
-            f"also count as a violation any record before the first-burn cutoff whose moss {FIELD_CROWNAREA} is below "
+            f"also count as a violation any record before the first-burn cutoff that has no moss patch area or whose moss {FIELD_CROWNAREA} is below "
             f"{FIELD_PATCHAREA} x (1 - tolerance). For a run that starts with a moss mat covering its patch, such as "
             f"the closed-mat moss test. The cutoff is the first record whose live-moss class of {FIELD_BURN} is "
             "nonzero; it and later records are not judged"
@@ -720,7 +720,7 @@ def report(records, nfiles, moss, tolerance, single, expect_full):
                 "it on not judged"
             )
         fill = check_fill(judged, tolerance)
-        print(f"  {fill.judged} records judged; {FIELD_CROWNAREA} >= {FIELD_PATCHAREA} x (1 - tolerance)")
+        print(f"  {fill.judged} records judged; {FIELD_PATCHAREA} > 0 and {FIELD_CROWNAREA} >= {FIELD_PATCHAREA} x (1 - tolerance)")
         if fill.smallest is not None:
             print(f"  smallest ratio of crown area to patch area among them: {fill.smallest[0]:.12g} on {fill.smallest[1]}")
         list_violations("violations", fill.violations)
