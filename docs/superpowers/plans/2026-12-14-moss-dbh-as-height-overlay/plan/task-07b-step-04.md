@@ -6,8 +6,8 @@
     - `SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss` (the nocomp cold start)
     - `ERS_Ld731_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_gnu.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss` (restart)
     - `SMS_Ld5_D_Mmpi-serial.1x1_ALP2.I2000Clm60FatesSpRsGs.derecho_intel.clm-FatesColdSatPhen--clm-FatesNvp--clm-FatesALP2BareMoss` (SP, where turnover never runs)
-  - **Command (Step 0, 2026-12-18),** from the top of the checkout. `<HASH>` is a placeholder: the orchestrator replaces it with the short hash of the CTSM commit carrying this task's work when it records the task's commit range before Step 3.
+  - **Command (Step 0, 2026-12-18),** from the top of the checkout.
 
     ```
-    ./run_sys_tests -t SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2MossClosedMat SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss ERS_Ld731_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_gnu.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss SMS_Ld5_D_Mmpi-serial.1x1_ALP2.I2000Clm60FatesSpRsGs.derecho_intel.clm-FatesColdSatPhen--clm-FatesNvp--clm-FatesALP2BareMoss --compare moss-dbh-as-height-overlay.5f008409e --generate moss-dbh-as-height-overlay.<HASH> --walltime 01:00:00
+    ./run_sys_tests -t SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2MossClosedMat SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss ERS_Ld731_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_gnu.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss SMS_Ld5_D_Mmpi-serial.1x1_ALP2.I2000Clm60FatesSpRsGs.derecho_intel.clm-FatesColdSatPhen--clm-FatesNvp--clm-FatesALP2BareMoss --compare moss-dbh-as-height-overlay.5f008409e --generate moss-dbh-as-height-overlay.01cdd583a --walltime 01:00:00
     ```
