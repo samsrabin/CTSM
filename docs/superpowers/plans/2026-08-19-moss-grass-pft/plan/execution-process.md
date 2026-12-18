@@ -11,6 +11,7 @@ The main session is the **orchestrator**. For each task, in order:
    and the expected outcome of each. **Running those CTSM-FATES tests is part of Sam's
    review** — Sam may run them or skip them. Do not start the next task until Sam
    approves.
+   Immediately before presenting it, record in the task's step that Sam runs for review the short hashes of the last commit before the task started and of the last commit carrying the task's work, in both CTSM and FATES, so Sam can diff the task as a range; the commit that records them is excluded. For a task with no FATES commits, say so and give the FATES pointer instead (Sam, 2026-12-18).
 
 ### Standing verification rule (every task)
 
