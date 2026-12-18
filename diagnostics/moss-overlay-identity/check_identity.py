@@ -327,7 +327,10 @@ def record_dates(dataset, path):
         raise Refusal(f"{path}: time has no units")
 
     def day_of(value):
-        return cftime.num2date(value, units, calendar)
+        try:
+            return cftime.num2date(value, units, calendar)
+        except ValueError as error:
+            raise Refusal(f"{path}: cannot parse time units {units!r} with calendar {calendar!r}: {error}") from error
 
     all_instantaneous = all(is_instantaneous(dataset[name]) for name in FIELDS)
     if all_instantaneous:
@@ -390,7 +393,8 @@ def open_history(path):
 
 
 def read_file(path, moss):
-    """Records with moss crown area, and the number of records skipped for having none."""
+    """Records with moss crown area, the number of records skipped for having none, and the
+    number of grid cells on the tape."""
     with open_history(path) as dataset:
         require_fields(dataset, path)
         if dataset.sizes.get(DIM_PFT) != moss.npft:
@@ -428,7 +432,8 @@ def read_file(path, moss):
                         over_cap=bool(over_cap[cell]),
                     )
                 )
-        return records, skipped
+        cells = int(np.prod([dataset.sizes[dim] for dim in dataset[FIELD_HEIGHT].dims if dim != "time"]))
+        return records, skipped, cells
 
 
 def relative_mismatch(leaf_height, moss_height):
@@ -449,9 +454,8 @@ def label(record, multiple_cells):
     return f"{record.date} cell {record.cell}" if multiple_cells else record.date
 
 
-def report(records, skipped, moss, tolerance):
+def report(records, skipped, moss, tolerance, multiple_cells):
     """Print the listing and summary; return the exit status."""
-    multiple_cells = len({r.cell for r in records}) > 1
     print(f"Parameter file: {moss.path}")
     print(f"Moss PFT {moss.pft}; rho = {moss.rho:.6g} kgC m-3; fates_allom_dbh_maxheight = {moss.dbh_maxheight:g} cm")
     print(f"Tolerance on the relative mismatch: {tolerance:g}")
@@ -487,14 +491,16 @@ def main(argv=None):
         moss = read_moss_params(read_lnd_in(args.lnd_in, args.paramfile))
         records = []
         skipped = 0
+        most_cells = 0
         for path in args.history_files:
             try:
-                file_records, file_skipped = read_file(path, moss)
+                file_records, file_skipped, file_cells = read_file(path, moss)
             except (OSError, RuntimeError) as error:
                 # netCDF4 raises these when a damaged file's data are read, after opening.
                 raise Refusal(f"cannot read history file {path}: {error}") from error
             records.extend(file_records)
             skipped += file_skipped
+            most_cells = max(most_cells, file_cells)
         # Over all files together: one file of a run may hold no moss while others do.
         if not records:
             raise Refusal(
@@ -502,7 +508,8 @@ def main(argv=None):
                 f"({skipped} skipped), so there is nothing to compare; is this a moss run?"
             )
         records.sort(key=lambda r: (r.date, r.cell))
-        return report(records, skipped, moss, args.tolerance)
+        # Label records by cell whenever a tape has several, even if moss is in only one.
+        return report(records, skipped, moss, args.tolerance, multiple_cells=most_cells > 1)
     except Refusal as refusal:
         print(f"REFUSED: {refusal}", file=sys.stderr)
         return EXIT_REFUSED
