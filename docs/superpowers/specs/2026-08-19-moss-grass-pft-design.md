@@ -301,6 +301,7 @@ All in FATES `fire/` plus the biomass routing points:
   individual mortality — regrowth from storage stands in for regrowth from surviving
   fragments. The `moss_fines` litter pool burns per the dead-moss class's `frac_burnt`,
   alongside the existing burnt-litter accounting.
+  *(Amended 2026-12-18. Moss no longer defoliates without mortality. Under the dbh-as-height overlay, `CalculatePostFireMortality` gives a non-vascular cohort a fire mortality equal to the live-moss class's `frac_burnt` and a `fraction_crown_burned` of 1, so `fire_litter_fluxes` burns the dead plants' leaf, sapwood, structure, and reproductive carbon to the atmosphere and sends their fine-root and storage carbon (both zero under the overlay) to litter. Moss survivors lose nothing: `SurvivorLeafBurnFrac` gives a non-vascular PFT a leaf burn fraction of 0. Fire therefore lowers moss cover through plant number, and cover recovers through recruitment rather than regrowth (`docs/superpowers/specs/2026-12-14-moss-dbh-as-height-overlay-design.md` §5.5).)*
 - **Moss does NOT inherit grass's 0.8 maximum burn fraction.** Grass is capped by a
   hardcoded `max_grass_frac = 0.8` applied to the live-grass fuel class only, on the stated
   grounds that "we can't ever kill all of the grass" — FATES gives no mechanism beyond that.
@@ -309,6 +310,7 @@ All in FATES `fire/` plus the biomass routing points:
   tuning without a code change. Grass's cap is untouched. Because moss cohort
   `leaf_burn_frac` is keyed off the live-moss class's `frac_burnt`, the cohort-level
   combustion inherits this limit automatically.
+  *(Amended 2026-12-18. Two statements above are untrue. A moss mat cannot burn off completely: after the caps, `CalculateFuelBurnt` scales every fuel class's burnt fraction by `1 − SF_val_miner_total`, so at most 0.945 of the live moss burns at the moss file's mineral fraction of 0.055. And moss cohort combustion no longer runs through `leaf_burn_frac`: under the dbh-as-height overlay the live-moss `frac_burnt`, capped and then scaled, is moss's fire mortality, so the cap and the mineral scaling bound the fraction of a moss cohort's plants that die in a burn (overlay spec §5.5).)*
 
 ## 7. CTSM–FATES interface
 

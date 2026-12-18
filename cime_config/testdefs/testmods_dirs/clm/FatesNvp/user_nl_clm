@@ -217,6 +217,16 @@ hist_fincl1 += 'SOILLIQ'
 hist_fincl1 += 'SOILICE'
 hist_fincl1 += 'SOILPSI'
 
+! Carbon flux from plants killed by fire, per PFT. SPITFIRE kills moss plants in
+! proportion to the live moss it consumes, and this is the per-PFT field that isolates that
+! mortality (FATES_MORTALITY_CFLUX_PF, above, includes it among all causes). Because of an
+! upstream FATES defect, nothing currently sets the per-fire-type mortality that
+! FATES_MORTALITY_PF and the fire size-class mortality fields sum, so for now they read
+! zero for fire. It is registered active, but the I2000Clm60Fates nocomp entries, the only
+! tests where fire runs, empty their tapes through clm/Fates and so need it named.
+
+hist_fincl1 += 'FATES_MORTALITY_FIRE_CFLUX_PF'
+
 ! Second history tape (written as h1), 12-hourly with one model year per file, to check
 ! that the moss wetness proxies change within the day.
 !
