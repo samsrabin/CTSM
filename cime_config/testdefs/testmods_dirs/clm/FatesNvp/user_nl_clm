@@ -92,6 +92,13 @@ hist_fincl1 += 'FATES_MORTALITY_TERMINATION_PF'
 hist_fincl1 += 'FATES_LAI_PF'
 hist_fincl1 += 'FATES_SAI_PF'
 
+! Plant number per m2 land area by size class and PFT. Moss dbh is the mat's height in cm,
+! so the moss entries show whether any moss is above fates_allom_dbh_maxheight: there
+! height stops following dbh while leaf does not, and moss leaf and moss height stop being
+! one quantity. The field is registered inactive, so this line is what turns it on.
+
+hist_fincl1 += 'FATES_NPLANT_SZPF'
+
 ! RAIN is a CLM field rather than a FATES one, and the only non-FATES variable this
 ! testmod asks for. It is here because the moss wetness proxy's canopy ingredient is
 ! CTSM's canopy liquid content, which exists only because rain was intercepted by the canopy: whether
