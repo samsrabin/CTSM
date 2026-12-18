@@ -24,7 +24,14 @@ naming the reason when one fails:
     interval lies within one day. Over a longer mean the two sides differ wherever moss
     cover changes;
   - the moss PFT has one crown footprint (fates_allom_d2ca_coefficient_min equal to _max),
-    without which A, and therefore rho, is not defined.
+    without which A, and therefore rho, is not defined;
+  - at least one record has moss crown area, since otherwise nothing is compared and a
+    tape without moss would pass.
+It also refuses inputs it cannot read or parse, naming the file.
+
+One more condition is needed for the two heights to agree: every mat is below the moss
+fates_allom_dbh_maxheight. A run that breaks it is not refused; the records where moss may
+be above the cap are marked instead (over-cap, below).
 
 Two kinds of listed record are marked, and a marked record does not fail the check:
   - over-cap: moss has plants (FATES_NPLANT_SZPF > 0) in a size class whose upper edge is
@@ -41,9 +48,9 @@ leaves leaf within 1e-9 kgC of its target per plant, which is 2e-6 relative for 
 mat at a footprint of 0.005 m2 and rho of 5 kgC m-3, and exceeds 1e-5 only for mats under
 0.4 cm. The comparison assumes a double-precision tape.
 
-Exit status: 0 if no unmarked record is above the tolerance (including when no record has
-moss crown area; the summary says how many were checked); 1 if any unmarked record is
-above it; 2 if the inputs were refused.
+Exit status: 0 if no unmarked record is above the tolerance; 1 if any unmarked record is
+above it; 2 if the inputs were refused; 3 if the script itself failed unexpectedly (the
+traceback is printed), which says nothing about the identity.
 
 Run with the ctsm_pylib Python (needs numpy, xarray, netCDF4, and cftime).
 """
@@ -52,6 +59,7 @@ import json
 import os
 import re
 import sys
+import traceback
 from dataclasses import dataclass
 
 import cftime
@@ -75,6 +83,7 @@ DAY_EDGE_SLACK = 1e-6
 EXIT_PASS = 0
 EXIT_FAIL = 1
 EXIT_REFUSED = 2
+EXIT_ERROR = 3
 
 FIELD_HEIGHT = "FATES_MOSS_HEIGHT"
 FIELD_LEAF = "FATES_LEAFC_PF"
@@ -82,6 +91,13 @@ FIELD_CROWN = "FATES_CROWNAREA_PF"
 FIELD_BURN = "FATES_FUEL_BURNT_BURNFRAC_FC"
 FIELD_NPLANT = "FATES_NPLANT_SZPF"
 FIELDS = (FIELD_HEIGHT, FIELD_LEAF, FIELD_CROWN, FIELD_BURN, FIELD_NPLANT)
+
+# Coordinate variables the check reads besides the fields.
+COORDINATES = ("time", "fates_levscls", "fates_pftmap_levscpf", "fates_scmap_levscpf")
+
+# What reading or parsing a malformed or unreadable input raises, from open(), json,
+# netCDF4, and xarray. These become refusals naming the file; anything else is unexpected.
+READ_ERRORS = (OSError, ValueError, RuntimeError, UnicodeDecodeError)
 
 DIM_PFT = "fates_levpft"
 DIM_FUEL = "fates_levfuel"
@@ -137,9 +153,11 @@ def parse_args(argv):
             "fates_allom_dbh_maxheight, and 'burn' if the live-moss entry of "
             "FATES_FUEL_BURNT_BURNFRAC_FC is nonzero and the height from leaf is below "
             "FATES_MOSS_HEIGHT, the sign a fire that defoliates moss gives. Exit status: 0 "
-            "if no unmarked record is above the tolerance, 1 if one is, 2 if the inputs "
+            "if no unmarked record is above the tolerance; 1 if one is; 2 if the inputs "
             "were refused, with the reason (for example more than one non-vascular PFT, a "
-            "FATES-SP run, or a record that is not one day's values). Where the tape has "
+            "FATES-SP run, a record that is not one day's values, no record with moss "
+            "crown area, or a file that cannot be read); 3 if the script failed "
+            "unexpectedly, which says nothing about the identity. Where the tape has "
             "more than one grid cell, records are labeled with the cell's index over the "
             "flattened spatial dimensions. See the module docstring for the reasoning."
         ),
@@ -216,7 +234,10 @@ def read_lnd_in(path, paramfile_override):
     """Refuse an SP run, and return the parameter file path to use."""
     if not os.path.isfile(path):
         raise Refusal(f"lnd_in not found: {path}")
-    clm_inparm = read_namelist_group(path, "clm_inparm")
+    try:
+        clm_inparm = read_namelist_group(path, "clm_inparm")
+    except READ_ERRORS as error:
+        raise Refusal(f"cannot read lnd_in {path}: {error}") from error
     if "use_fates_sp" not in clm_inparm:
         raise Refusal(f"{path} has no use_fates_sp in &clm_inparm, so whether this is a FATES-SP run is unknown")
     if fortran_logical("use_fates_sp", clm_inparm["use_fates_sp"]):
@@ -242,6 +263,8 @@ def read_parameter(path, name):
             return np.ravel(np.ma.filled(dataset[name][:]))
     except KeyError as error:
         raise Refusal(f"{path} has no parameter {name}") from error
+    except READ_ERRORS as error:
+        raise Refusal(f"cannot read FATES parameter file {path}: {error}") from error
 
 
 def read_moss_params(path):
@@ -281,9 +304,9 @@ def read_moss_params(path):
 
 
 def require_fields(dataset, path):
-    missing = [name for name in FIELDS if name not in dataset]
+    missing = [name for name in FIELDS + COORDINATES if name not in dataset]
     if missing:
-        raise Refusal(f"{path} lacks {', '.join(missing)}; the check reads {', '.join(FIELDS)}")
+        raise Refusal(f"{path} lacks {', '.join(missing)}; the check reads {', '.join(FIELDS + COORDINATES)}")
 
 
 def is_instantaneous(variable):
@@ -359,9 +382,16 @@ def over_cap_entries(dataset, moss):
     ]
 
 
+def open_history(path):
+    try:
+        return xr.open_dataset(path, decode_times=False)
+    except READ_ERRORS as error:
+        raise Refusal(f"cannot open history file {path}: {error}") from error
+
+
 def read_file(path, moss):
     """Records with moss crown area, and the number of records skipped for having none."""
-    with xr.open_dataset(path, decode_times=False) as dataset:
+    with open_history(path) as dataset:
         require_fields(dataset, path)
         if dataset.sizes.get(DIM_PFT) != moss.npft:
             raise Refusal(f"{path} has {dataset.sizes.get(DIM_PFT)} PFTs but {moss.path} has {moss.npft}; is it the run's parameter file?")
@@ -436,12 +466,9 @@ def report(records, skipped, moss, tolerance):
         print()
 
     print(f"Records checked: {len(records)}; skipped for having no moss crown area: {skipped}")
-    if records:
-        worst = max(records, key=lambda r: np.inf if np.isnan(r.mismatch) else r.mismatch)
-        marks = f" ({', '.join(worst.marks())})" if worst.marks() else ""
-        print(f"Largest mismatch: {worst.mismatch:.3e} on {label(worst, multiple_cells)}{marks}")
-    else:
-        print("No record had moss crown area, so nothing was compared.")
+    worst = max(records, key=lambda r: np.inf if np.isnan(r.mismatch) else r.mismatch)
+    marks = f" ({', '.join(worst.marks())})" if worst.marks() else ""
+    print(f"Largest mismatch: {worst.mismatch:.3e} on {label(worst, multiple_cells)}{marks}")
     print(f"Above the tolerance and marked burn: {sum(r.burn for r in failing)}")
     print(f"Above the tolerance and marked over-cap: {sum(r.over_cap for r in failing)}")
     unmarked = [r for r in failing if not r.marks()]
@@ -450,10 +477,7 @@ def report(records, skipped, moss, tolerance):
     if unmarked:
         print("FAIL: the identity is broken on an unmarked record.")
         return EXIT_FAIL
-    if not records:
-        print("PASS, vacuously: no record was compared.")
-    else:
-        print("PASS: the identity holds on every unmarked record.")
+    print("PASS: the identity holds on every unmarked record.")
     return EXIT_PASS
 
 
@@ -464,14 +488,29 @@ def main(argv=None):
         records = []
         skipped = 0
         for path in args.history_files:
-            file_records, file_skipped = read_file(path, moss)
+            try:
+                file_records, file_skipped = read_file(path, moss)
+            except (OSError, RuntimeError) as error:
+                # netCDF4 raises these when a damaged file's data are read, after opening.
+                raise Refusal(f"cannot read history file {path}: {error}") from error
             records.extend(file_records)
             skipped += file_skipped
+        # Over all files together: one file of a run may hold no moss while others do.
+        if not records:
+            raise Refusal(
+                f"no record in the {len(args.history_files)} history file(s) has moss crown area "
+                f"({skipped} skipped), so there is nothing to compare; is this a moss run?"
+            )
+        records.sort(key=lambda r: (r.date, r.cell))
+        return report(records, skipped, moss, args.tolerance)
     except Refusal as refusal:
         print(f"REFUSED: {refusal}", file=sys.stderr)
         return EXIT_REFUSED
-    records.sort(key=lambda r: (r.date, r.cell))
-    return report(records, skipped, moss, args.tolerance)
+    except Exception:  # pylint: disable=broad-except
+        # A crash must not read as a broken identity (1) or a refusal (2).
+        traceback.print_exc()
+        print("ERROR: the script failed unexpectedly; this says nothing about the identity.", file=sys.stderr)
+        return EXIT_ERROR
 
 
 if __name__ == "__main__":

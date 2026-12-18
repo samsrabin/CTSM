@@ -6,10 +6,10 @@ In moss, dbh is the mat's height in cm and leaf carbon per plant is linear in it
 
 ## Running it
 
-Use the `ctsm_pylib` Python (it needs numpy, xarray, netCDF4, and cftime):
+Use the `ctsm_pylib` conda environment (the script needs numpy, xarray, netCDF4, and cftime):
 
 ```
-/glade/work/samrabin/conda-envs/ctsm_pylib/bin/python check_identity.py LND_IN HISTORY_FILE [HISTORY_FILE ...] [--paramfile FILE] [--tolerance TOL]
+conda run -n ctsm_pylib python check_identity.py LND_IN HISTORY_FILE [HISTORY_FILE ...] [--paramfile FILE] [--tolerance TOL]
 ```
 
 - `LND_IN` is the run's `lnd_in`. The script reads `use_fates_sp` from it and, unless `--paramfile` is given, the FATES parameter file from `fates_paramfile`.
@@ -19,7 +19,7 @@ Use the `ctsm_pylib` Python (it needs numpy, xarray, netCDF4, and cftime):
 For example, from a test's run directory:
 
 ```
-/glade/work/samrabin/conda-envs/ctsm_pylib/bin/python /path/to/diagnostics/moss-overlay-identity/check_identity.py lnd_in *.clm2.h0a.*.nc
+conda run -n ctsm_pylib python /path/to/diagnostics/moss-overlay-identity/check_identity.py lnd_in *.clm2.h0a.*.nc
 ```
 
 ## When the comparison holds, and what the script refuses
@@ -30,9 +30,11 @@ The two quantities agree only when all of these are true, and the script refuses
 - **The run is not FATES-SP** (`use_fates_sp` false in `lnd_in`).
 - **Every record holds one day's values:** either the fields are instantaneous, or their averaging interval lies within one day. Over a mean of several days the two sides differ wherever moss cover changes.
 
-It also refuses when the moss crown footprint is not a single value, when the history file's PFT count differs from the parameter file's, and when a field it reads is missing.
+They also need every mat to be below the moss `fates_allom_dbh_maxheight`, above which height stops following dbh while leaf does not. The script does not refuse a run that breaks this; it marks the records where moss may be above the cap instead (over-cap, below).
 
-Records whose moss crown area is zero are skipped and counted.
+Records whose moss crown area is zero are skipped and counted, but the script refuses a set of history files in which no record has moss crown area, since then nothing is compared and a tape without moss would pass. The test is over all the files together, so one file without moss in a run where others have it is not refused.
+
+It also refuses when the moss crown footprint is not a single value, when the history file's PFT count differs from the parameter file's, when a field it reads is missing, and when the `lnd_in`, the parameter file, or a history file cannot be read or parsed.
 
 ## What it reports
 
@@ -45,9 +47,10 @@ It then prints the number of records checked and skipped, the largest mismatch a
 
 Exit status:
 
-- 0: no unmarked record is above the tolerance. This includes a run in which no record had moss crown area; the summary then says that nothing was compared.
+- 0: no unmarked record is above the tolerance.
 - 1: at least one unmarked record is above the tolerance.
-- 2: the inputs were refused.
+- 2: the inputs were refused; the reason is printed.
+- 3: the script failed unexpectedly; the traceback is printed. This says nothing about the identity either way.
 
 ## Choosing the tolerance
 
