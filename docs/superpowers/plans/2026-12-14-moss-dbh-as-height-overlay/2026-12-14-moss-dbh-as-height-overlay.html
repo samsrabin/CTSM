@@ -136,7 +136,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <header class="page">
 <p class="page-title">Moss dbh-as-height overlay: Implementation Plan</p>
 <p class="tally"><strong>3</strong> done · <strong>7</strong> in progress · <strong>6</strong> to do</p>
-<div class="overall"><span class="meter big" role="img" aria-label="49 of 103 steps ticked" title="49 of 103 steps ticked (48%)"><span class="fill" style="width:47.57%"></span></span><span class="count">49 of 103 steps ticked</span></div>
+<div class="overall"><span class="meter big" role="img" aria-label="50 of 103 steps ticked" title="50 of 103 steps ticked (49%)"><span class="fill" style="width:48.54%"></span></span><span class="count">50 of 103 steps ticked</span></div>
 <p class="source-links"><a href="plan">Plan sources</a> · <a href="../../specs/2026-12-14-moss-dbh-as-height-overlay-design.md">Spec</a></p>
 <div class="buttons"><button type="button" id="expand-all">Expand all</button><button type="button" id="collapse-all">Collapse all</button></div>
 </header>
@@ -260,7 +260,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 </ul>
 </li>
-<li class="in-progress"><a class="toc-link" href="#task-7-self-shading-turnover-eq-4"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 7: Self-shading turnover (Eq. 4)</span><span class="count">9/12</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-7-self-shading-turnover-eq-4"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 7: Self-shading turnover (Eq. 4)</span><span class="count">10/12</span></a>
 <ul>
 <li class="done"><a class="toc-link" href="#step-0-check-the-lai"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: check the LAI</span><span class="count">1/1</span></a>
 </li>
@@ -276,7 +276,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 <li class="done"><a class="toc-link" href="#step-6-system-tests"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 6: system tests</span><span class="count">1/1</span></a>
 </li>
-<li class="in-progress"><a class="toc-link" href="#task-7b-record-moss-leaf-loss-diagnostics-as-the-leaf-actually-removed"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 7b: Record moss leaf-loss diagnostics as the leaf actually removed</span><span class="count">3/5</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-7b-record-moss-leaf-loss-diagnostics-as-the-leaf-actually-removed"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 7b: Record moss leaf-loss diagnostics as the leaf actually removed</span><span class="count">4/5</span></a>
 <ul>
 <li class="done"><a class="toc-link" href="#step-0-define-the-split"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: define the split</span><span class="count">1/1</span></a>
 </li>
@@ -286,7 +286,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 <li class="todo"><a class="toc-link" href="#step-3-review"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 3: review</span><span class="count">0/1</span></a>
 </li>
-<li class="todo"><a class="toc-link" href="#step-4-system-tests"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 4: system tests</span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-4-system-tests"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 4: system tests</span><span class="count">1/1</span></a>
 </li>
 </ul>
 </li>
@@ -1269,7 +1269,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </div>
 </details>
 <details class="sec" id="task-7-self-shading-turnover-eq-4" data-status="in-progress" open>
-<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 7: Self-shading turnover (Eq. 4)</h3><span class="count">9/12</span><span class="meter mini" role="img" aria-label="9 of 12 steps ticked" title="9 of 12 steps ticked (75%)"><span class="fill" style="width:75.00%"></span></span></summary>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 7: Self-shading turnover (Eq. 4)</h3><span class="count">10/12</span><span class="meter mini" role="img" aria-label="10 of 12 steps ticked" title="10 of 12 steps ticked (83%)"><span class="fill" style="width:83.33%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-07.md">plan/task-07.md</a></p>
 <p>A second loss, the one that limits standing biomass: when a moss cohort's LAI per crown area exceeds <code>LAI_lim</code>, it loses <code>exp(l_coef × (LAI − LAI_lim)) − 1</code> of its leaf per day; at or below <code>LAI_lim</code> the loss is 0, not negative (companion design, &quot;Self-shading turnover&quot;). <code>LAI_lim</code> is 2.4 and <code>l_coef</code> 0.014. The LAI is the cohort's <code>treelai</code>, which at turnover time holds the previous day's end-of-day value (<code>wrap_update_hlmfates_dyn</code>'s <code>call canopy_summarization(this%fates(nc)%nsites, &amp;</code> in <code>clmfates_interfaceMod.F90</code>, and <code>UpdateCohortLAI</code>'s <code>call  tree_lai_sai(leaf_c, currentCohort%pft, currentCohort%c_area, currentCohort%n, …</code> in <code>EDCanopyStructureMod.F90</code>); a one-day lag in a loss that acts on a slowly growing mat is accepted.</p>
@@ -1361,7 +1361,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </div>
 </details>
 <details class="sec" id="task-7b-record-moss-leaf-loss-diagnostics-as-the-leaf-actually-removed" data-status="in-progress" open>
-<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 7b: Record moss leaf-loss diagnostics as the leaf actually removed</h3><span class="count">3/5</span><span class="meter mini" role="img" aria-label="3 of 5 steps ticked" title="3 of 5 steps ticked (60%)"><span class="fill" style="width:60.00%"></span></span></summary>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 7b: Record moss leaf-loss diagnostics as the leaf actually removed</h3><span class="count">4/5</span><span class="meter mini" role="img" aria-label="4 of 5 steps ticked" title="4 of 5 steps ticked (80%)"><span class="fill" style="width:80.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-07b.md">plan/task-07b.md</a></p>
 <p>A correction to the diagnostics of Tasks 6 and 7, with no change to the leaf a moss cohort loses (Sam, 2026-12-18). <code>MossMaintTurnover</code> (<code>FatesMossGrowthMod</code>) records the day's stress loss and self-shading loss as each rate × the leaf before turnover, and the longevity loss as the rest of the day's leaf turnover, floored at 0. On a day when <code>PRTMaintTurnover</code>'s leaf floor (<code>moss_leaf_floor</code>) cuts the day's loss short, the leaf removed is less than the fractions imply, so the stress and self-shading diagnostics, and the history fields <code>FATES_MOSS_STRESS_TURNOVER_PF</code> and <code>FATES_MOSS_SELFSHADE_TURNOVER_PF</code> built from them, record more than was removed; where the leaf removed is less than the stress and self-shading losses alone, the three no longer sum to the leaf turnover, and otherwise the longevity loss absorbs the whole cut. After this task each diagnostic records its share of the leaf actually removed, in proportion to its daily fraction, so that on every day the three sum to that day's leaf turnover.</p>
@@ -1426,12 +1426,12 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </ul>
 </div>
 </details>
-<details class="sec" id="step-4-system-tests" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 4: system tests</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-4-system-tests" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 4: system tests</h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-07b-step-04.md">plan/task-07b-step-04.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4 (Sam): system tests.</strong> Expected: every test passes NLCOMP and its baseline comparison bit-for-bit, with field lists unchanged, so no field changes in any test, <code>FATES_MOSS_STRESS_TURNOVER_PF</code>, <code>FATES_MOSS_SELFSHADE_TURNOVER_PF</code>, and <code>FATES_MOSS_LONGEVITY_TURNOVER_PF</code> included. No floor day occurs in any of these tests at the parameters in force (<a href="#step-0-define-the-split" class="task-ref">Step 0</a>, 2026-12-18): a moss cohort enters turnover with at least 1e-10 kgC of leaf, since the previous day's termination culls any with less and moss grazing is 0 in these tests, so the floor binds only on a day whose leaf turnover fractions sum to 0.9 or more, against about 0.007 at most in these runs (longevity 1/550, Eq. 3 at most 0.005, and Eq. 4 zero). The floor-day split is therefore pinned only by <a href="#step-1-tests-3" class="task-ref">Step 1</a>'s unit tests. On every other day the code computing the three diagnostics is today's, untouched, which is what makes a bit-for-bit pass the expected outcome rather than rounding-level differences. The comparison baseline was built at CTSM <code>5f008409e</code>, before CTSM <code>6a8bf4f0d</code> moved the moss leaf-loss wiring from <code>EDMainMod</code> into <code>MossMaintTurnover</code>, a move meant to change no answers, which no system test has yet checked; a bit-for-bit pass confirms that move too. Any difference is a finding, and attributing it to the move or to this task means rerunning the same tests at <code>6a8bf4f0d</code>. No new script is needed, and none of the existing ones needs rerunning: the verdict is the baseline comparison, against runs on which <code>check_identity.py</code>, <code>check_stress_turnover.py</code>, and <code>check_selfshade_turnover.py</code> already passed.
+<li class="task-list-item checked"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 4 (Sam): system tests.</strong> Expected: every test passes NLCOMP and its baseline comparison bit-for-bit, with field lists unchanged, so no field changes in any test, <code>FATES_MOSS_STRESS_TURNOVER_PF</code>, <code>FATES_MOSS_SELFSHADE_TURNOVER_PF</code>, and <code>FATES_MOSS_LONGEVITY_TURNOVER_PF</code> included. No floor day occurs in any of these tests at the parameters in force (<a href="#step-0-define-the-split" class="task-ref">Step 0</a>, 2026-12-18): a moss cohort enters turnover with at least 1e-10 kgC of leaf, since the previous day's termination culls any with less and moss grazing is 0 in these tests, so the floor binds only on a day whose leaf turnover fractions sum to 0.9 or more, against about 0.007 at most in these runs (longevity 1/550, Eq. 3 at most 0.005, and Eq. 4 zero). The floor-day split is therefore pinned only by <a href="#step-1-tests-3" class="task-ref">Step 1</a>'s unit tests. On every other day the code computing the three diagnostics is today's, untouched, which is what makes a bit-for-bit pass the expected outcome rather than rounding-level differences. The comparison baseline was built at CTSM <code>5f008409e</code>, before CTSM <code>6a8bf4f0d</code> moved the moss leaf-loss wiring from <code>EDMainMod</code> into <code>MossMaintTurnover</code>, a move meant to change no answers, which no system test has yet checked; a bit-for-bit pass confirms that move too. Any difference is a finding, and attributing it to the move or to this task means rerunning the same tests at <code>6a8bf4f0d</code>. No new script is needed, and none of the existing ones needs rerunning: the verdict is the baseline comparison, against runs on which <code>check_identity.py</code>, <code>check_stress_turnover.py</code>, and <code>check_selfshade_turnover.py</code> already passed.
 <ul>
 <li>
 <p><strong>Tests (<a href="#step-0-define-the-split" class="task-ref">Step 0</a>, 2026-12-18):</strong> the four <a href="#task-7-self-shading-turnover-eq-4" class="task-ref">Task 7</a> ran, which hold this task's whole baseline:</p>
@@ -1446,6 +1446,9 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <p><strong>Command (<a href="#step-0-define-the-split" class="task-ref">Step 0</a>, 2026-12-18),</strong> from the top of the checkout.</p>
 <pre><code>./run_sys_tests -t SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2MossClosedMat SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss ERS_Ld731_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_gnu.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss SMS_Ld5_D_Mmpi-serial.1x1_ALP2.I2000Clm60FatesSpRsGs.derecho_intel.clm-FatesColdSatPhen--clm-FatesNvp--clm-FatesALP2BareMoss --compare moss-dbh-as-height-overlay.5f008409e --generate moss-dbh-as-height-overlay.$(git rev-parse --short HEAD) --walltime 01:00:00
 </code></pre>
+</li>
+<li>
+<p><strong>Result (Sam, 2026-12-18):</strong> the four tests above, built at CTSM <code>3d3621ab3</code> (FATES <code>c805d62d8</code>; model code identical to the task's last commit, <code>01cdd583a</code>), in <code>tests_1218-134033de</code>, compared against <code>moss-dbh-as-height-overlay.5f008409e</code> and generating <code>moss-dbh-as-height-overlay.3d3621ab3</code>. Every phase of every test passes, NLCOMP and the baseline comparison included, so all four are bit-for-bit with <a href="#task-7-self-shading-turnover-eq-4" class="task-ref">Task 7</a>'s baseline, which also shows that CTSM <code>6a8bf4f0d</code>'s move of the moss leaf-loss wiring changed no answers. The ERS test passes its restart comparison.</p>
 </li>
 </ul>
 </li>
