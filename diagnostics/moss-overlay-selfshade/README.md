@@ -7,17 +7,24 @@ A moss cohort whose leaf area per crown area (`treelai`) exceeds a limit LAI_lim
 Use the `ctsm_pylib` conda environment (the script needs numpy, xarray, netCDF4, and cftime):
 
 ```
-conda run -n ctsm_pylib python check_selfshade_turnover.py LND_IN HISTORY_FILE [HISTORY_FILE ...] [--paramfile FILE] [--tolerance TOL]
+conda run -n ctsm_pylib python check_selfshade_turnover.py LND_IN HISTORY_FILE [HISTORY_FILE ...] [--expect-inactive] [--paramfile FILE] [--tolerance TOL]
 ```
 
 - `LND_IN` is the run's `lnd_in`. The script reads LAI_lim and l_coef from it (`fates_moss_selfshade_lai_lim` and `fates_moss_selfshade_coef`), along with `use_fates_moss`, `use_fates_sp`, `use_fates_ed_st3`, and, unless `--paramfile` is given, the FATES parameter file from `fates_paramfile`.
 - The history files must hold one record per day and carry `FATES_MOSS_SELFSHADE_TURNOVER_PF`, `FATES_MOSS_TREELAI_PF`, `FATES_NPLANT_PF`, `FATES_LAI_PF`, `FATES_CROWNAREA_PF`, `FATES_LEAFC_PF`, `FATES_RECRUITMENT_PF`, `FATES_MOSS_DCUM_PF`, and `FATES_NPLANT_SZPF`; a FATES-SP run needs only the first three. With the `FatesNvp` testmod these are the daily `*.clm2.h0a.*.nc` files.
 - `--tolerance` sets the relative error above which a day fails check 1 or check 3. The default is 1e-9 on a double-precision tape and 1e-5 if any field read is single precision.
+- `--expect-inactive` is for runs whose plan expectation is that Eq. 4 never acts, such as the default-parameter nocomp moss tests. With it, a record anywhere on the tape whose moss `FATES_MOSS_SELFSHADE_TURNOVER_PF` is not 0 is a violation. It changes nothing on a FATES-SP run, whose check already requires the loss to be 0.
 
-For example, from a test's run directory:
+For example, from a test's run directory, on a run where Eq. 4 is meant to act (or where nothing is expected either way), and on a FATES-SP run:
 
 ```
 conda run -n ctsm_pylib python /path/to/diagnostics/moss-overlay-selfshade/check_selfshade_turnover.py lnd_in *.clm2.h0a.*.nc
+```
+
+and on a run where Eq. 4 is expected never to act:
+
+```
+conda run -n ctsm_pylib python /path/to/diagnostics/moss-overlay-selfshade/check_selfshade_turnover.py --expect-inactive lnd_in *.clm2.h0a.*.nc
 ```
 
 ## What it checks
@@ -35,7 +42,9 @@ The script checks the recorded diagnostic (rate × leaf, which `MossMaintTurnove
 3. **Per-day fraction:** wherever r(`FATES_MOSS_TREELAI_PF`) > 0, the day's fraction `FATES_MOSS_SELFSHADE_TURNOVER_PF` × 86400 ÷ `FATES_NPLANT_PF`, divided by the previous day's `FATES_LEAFC_PF` ÷ `FATES_NPLANT_PF`, equals r computed from the `lnd_in` values. The comparison is per plant because the day's mortality lowers the plant count between the leaf the loss acts on and the day's record, while a plant's leaf is unchanged from the previous day's record to the moment of the loss.
 4. **After the window, one direction only:** on a record with moss whose `FATES_MOSS_TREELAI_PF` is above LAI_lim by more than rounding, `FATES_MOSS_SELFSHADE_TURNOVER_PF` is above 0, since a crown-area-weighted mean above the limit means some cohort it averages was above it and lost leaf. The other direction does not follow there: a mean at or below the limit can hide a cohort above it.
 
-The report also gives, for information, the largest `FATES_MOSS_TREELAI_PF` and the number of days with non-zero self-shading loss, in the window and on the whole tape. A pass on a run where Eq. 4 never acted on a judged day in the window says so in its last line: that is expected at default parameters and makes the pass vacuous for a run meant to exercise Eq. 4.
+The report also gives, for information, the largest `FATES_MOSS_TREELAI_PF` and the number of days with non-zero self-shading loss, in the window and on the whole tape. The last line of a pass always gives the counts of days with non-zero loss. Without `--expect-inactive`, a pass on a run where Eq. 4 never acted on a judged day in the window says so in its last line, since that makes the pass vacuous for a run meant to exercise Eq. 4.
+
+With `--expect-inactive`, a record anywhere on the tape whose moss `FATES_MOSS_SELFSHADE_TURNOVER_PF` is not 0 is also a violation, and a pass says that the loss was 0 on every record. A `FATES_MOSS_TREELAI_PF` above LAI_lim is not by itself a violation: within the rounding band the recorded value can sit just above the limit while the rate read one at or below it, and outside the band a value above the limit with no loss already fails check 2 or 4.
 
 ### A FATES-SP run
 
@@ -63,8 +72,8 @@ For each check, every violation is listed with its date and the values involved.
 
 Exit status:
 
-- 0: no violation. The last line says so when check 1 compared no day or Eq. 4 never acted on a judged day in the window.
-- 1: at least one violation.
+- 0: no violation. On a run with dynamics the last line gives the number of days with non-zero self-shading loss, out of the days with moss, in the window and on the whole tape, and with `--expect-inactive` says that the loss was 0 on every record. It also says when check 1 compared no day; when Eq. 4 never acted on a day judged in the window, so check 3 compared nothing (not said with `--expect-inactive`, which is meant for such runs); and when Eq. 4 acted but check 3 compared nothing, because every such day lacked a previous day with moss and leaf in the window (for example the run's first day).
+- 1: at least one violation, including, with `--expect-inactive`, any record with non-zero moss `FATES_MOSS_SELFSHADE_TURNOVER_PF`.
 - 2: the inputs were refused; the reason is printed.
 - 3: the script failed unexpectedly; the traceback is printed. This says nothing about the model either way.
 

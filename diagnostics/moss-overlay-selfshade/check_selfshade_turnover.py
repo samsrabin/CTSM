@@ -90,7 +90,16 @@ the two records are consecutive days that both have moss:
 The report also gives, for information, the largest FATES_MOSS_TREELAI_PF and the number of
 days with non-zero self-shading loss, in the window and on the whole tape, and says whether
 Eq. 4 acted at all, so that a run at default parameters that unexpectedly crossed the
-limit, or a run meant to exercise Eq. 4 where it never acted, shows.
+limit, or a run meant to exercise Eq. 4 where it never acted, shows. The last line of a
+pass always carries those counts of days with non-zero loss.
+
+With --expect-inactive, meant for runs whose plan expectation is that Eq. 4 never acts
+(the default-parameter nocomp moss tests), a record anywhere on the tape whose moss
+FATES_MOSS_SELFSHADE_TURNOVER_PF is not 0 is also a violation. A FATES_MOSS_TREELAI_PF
+above the limit is not by itself one: within the rounding band the recorded value can sit
+just above the limit while the rate read one at or below it, and outside the band a
+treelai above the limit with no loss already fails check 2 or 4. On a FATES-SP run the
+flag changes nothing, since the SP check already requires the loss to be 0.
 
 Check on a FATES-SP run: FATES_MOSS_TREELAI_PF and FATES_MOSS_SELFSHADE_TURNOVER_PF are
 exactly 0 on every record; a non-finite value is a violation.
@@ -288,6 +297,15 @@ def parse_args(argv):
             "are not one per day, a missing or non-finite field, no moss, or evidence of more than one moss cohort "
             "before the first moss recruitment); 3 if the script failed unexpectedly, which says nothing about the "
             "model. See the module docstring for the reasoning."
+        ),
+    )
+    parser.add_argument(
+        "--expect-inactive",
+        action="store_true",
+        help=(
+            f"also count as a violation any record whose moss {FIELD_SELFSHADE} is not 0, anywhere on the tape. "
+            "For runs whose plan expectation is that Eq. 4 never acts, such as the default-parameter nocomp moss "
+            "tests. Changes nothing on a FATES-SP run, whose check already requires the loss to be 0"
         ),
     )
     parser.add_argument(
@@ -836,10 +854,12 @@ def print_header(records, nfiles, moss, params, single):
     print(f"Records: {len(records)} from {nfiles} file(s), {records[0].label} to {records[-1].label}")
 
 
-def report_sp(records, nfiles, moss, params, single):
+def report_sp(records, nfiles, moss, params, single, expect_inactive):
     """Print the FATES-SP report; return the exit status."""
     print_header(records, nfiles, moss, params, single)
     print("FATES-SP run: turnover never runs, so both moss self-shading fields must be exactly 0 on every record")
+    if expect_inactive:
+        print("--expect-inactive adds nothing here: the SP check already requires the loss to be 0")
     print(f"Records with moss ({FIELD_NPLANT} > 0): {sum(r.has_moss for r in records)}")
     print()
     violations = [
@@ -858,7 +878,17 @@ def report_sp(records, nfiles, moss, params, single):
     return EXIT_PASS
 
 
-def report_dynamics(records, window, rest, nfiles, moss, params, tolerance, lai_rel_err, single):
+def check_inactive(records):
+    """The --expect-inactive check: every record's moss self-shading loss is exactly 0."""
+    # Written so that a non-finite value counts as not 0.
+    return [
+        Violation(label=r.label, detail=f"{FIELD_SELFSHADE} {r.selfshade:.6g}, {FIELD_TREELAI} {r.treelai:.9g}")
+        for r in records
+        if not r.selfshade == 0
+    ]
+
+
+def report_dynamics(records, window, rest, nfiles, moss, params, tolerance, lai_rel_err, single, expect_inactive):
     """Print the report for a run with dynamics; return the exit status."""
     print_header(records, nfiles, moss, params, single)
     print(f"Relative tolerance: {tolerance:g}; recorded treelai's relative rounding allowed: {lai_rel_err:g}")
@@ -929,10 +959,22 @@ def report_dynamics(records, window, rest, nfiles, moss, params, tolerance, lai_
         print("Check 4, after the window: no records after the window")
     print()
 
+    if expect_inactive:
+        inactive = check_inactive(records)
+        print(
+            f"Expect-inactive check (--expect-inactive): {len(records)} records on the whole tape; "
+            f"{FIELD_SELFSHADE} exactly 0 on each"
+        )
+        list_violations("violations", inactive)
+        print(f"  violations: {len(inactive)}")
+        failed |= bool(inactive)
+        print()
+
     window_activity = activity(window)
+    tape_activity = activity(records)
     print("Eq. 4 activity (information):")
     describe_activity("in the window", window_activity, params)
-    describe_activity("whole tape", activity(records), params)
+    describe_activity("whole tape", tape_activity, params)
     print()
 
     if failed:
@@ -941,19 +983,26 @@ def report_dynamics(records, window, rest, nfiles, moss, params, tolerance, lai_
     gaps = []
     if carry.compared == 0:
         gaps.append("nothing compared in check 1")
-    if nonzero.with_rate == 0:
+    # With --expect-inactive a pass has already confirmed that Eq. 4 never acted, which is
+    # what that run is meant to show, so an empty check 3 is not a gap there.
+    if nonzero.with_rate == 0 and not expect_inactive:
         largest = window_activity.largest_treelai
         gaps.append(
             f"Eq. 4 never acted on a day judged in the window (largest {FIELD_TREELAI} there {largest[0]:.6g}, "
-            f"LAI_lim {params.lai_lim:g}), so check 3 compared nothing: expected at default parameters, vacuous "
-            "for a run meant to exercise Eq. 4"
+            f"LAI_lim {params.lai_lim:g}), so check 3 compared nothing: vacuous for a run meant to exercise Eq. 4"
         )
-    elif fractions.compared == 0:
+    elif fractions.compared == 0 and nonzero.with_rate > 0:
         gaps.append("nothing compared in check 3")
+    counts = (
+        f"non-zero self-shading loss on {len(window_activity.nonzero_loss)} of {window_activity.with_moss} days "
+        f"with moss in the window, {len(tape_activity.nonzero_loss)} of {tape_activity.with_moss} on the whole tape"
+    )
+    if expect_inactive:
+        counts += f"; --expect-inactive: {FIELD_SELFSHADE} is 0 on every record, so Eq. 4 did not act"
     if gaps:
-        print(f"PASS, but with {'; '.join(gaps)}; see above.")
+        print(f"PASS, but with {'; '.join(gaps)}; see above ({counts}).")
     else:
-        print("PASS: every judged day is within the tolerance.")
+        print(f"PASS: every judged day is within the tolerance ({counts}).")
     return EXIT_PASS
 
 
@@ -987,7 +1036,7 @@ def main(argv=None):
         if is_sp:
             if not any(r.has_moss for r in records):
                 raise Refusal(f"no record in the {nfiles} history file(s) has moss ({FIELD_NPLANT} > 0), so the zeros would say nothing")
-            return report_sp(records, nfiles, moss, params, single)
+            return report_sp(records, nfiles, moss, params, single, args.expect_inactive)
 
         window, rest = split_at_recruitment(records)
         if not any(r.has_moss for r in window):
@@ -1004,7 +1053,9 @@ def main(argv=None):
         if tolerance is None:
             tolerance = TOLERANCE_SINGLE if single else TOLERANCE_DOUBLE
         lai_rel_err = LAI_REL_ERR_SINGLE if single else LAI_REL_ERR_DOUBLE
-        return report_dynamics(records, window, rest, nfiles, moss, params, tolerance, lai_rel_err, single)
+        return report_dynamics(
+            records, window, rest, nfiles, moss, params, tolerance, lai_rel_err, single, args.expect_inactive
+        )
     except Refusal as refusal:
         print(f"REFUSED: {refusal}", file=sys.stderr)
         return EXIT_REFUSED
