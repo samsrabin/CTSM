@@ -50,17 +50,15 @@ checked. A model that recorded the diagnostic but never passed the rate on as
 extra_leaf_turnover would pass.
 
 The checks need one moss cohort, and moss recruitment ends that. A recruit cohort starts
-with d_cum 0, cannot fuse with older cohorts on the day it is recruited, and counts in
-the plant-weighted
+with d_cum 0, cannot fuse with older cohorts on the day it is recruited, and counts in the plant-weighted
 FATES_MOSS_DCUM_PF and in FATES_NPLANT_PF while carrying its own count and its own stress
-loss; recruits that survive may stay separate cohorts with counts of their own. So the
-checks judge only the window of records before the first record with moss recruitment
+loss; recruits that survive may stay separate cohorts with counts of their own. So the checks
+judge only the window of records before the first record with moss recruitment
 (FATES_RECRUITMENT_PF > 0 for moss), and the report gives the window's last date and the
 number of records left out. On a run that recruits moss in its first year the window
-cannot see the next stress run, the next year's reset, or, in an ERS test, continuity
-across the restart (which CIME's COMPARE_base_rest covers). The one exception is a reset
-on the first recruitment day itself, which check 1 still judges (see check_dcum_steps).
-After the window the report
+cannot see the next stress run, the next year's reset, or, in an ERS test,
+continuity across the restart (which CIME's COMPARE_base_rest covers). The one exception is a reset
+on the first recruitment day itself, which check 1 still judges (see check_dcum_steps). After the window the report
 lists each stress run's start, peak count, and reset date, read from the plant-weighted
 count; that listing is approximate, unchecked, and does not affect the exit status.
 
@@ -675,8 +673,8 @@ def check_dcum_steps(window, rest):
     # cohorts only with each other), and FATES_NPP_PF counts only cohorts that are not new
     # (update_history_dyn), so positive NPP on D proves the old moss cohort is there and is
     # its NPP. FATES_MOSS_DCUM_PF sums recruits at 0 with it, so a reset gives exactly 0,
-    # and a missed one gives about the old count, the recruits being few plants against the
-    # old cohort's. The other direction is not judged: NPP <= 0 with a count of 0 is also
+    # and a missed one gives a non-zero value (the old cohort's count, diluted by the
+    # recruits' plants). The other direction is not judged: NPP <= 0 with a count of 0 is also
     # what a terminated old cohort gives, and NPP can be exactly 0 on a live cohort.
     if window and rest:
         previous, current = window[-1], rest[0]
@@ -872,11 +870,11 @@ def report(records, window, rest, nfiles, moss, stress, tolerance, single):
 
     steps = check_dcum_steps(window, rest)
     print(
-        f"Check 1, d_cum steps: {steps.stress_days} stress days and {steps.resets} resets checked; "
+        f"Check 1, d_cum steps: stress days checked: {steps.stress_days}, resets checked: {steps.resets}; "
         "FATES_MOSS_DCUM_PF is the previous day's + 1 if FATES_NPP_PF <= 0, else 0"
     )
     if steps.first_recruitment_judged:
-        print(f"  the resets include the first recruitment day, {rest[0].label}, judged for a reset only")
+        print(f"  the first recruitment day, {rest[0].label}, is among the resets checked (judged for a reset only)")
     list_violations("violations", steps.violations)
     print(f"  violations: {len(steps.violations)}")
     failed |= bool(steps.violations)
