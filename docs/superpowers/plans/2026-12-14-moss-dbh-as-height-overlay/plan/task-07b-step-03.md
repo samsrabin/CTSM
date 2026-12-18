@@ -1,3 +1,3 @@
-#### Step 3: verify
+#### Step 3: review
 
-- [ ] **Step 3 (Sam, during review).** Expected: no shared field changes in any test. `FATES_MOSS_STRESS_TURNOVER_PF`, `FATES_MOSS_SELFSHADE_TURNOVER_PF`, and `FATES_MOSS_LONGEVITY_TURNOVER_PF` change only on days the floor binds, if any, which Step 0 names.
+- [ ] **Step 3 (Sam): review.** Review the task's code changes, unit tests, and commits.

@@ -1,0 +1,3 @@
+#### Step 5: system tests
+
+- [ ] **Step 5 (Sam): system tests.** Expected: answers change only in a test whose `FATES_BURNFRAC` is nonzero on some day. Check `FATES_BURNFRAC` in every moss test, the closed-mat test first. Where it is nonzero, moss plant number falls on burn days, moss leaf per plant does not, and moss fire mortality is nonzero. Where it is zero everywhere, no answers change. The evidence for each edit is a unit test: Step 1's `CalculatePostFireMortality` tests for moss fire mortality, and Step 1's tests of the survivor leaf-burn-fraction function, which `spawn_patches` calls, for survivors keeping their leaf.
