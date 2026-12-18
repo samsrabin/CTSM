@@ -2742,6 +2742,10 @@ lnd/clm2/surfdata_esmf/NEON/ctsm5.4.0/surfdata_1x1_NEON_TOOL_hist_2000_78pfts_c2
 <fates_moss_vcmax_fwet_thresh use_fates=".true.">0.6</fates_moss_vcmax_fwet_thresh>
 <fates_moss_scale_resp_by_fwet use_fates=".true.">.true.</fates_moss_scale_resp_by_fwet>
 <fates_moss_co2_film_min use_fates=".true.">1.0e-6</fates_moss_co2_film_min>
+<fates_moss_stress_turnover_max use_fates=".true.">0.005</fates_moss_stress_turnover_max>
+<fates_moss_stress_onset_days use_fates=".true.">20.0</fates_moss_stress_onset_days>
+<fates_moss_stress_peak_days use_fates=".true.">60.0</fates_moss_stress_peak_days>
+<fates_moss_stress_end_days use_fates=".true.">130.0</fates_moss_stress_end_days>
 
 
 <!-- =========================================  -->

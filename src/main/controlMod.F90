@@ -268,7 +268,11 @@ contains
           fates_moss_max_burn_frac,                     &
           fates_moss_vcmax_fwet_thresh,                 &
           fates_moss_scale_resp_by_fwet,                &
-          fates_moss_co2_film_min
+          fates_moss_co2_film_min,                      &
+          fates_moss_stress_turnover_max,               &
+          fates_moss_stress_onset_days,                 &
+          fates_moss_stress_peak_days,                  &
+          fates_moss_stress_end_days
 
     ! Ozone vegetation stress method
     namelist / clm_inparm / o3_veg_stress_method
@@ -559,8 +563,9 @@ contains
 
        end if
 
-       ! Range checks on the three moss parameters with well-defined bounds:
-       ! fates_moss_max_burn_frac, fates_moss_vcmax_fwet_thresh and fates_moss_co2_film_min.
+       ! Range checks on the moss parameters with well-defined bounds:
+       ! fates_moss_max_burn_frac, fates_moss_vcmax_fwet_thresh, fates_moss_co2_film_min,
+       ! and the four fates_moss_stress_* parameters.
        ! The four fuel moisture coefficients are deliberately not checked: their form is
        ! moisture = max(0, intercept + slope*fwet), so a negative intercept is a legitimate
        ! way to express "dry until a wetness threshold" rather than an error.
@@ -598,6 +603,26 @@ contains
              write(iulog,*)'ERROR: fates_moss_co2_film_min = ',fates_moss_co2_film_min, &
                   ' is not supported, must be greater than 0.0 and no greater than 1.0.'
              call endrun(msg=' ERROR: invalid value for fates_moss_co2_film_min in CLM namelist. '//&
+                  errMsg(sourcefile, __LINE__))
+          endif
+          ! A daily fraction of leaf, so it must lie between 0 and 1.
+          if (fates_moss_stress_turnover_max < 0.0_r8 .or. fates_moss_stress_turnover_max > 1.0_r8) then
+             write(iulog,*)'ERROR: fates_moss_stress_turnover_max = ',fates_moss_stress_turnover_max, &
+                  ' is not supported, must be in range 0.0-1.0.'
+             call endrun(msg=' ERROR: invalid value for fates_moss_stress_turnover_max in CLM namelist. '//&
+                  errMsg(sourcefile, __LINE__))
+          endif
+          ! Counts of consecutive stress days at which the stress loss starts, peaks, and
+          ! stops. The strict ordering is what gives the loss its rise and fall; a
+          ! negative onset would mean loss on days that are not part of any stress run.
+          if (fates_moss_stress_onset_days < 0.0_r8 .or. &
+               fates_moss_stress_onset_days >= fates_moss_stress_peak_days .or. &
+               fates_moss_stress_peak_days >= fates_moss_stress_end_days) then
+             write(iulog,*)'ERROR: fates_moss_stress_onset_days = ',fates_moss_stress_onset_days, &
+                  ', fates_moss_stress_peak_days = ',fates_moss_stress_peak_days, &
+                  ', fates_moss_stress_end_days = ',fates_moss_stress_end_days, &
+                  ' are not supported, must satisfy 0 <= onset < peak < end.'
+             call endrun(msg=' ERROR: invalid values for fates_moss_stress_*_days in CLM namelist. '//&
                   errMsg(sourcefile, __LINE__))
           endif
        end if
@@ -913,6 +938,10 @@ contains
     call mpi_bcast (fates_moss_vcmax_fwet_thresh, 1, MPI_REAL8, 0, mpicom, ier)
     call mpi_bcast (fates_moss_scale_resp_by_fwet, 1, MPI_LOGICAL, 0, mpicom, ier)
     call mpi_bcast (fates_moss_co2_film_min, 1, MPI_REAL8, 0, mpicom, ier)
+    call mpi_bcast (fates_moss_stress_turnover_max, 1, MPI_REAL8, 0, mpicom, ier)
+    call mpi_bcast (fates_moss_stress_onset_days, 1, MPI_REAL8, 0, mpicom, ier)
+    call mpi_bcast (fates_moss_stress_peak_days, 1, MPI_REAL8, 0, mpicom, ier)
+    call mpi_bcast (fates_moss_stress_end_days, 1, MPI_REAL8, 0, mpicom, ier)
 
     call mpi_bcast (fates_parteh_mode, 1, MPI_INTEGER, 0, mpicom, ier)
     call mpi_bcast (fates_seeddisp_cadence, 1, MPI_INTEGER, 0, mpicom, ier)
@@ -1340,6 +1369,10 @@ contains
        write(iulog, *) '    fates_moss_vcmax_fwet_thresh = ', fates_moss_vcmax_fwet_thresh
        write(iulog, *) '    fates_moss_scale_resp_by_fwet = ', fates_moss_scale_resp_by_fwet
        write(iulog, *) '    fates_moss_co2_film_min = ', fates_moss_co2_film_min
+       write(iulog, *) '    fates_moss_stress_turnover_max = ', fates_moss_stress_turnover_max
+       write(iulog, *) '    fates_moss_stress_onset_days = ', fates_moss_stress_onset_days
+       write(iulog, *) '    fates_moss_stress_peak_days = ', fates_moss_stress_peak_days
+       write(iulog, *) '    fates_moss_stress_end_days = ', fates_moss_stress_end_days
     end if
   end subroutine control_print
 

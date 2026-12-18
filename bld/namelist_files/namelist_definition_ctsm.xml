@@ -821,6 +821,38 @@ Floor on the moss water-film factor that scales boundary-layer CO2 diffusion
 (only relevant if use_fates_moss is true).
 </entry>
 
+<entry id="fates_moss_stress_turnover_max" type="real" category="physics" group="clm_inparm">
+Peak daily fraction of leaf that a moss cohort loses to prolonged carbon stress, reached
+after fates_moss_stress_peak_days consecutive days of NPP at or below 0 (units: 1/day;
+valid range: 0 to 1). The default of 0.005 follows the posterior value in Table S2 of the supplement
+of Druel et al. (2017, Geosci. Model Dev.) and the ORCHIDEE code default, rather than the 0.05 printed
+in that paper's Table 2, which lies outside the range the supplement says was searched
+(only relevant if use_fates_moss is true).
+</entry>
+
+<entry id="fates_moss_stress_onset_days" type="real" category="physics" group="clm_inparm">
+Consecutive days of moss NPP at or below 0 up to which moss loses no leaf to carbon stress;
+beyond it the stress loss rises linearly to fates_moss_stress_turnover_max at
+fates_moss_stress_peak_days (units: days; valid range: at least 0 and less than
+fates_moss_stress_peak_days)
+(only relevant if use_fates_moss is true).
+</entry>
+
+<entry id="fates_moss_stress_peak_days" type="real" category="physics" group="clm_inparm">
+Consecutive days of moss NPP at or below 0 at which the moss carbon-stress leaf loss reaches
+fates_moss_stress_turnover_max, after which it falls linearly to 0 at
+fates_moss_stress_end_days (units: days; valid range: greater than
+fates_moss_stress_onset_days and less than fates_moss_stress_end_days)
+(only relevant if use_fates_moss is true).
+</entry>
+
+<entry id="fates_moss_stress_end_days" type="real" category="physics" group="clm_inparm">
+Consecutive days of moss NPP at or below 0 from which moss loses no more leaf to carbon
+stress, representing resistance acquired over a long stress period (units: days; valid
+range: greater than fates_moss_stress_peak_days)
+(only relevant if use_fates_moss is true).
+</entry>
+
 <entry id="fates_harvest_mode" type="char*18" category="physics"
         group="clm_inparm" valid_values="no_harvest,event_code,landuse_timeseries,luhdata_area,luhdata_mass">
 Set FATES harvesting mode by setting fates_harvest_mode to a valid string option.

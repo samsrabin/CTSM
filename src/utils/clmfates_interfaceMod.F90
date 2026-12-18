@@ -82,6 +82,10 @@ module CLMFatesInterfaceMod
    use clm_varctl        , only : fates_moss_vcmax_fwet_thresh
    use clm_varctl        , only : fates_moss_scale_resp_by_fwet
    use clm_varctl        , only : fates_moss_co2_film_min
+   use clm_varctl        , only : fates_moss_stress_turnover_max
+   use clm_varctl        , only : fates_moss_stress_onset_days
+   use clm_varctl        , only : fates_moss_stress_peak_days
+   use clm_varctl        , only : fates_moss_stress_end_days
    use clm_varctl        , only : flandusepftdat
    use clm_varctl        , only : fates_seeddisp_cadence
    use clm_varctl        , only : fates_inventory_ctrl_filename
@@ -685,6 +689,10 @@ module CLMFatesInterfaceMod
         call set_fates_ctrlparms('moss_max_burn_frac',rval=fates_moss_max_burn_frac)
         call set_fates_ctrlparms('moss_vcmax_fwet_thresh',rval=fates_moss_vcmax_fwet_thresh)
         call set_fates_ctrlparms('moss_co2_film_min',rval=fates_moss_co2_film_min)
+        call set_fates_ctrlparms('moss_stress_turnover_max',rval=fates_moss_stress_turnover_max)
+        call set_fates_ctrlparms('moss_stress_onset_days',rval=fates_moss_stress_onset_days)
+        call set_fates_ctrlparms('moss_stress_peak_days',rval=fates_moss_stress_peak_days)
+        call set_fates_ctrlparms('moss_stress_end_days',rval=fates_moss_stress_end_days)
 
         if(fates_moss_scale_resp_by_fwet) then
            pass_moss_scale_resp_by_fwet = 1

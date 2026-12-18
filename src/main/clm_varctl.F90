@@ -391,6 +391,14 @@ module clm_varctl
   logical, public            :: fates_moss_scale_resp_by_fwet = .true.
   ! floor on the moss water-film factor scaling boundary-layer CO2 diffusion
   real(r8), public           :: fates_moss_co2_film_min = 1.0e-6_r8
+  ! peak daily fraction of leaf moss loses to prolonged carbon stress (1/day)
+  real(r8), public           :: fates_moss_stress_turnover_max = 0.005_r8
+  ! consecutive days of NPP <= 0 up to which moss loses no leaf to stress (days)
+  real(r8), public           :: fates_moss_stress_onset_days = 20._r8
+  ! consecutive days of NPP <= 0 at which moss stress leaf loss peaks (days)
+  real(r8), public           :: fates_moss_stress_peak_days = 60._r8
+  ! consecutive days of NPP <= 0 from which moss loses no more leaf to stress (days)
+  real(r8), public           :: fates_moss_stress_end_days = 130._r8
   
   !----------------------------------------------------------
   !  LUNA switches		
