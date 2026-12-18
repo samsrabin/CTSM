@@ -8,17 +8,19 @@ capacity, the patch area, less the crown area of every cohort already in it, cla
 biogeochem/FatesMossGrowthMod.F90 and CanopyLayerCrownArea in
 biogeochem/EDCanopyStructureMod.F90). Each recruit's crown is the moss footprint A,
 fates_allom_d2ca_coefficient_max, which the script requires to equal _min; with the moss
-crown-area exponent at 0, a moss plant's crown area is A at any height. In nocomp mode a
+crown-area exponent at 0, a moss plant's crown area is A at any height. FATES stops at
+startup unless that exponent, fates_allom_d2bl2 + fates_allom_blca_expnt_diff, is 0 for a
+non-vascular PFT (FatesCheckParams in main/EDPftvarcon.F90). In nocomp mode a
 patch holds one PFT, so the moss patches hold only moss.
 
 What the model does each day, from src/fates:
   - ed_ecosystem_dynamics (main/EDMainMod.F90) runs ed_integrate_state_variables, which
-    applies the day's background mortality to each cohort's plant count, then recruitment,
+    applies the day's non-disturbance mortality (every rate in dndt) to each cohort's plant count, then recruitment,
     then cohort termination and fusion, then patch disturbance (spawn_patches, where fire
     acts). ed_update_site then updates the canopy spread and canopy structure, and
     history is written after it.
   - So between day D-1's history and day D's recruitment, moss crown area changes only
-    through day D's background mortality, which can only lower it, and moss patch area
+    through day D's non-disturbance mortality (every rate in dndt), which can only lower it, and moss patch area
     does not change. The open area recruits see on day D is therefore at least day D-1's
     open moss area as the tape records it, and equal to it on a day without moss
     mortality.
@@ -32,6 +34,15 @@ What the model does each day, from src/fates:
         m2 m-2.
   - FATES dynamics run on the first timestep of each day and history is filled right after
     them, so a daily-mean record holds that day's dynamics values unchanged.
+  - Recruitment runs only when both ST3 and SP are off (ed_ecosystem_dynamics).
+
+Checks 1 and 2 judge moss site totals, summed over every moss patch, and nothing on the
+tape is per patch. Fire splits the moss patch (spawn_patches makes a new patch from the
+disturbed area even when the live-moss burn fraction is 0), so a run can have several moss
+patches. Once area opens in one moss patch, an overfill in another can be masked in the
+totals. And since recruits are capped per patch, the totals could also fail check 2 on a
+correct model once one moss patch is overfilled while another is open, which already
+requires the cap to have failed.
 
 Checks, on the moss PFT, each against a relative tolerance tol:
   1. Crown area within patch area, on every record: FATES_CROWNAREA_PF does not exceed
@@ -53,7 +64,7 @@ Checks, on the moss PFT, each against a relative tolerance tol:
      FATES_FUEL_BURNT_BURNFRAC_FC is nonzero; that record and every later one are not
      judged, and the report names the cutoff date. The live-moss class can be nonzero on
      a day only a non-moss patch burns, so the cutoff can come early, which errs toward
-     judging fewer days.
+     judging fewer days. A judged record with no moss patch area is a violation.
 
 The report also gives, for information: the number of days with moss recruitment; the
 largest recruited crown area on a day whose previous day's moss crown area filled its
@@ -66,7 +77,8 @@ Refusals (exit 2, with the reason), for inputs the checks do not cover:
   - not exactly one non-vascular PFT (fates_vascular = 0) in the parameter file, or a moss
     footprint that is not a single value (fates_allom_d2ca_coefficient_min not equal to
     _max);
-  - a FATES-SP run (use_fates_sp), where recruitment never runs, or a run not in nocomp
+  - a FATES-SP run (use_fates_sp) or a FATES ST3 run (use_fates_ed_st3), where
+    recruitment never runs, or a run not in nocomp
     mode (use_fates_nocomp), where FATES_NOCOMP_PATCHAREA_PF does not give the area moss
     can occupy;
   - a record that is not one day's values, or two records on the same day;
@@ -196,7 +208,7 @@ def parse_args(argv):
         epilog=(
             "Each check allows the tolerance times the moss patch area. Exit status: 0 if no violation; 1 otherwise; "
             "2 if the inputs were refused, with the reason (for example more than one non-vascular PFT, a FATES-SP or "
-            "non-nocomp run, records that are not one per day, a missing or non-finite field, or no moss patch); 3 if "
+            "ST3 or non-nocomp run, records that are not one per day, a missing or non-finite field, or no moss patch); 3 if "
             "the script failed unexpectedly, which says nothing about the model. See the module docstring for the "
             "reasoning."
         ),
@@ -214,7 +226,7 @@ def parse_args(argv):
     parser.add_argument(
         "lnd_in",
         help=(
-            "the run's lnd_in (in the case's run directory or CaseDocs). use_fates_sp and use_fates_nocomp are read "
+            "the run's lnd_in (in the case's run directory or CaseDocs). use_fates_sp, use_fates_ed_st3, and use_fates_nocomp are read "
             "from it, and so is fates_paramfile unless --paramfile is given"
         ),
     )
@@ -295,6 +307,8 @@ def read_lnd_in(path, paramfile_override):
 
     if fortran_logical("use_fates_sp", required(clm_inparm, path, "use_fates_sp")):
         raise Refusal("this is a FATES-SP run (use_fates_sp = .true. in lnd_in), where recruitment never runs")
+    if fortran_logical("use_fates_ed_st3", required(clm_inparm, path, "use_fates_ed_st3")):
+        raise Refusal("this is a FATES ST3 run (use_fates_ed_st3 = .true. in lnd_in), where recruitment never runs")
     if not fortran_logical("use_fates_nocomp", required(clm_inparm, path, "use_fates_nocomp")):
         raise Refusal(
             f"this run is not in nocomp mode (use_fates_nocomp = .false. in lnd_in), so {FIELD_PATCHAREA} does not "
@@ -584,15 +598,15 @@ def check_fill(judged_records, tolerance):
             ratio = r.crownarea / r.patcharea
             if result.smallest is None or ratio < result.smallest[0]:
                 result.smallest = (ratio, r.label)
-        # Written so that a NaN product counts as not filled.
-        if not r.crownarea >= r.patcharea * (1.0 - tolerance):
+        # A record with no moss patch area has no mat to fill it, so it is not filled.
+        if not fills(r, tolerance):
             result.violations.append(
                 Violation(
                     label=r.label,
                     detail=(
                         f"{FIELD_CROWNAREA} {r.crownarea:.12g}, {FIELD_PATCHAREA} {r.patcharea:.12g}, shortfall "
                         f"{r.patcharea - r.crownarea:.3e}"
-                        + (f" ({(r.patcharea - r.crownarea) / r.patcharea:.3e} of patch area)" if r.has_patch else "")
+                        + (f" ({(r.patcharea - r.crownarea) / r.patcharea:.3e} of patch area)" if r.has_patch else " (no moss patch area)")
                     ),
                 )
             )
