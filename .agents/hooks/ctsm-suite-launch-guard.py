@@ -50,6 +50,13 @@ WRAPPERS = {
     "python3",
     "conda",
     "mamba",
+    "ipython",
+    "pypy3",
+    "perl",
+    "ruby",
+    "node",
+    "Rscript",
+    "julia",
 }
 
 # Commands that only read or search what they are given: a launcher's name among
@@ -84,27 +91,54 @@ PYTHON = re.compile(r"^python[0-9.]*$")
 # Words that make a heredoc body shell code even when a Python interpreter is also named.
 SHELLS = {"bash", "sh", "zsh", "eval", "exec"}
 
-# What lets Python code run a command: modules, os functions, and builtins that run
-# code given as a string.
-PYTHON_RUNNER_MODULES = {
-    "subprocess",
-    "pty",
-    "pexpect",
-    "sh",
-    "plumbum",
-    "multiprocessing",
-    "asyncio",
-    "ctypes",
-    "importlib",
-    "runpy",
-    "commands",
-    "popen2",
-    "fabric",
-    "invoke",
-    "paramiko",
+# Python code that names a launcher passes only if it stays inside what plain text
+# handling needs (see python_may_launch). These modules cannot run a command except
+# through os's runner functions, which are checked by name.
+PYTHON_SAFE_MODULES = {
+    "re",
+    "pathlib",
+    "textwrap",
+    "json",
+    "io",
+    "os",
+    "sys",
+    "string",
+    "difflib",
+    "glob",
+    "fnmatch",
+    "collections",
+    "itertools",
+    "functools",
+    "datetime",
+    "math",
+    "typing",
+    "dataclasses",
 }
 PYTHON_RUNNER_OS_FUNCTION = re.compile(r"^(?:system|popen[0-9]*|exec[lv]p?e?|spawn[lv]p?e?|posix_spawnp?|fork(?:pty)?)$")
-PYTHON_RUNNER_BUILTINS = {"eval", "exec", "compile", "__import__"}
+# Names that run code given as a string or reach objects by a computed name, so that
+# nothing else in the code shows what they run. sys.modules counts too.
+PYTHON_REFLECTIVE_NAMES = {
+    "eval",
+    "exec",
+    "compile",
+    "__import__",
+    "getattr",
+    "setattr",
+    "vars",
+    "globals",
+    "locals",
+    "breakpoint",
+    "modules",
+}
+# Dunder names are reflective too, apart from these.
+PYTHON_SAFE_DUNDERS = {"__name__", "__file__", "__doc__"}
+
+# Python's single-letter options that take no argument, and those that take one.
+PYTHON_FLAGS = set("bBdEhiIOPqsSuvVx")
+PYTHON_FLAGS_WITH_ARGUMENT = set("WX")
+
+# Commands that, at the start of a simple command, run a script file.
+SCRIPT_RUNNERS = {"bash", "sh", "zsh", "source", "."}
 
 # Words that can come before the command itself.
 SHELL_KEYWORDS = {"if", "then", "else", "elif", "while", "until", "do", "!", "time"}
@@ -117,10 +151,17 @@ OPERATOR_CHARS = ";&|()<>`\n"
 REDIRECTION = re.compile(r"^(?:[<>]+[&|]?|&>>?)$")
 TRAILING_REDIRECTION = re.compile(r"(?:[<>]+[&|]?|&>>?)$")
 
-# A heredoc whose delimiter is quoted (<<'EOF') passes its body on as literal text.
+# A heredoc whose delimiter is quoted (<<'EOF') passes its body on as literal text. As in
+# bash, the body ends only at a line that is exactly the delimiter, after tabs for <<-.
 QUOTED_HEREDOC = re.compile(
-    r"^(?P<line>[^\n]*?<<-?[ \t]*(?P<quote>['\"])(?P<delimiter>\w+)(?P=quote)(?P<rest>[^\n]*))\n"
-    r"(?P<body>.*?)^[ \t]*(?P=delimiter)[ \t]*$",
+    r"^(?P<line>[^\n]*?<<(?P<dash>-)?[ \t]*(?P<quote>['\"])(?P<delimiter>\w+)(?P=quote)(?P<rest>[^\n]*))\n"
+    r"(?P<body>.*?)^(?(dash)\t*)(?P=delimiter)$",
+    re.DOTALL | re.MULTILINE,
+)
+# One whose delimiter is not quoted, whose body the shell expands and so is read as shell.
+UNQUOTED_HEREDOC = re.compile(
+    r"^(?P<line>[^\n]*?<<(?P<dash>-)?[ \t]*(?P<delimiter>\w+)(?P<rest>[^\n]*))\n"
+    r"(?P<body>.*?)^(?(dash)\t*)(?P=delimiter)$",
     re.DOTALL | re.MULTILINE,
 )
 
@@ -155,97 +196,222 @@ SUBAGENT_REASON = (
     "This looks like a CTSM system test suite launch ({what}). Suite launches are the "
     "human's call, never a subagent's: if you meant to launch one, stop and report that "
     "it needs launching. If you were only writing text that names the launcher into a "
-    "file, use the Edit or Write tool, or `cat > file <<'EOF'` (whose body this hook does "
-    "not read). Read such files with the Read tool or with cat, grep, head, or tail. Do "
+    "file, use the Edit or Write tool, or `cat > file <<'EOF'` (whose body this hook treats "
+    "as text unless the same command then runs a script). "
+    "Read such files with the Read tool or with cat, grep, head, or tail. Do "
     "not put the launcher's name in any other Bash command, including python or sed edits."
 )
 
 
+PYTHON_LAUNCH = "Python code that names a launcher and may run commands"
+
+
+def is_reflective(name):
+    """True if a Python name may run code given as a string or reach an object by a computed name."""
+    is_dunder = name.startswith("__") and name.endswith("__")
+    return name in PYTHON_REFLECTIVE_NAMES or (is_dunder and name not in PYTHON_SAFE_DUNDERS)
+
+
 def python_may_launch(code):
-    """Whether Python code may launch a suite: True, False, or None if it does not parse.
+    """Whether Python code may launch a suite (True) or is plainly text handling (False).
 
     Python is not shell, so a launcher named in a string literal - text being written to a
-    file, say - launches nothing. The code may launch one only if it mentions a launcher
-    and can run a command at all: it imports a module that runs commands, calls an os
-    function that does, or runs code given as a string.
+    file, say - launches nothing. But the ways Python can run a command are too many to
+    list, so code that names a launcher counts as text handling only if it parses and
+    stays inside an allowlist: it imports only PYTHON_SAFE_MODULES, with no star or
+    relative import; it uses no os runner function (by any receiver, so that aliases such
+    as `import os as o` are caught); and it uses no reflective name, which could hide what
+    it runs. Whether something then runs what the code prints is for the caller to judge.
     """
     if not mentions_launcher(code):
         return False
     try:
         tree = ast.parse(code)
     except (SyntaxError, ValueError):
-        return None
+        return True
     for node in ast.walk(tree):
         if isinstance(node, ast.Import):
-            if any(alias.name.split(".")[0] in PYTHON_RUNNER_MODULES for alias in node.names):
+            if any(alias.name.split(".")[0] not in PYTHON_SAFE_MODULES for alias in node.names):
                 return True
         elif isinstance(node, ast.ImportFrom):
-            module = (node.module or "").split(".")[0]
-            if module in PYTHON_RUNNER_MODULES:
+            if node.level or (node.module or "").split(".")[0] not in PYTHON_SAFE_MODULES:
                 return True
-            if module == "os" and any(PYTHON_RUNNER_OS_FUNCTION.match(alias.name) for alias in node.names):
-                return True
+            for alias in node.names:
+                if alias.name == "*" or PYTHON_RUNNER_OS_FUNCTION.match(alias.name) or is_reflective(alias.name):
+                    return True
         elif isinstance(node, ast.Attribute):
-            if PYTHON_RUNNER_OS_FUNCTION.match(node.attr):
+            if PYTHON_RUNNER_OS_FUNCTION.match(node.attr) or is_reflective(node.attr):
                 return True
         elif isinstance(node, ast.Name):
-            if node.id in PYTHON_RUNNER_BUILTINS:
+            if is_reflective(node.id):
                 return True
     return False
 
 
-def runs_as_python(words):
-    """True if a command made of these words runs Python code given to it, not shell."""
-    names = [os.path.basename(word) for word in words]
-    return any(PYTHON.match(name) for name in names) and not any(name in SHELLS for name in names)
+def python_program(args):
+    """Where Python takes its program from, given the words after the interpreter.
 
-
-def handle_literal_heredocs(command):
-    """Remove the bodies of quoted heredocs that need no reading as shell commands.
-
-    Return the command without them, and whether a Python body among them may launch a
-    suite.
-
-    A body that goes to a command that does not run it is text - a commit message written
-    as "$(cat <<'EOF' ... EOF)", or a file written with cat - and reading it as commands
-    would ask about every line of it that starts with a launcher, or about any mention of
-    one if it holds an odd apostrophe. A body given to Python is judged as Python by
-    python_may_launch and then removed, unless it does not parse, in which case it is read
-    as shell as before. A body given to another wrapper (a shell, ssh, ...) is kept, as is
-    one whose command is piped on.
+    Return ("code", code) for -c, in any of its forms (`-c CODE`, `-cCODE`, `-uc CODE`),
+    with code None if it is missing; ("stdin", None) if Python reads its program from
+    stdin; or None for a script, -m, or an option this does not know.
     """
-    python_launch = False
+    index = 0
+    while index < len(args):
+        word = args[index]
+        if word == "-":
+            return ("stdin", None)
+        if word == "--":
+            rest = args[index + 1 :]
+            return ("stdin", None) if not rest or rest[0] == "-" else None
+        if not word.startswith("-") or word.startswith("--"):
+            return None
+        letters = word[1:]
+        for position, letter in enumerate(letters):
+            if letter == "c":
+                attached = letters[position + 1 :]
+                if attached:
+                    return ("code", attached)
+                return ("code", args[index + 1] if index + 1 < len(args) else None)
+            if letter in PYTHON_FLAGS_WITH_ARGUMENT:
+                # The argument is the rest of this word, or else the next word.
+                if position == len(letters) - 1:
+                    index += 1
+                break
+            if letter not in PYTHON_FLAGS:
+                return None
+        index += 1
+    return ("stdin", None)
 
-    def replace(match):
-        nonlocal python_launch
+
+def reads_program_from_stdin(words):
+    """True if a command made of these words runs Python on a program it reads from stdin.
+
+    Not when a shell is also named, which makes stdin shell code, or xargs, which reads
+    stdin itself; and not when Python is given a script, -m, or -c, which makes stdin that
+    program's input.
+    """
+    names = [os.path.basename(word) for word in words]
+    if any(name in SHELLS or name == "xargs" for name in names):
+        return False
+    for index, name in enumerate(names):
+        if PYTHON.match(name):
+            return python_program(words[index + 1 :]) == ("stdin", None)
+    return False
+
+
+def runs_code(word):
+    """True if word names a command that may run code or a file given to it."""
+    name = os.path.basename(word)
+    return name in WRAPPERS or name == "source" or bool(PYTHON.match(name))
+
+
+def heredoc_command(line):
+    """Read the line a heredoc starts on, up to its <<.
+
+    Return the words of the command the heredoc goes to, and, if that command sits inside
+    a command or process substitution ("$(...)", "<(...)", or backticks), the words of
+    everything before the substitution on the line, or else None. Everything is taken,
+    not just the enclosing command, because quoting can hide where that command starts.
+    """
+    before = line.split("<<")[0]
+    parts = re.split(r"(&&|\|\||[;&|(`])", before)
+
+    def words_of(text):
+        return [word for word in re.split(r"[\s$\"'<>]+", text) if word]
+
+    words = words_of(parts[-1])
+    if len(parts) >= 3 and (parts[-2] == "`" or (parts[-2] == "(" and parts[-3].endswith(("$", "<", ">")))):
+        return words, words_of("".join(parts[:-2]))
+    return words, None
+
+
+def runs_a_script_after(command, mark):
+    """True if a simple command after the one holding mark runs a script file.
+
+    That is one that starts with `./`, or with a shell or `source` given an argument.
+    Commands that only run another program, such as `python3 render.py` after a plan file
+    is written, do not count.
+    """
+    try:
+        tokens = tokenize(command)
+    except ValueError:
+        return True
+    start = next(index for index, token in enumerate(tokens) if mark in token)
+    for words in list(simple_commands(tokens[start:]))[1:]:
+        words = command_words(strip_redirections(words))
+        if not words:
+            continue
+        if words[0].startswith("./") or (os.path.basename(words[0]) in SCRIPT_RUNNERS and len(words) > 1):
+            return True
+    return False
+
+
+def handle_heredocs(command):
+    """Judge heredoc bodies, and remove those of quoted heredocs that are text.
+
+    Return the command without those bodies, and the launch a body makes, or None.
+
+    A quoted body that goes to a command that does not run it is text - a commit message
+    written as "$(cat <<'EOF' ... EOF)", or a file written with cat - and reading it as
+    commands would ask about every line of it that starts with a launcher, or about any
+    mention of one if it holds an odd apostrophe. So is a body that Python reads as its
+    program and that python_may_launch finds to be text handling. Such bodies are removed,
+    but one that names a launcher is a launch if a later command in the same call runs a
+    script, which may be the file just written. Inside a command or process substitution,
+    whose output may itself be run, a body that names a launcher is a launch if anything
+    on its line before it can run code. A quoted body given to another command that runs
+    code (a shell, ssh, ...) is kept to be read as shell, as is one whose command is piped
+    on. An unquoted body is always kept, and is also judged by python_may_launch when
+    Python reads it as its program.
+    """
+    what = None
+    pieces = []
+    position = 0
+    mark_at = None
+    for match in QUOTED_HEREDOC.finditer(command):
+        pieces.append(command[position : match.start()])
+        position = match.end()
+        body = match.group("body")
+        words, before_substitution = heredoc_command(match.group("line"))
+        keep = False
         if "|" in match.group("rest"):
-            return match.group(0)
-        before = match.group("line").split("<<")[0]
-        # Only the command the heredoc goes to, not those before it on the line.
-        segment = re.split(r"&&|\|\||[;&|(`]", before)[-1]
-        words = [word for word in re.split(r"[\s$\"']+", segment) if word]
-        if runs_as_python(words):
-            verdict = python_may_launch(match.group("body"))
-            if verdict is None:
-                return match.group(0)
-            python_launch = python_launch or verdict
-            return match.group("line")
-        if any(os.path.basename(word) in WRAPPERS for word in words):
-            return match.group(0)
-        return match.group("line")
+            keep = True
+        elif before_substitution is not None and any(runs_code(word) for word in words + before_substitution):
+            if mentions_launcher(body):
+                what = what or "text naming a launcher, inside a substitution whose output may be run"
+        elif reads_program_from_stdin(words):
+            if python_may_launch(body):
+                what = what or PYTHON_LAUNCH
+        elif any(runs_code(word) for word in words):
+            keep = True
+        if keep:
+            pieces.append(match.group(0))
+            continue
+        if mark_at is None and mentions_launcher(body):
+            mark_at = len("".join(pieces)) + match.start("rest") - match.start()
+        pieces.append(match.group("line"))
+    pieces.append(command[position:])
+    result = "".join(pieces)
 
-    return QUOTED_HEREDOC.sub(replace, command), python_launch
+    if mark_at is not None:
+        mark = "\0text-naming-a-launcher\0"
+        if runs_a_script_after(result[:mark_at] + " " + mark + " " + result[mark_at:], mark):
+            what = what or "text naming a launcher, followed by a command that runs a script"
+
+    for match in UNQUOTED_HEREDOC.finditer(result):
+        words, _ = heredoc_command(match.group("line"))
+        if reads_program_from_stdin(words) and python_may_launch(match.group("body")):
+            what = what or PYTHON_LAUNCH
+
+    return result, what
 
 
 def python_code_argument(words):
-    """Return the index of the code given to `python -c` in these command words, or None."""
-    for index, word in enumerate(words[:-1]):
+    """Return the code given to `python -c` in these command words, or None."""
+    for index, word in enumerate(words):
         if PYTHON.match(os.path.basename(word)):
-            for option_index in range(index + 1, len(words) - 1):
-                if words[option_index] == "-c":
-                    return option_index + 1
-                if not words[option_index].startswith("-"):
-                    return None
+            program = python_program(words[index + 1 :])
+            return program[1] if program and program[0] == "code" else None
     return None
 
 
@@ -385,9 +551,9 @@ def what_it_launches(command, depth=0):
     if depth > MAX_DEPTH:
         return "a command nested too deeply to check"
     # Join continued lines, as the shell does.
-    command, python_launch = handle_literal_heredocs(command.replace("\\\n", ""))
-    if python_launch:
-        return "Python code that can run commands and names a launcher"
+    command, what = handle_heredocs(command.replace("\\\n", ""))
+    if what is not None:
+        return what
     try:
         tokens = tokenize(command)
     except ValueError:
@@ -403,13 +569,15 @@ def what_it_launches(command, depth=0):
     for words in simple_commands(tokens):
         python_code = None
         stripped = command_words(strip_redirections(words))
-        code_index = python_code_argument(stripped)
-        if code_index is not None:
-            verdict = python_may_launch(stripped[code_index])
-            if verdict:
-                return "Python code that can run commands and names a launcher"
-            if verdict is False:
-                python_code = stripped[code_index]
+        code = python_code_argument(stripped)
+        if code is not None:
+            if python_may_launch(code):
+                return PYTHON_LAUNCH
+            # The code is still read as shell if a substitution in it may be one the shell
+            # runs before Python starts (shlex has lost whether it was single-quoted), or if
+            # the same text appears again in the command, where something else may run it.
+            if "$(" not in code and "`" not in code and words.count(code) == 1:
+                python_code = code
         for embedded in embedded_commands(words, runs_strings, python_code):
             what = what_it_launches(embedded, depth + 1)
             if what is not None:
