@@ -90,6 +90,8 @@ etc.), with these deliberate settings:
 
   *(Amended 2026-12-16. Moss no longer inherits `seed_alloc_mature`: the dbh-as-height overlay sets it to 0.05, so reproduction is 5% of growth, and the maturity threshold of 0.001 cm makes every moss cohort mature (`docs/superpowers/specs/2026-12-14-moss-dbh-as-height-overlay-design.md` §5.2). The 0.25 above, and the instruction not to tidy it out of the moss column, describe the column before the overlay.)*
 
+  *(Amended 2026-12-18 (orchestrator, Sam away). The 2026-12-16 note above says the 0.001 cm maturity threshold makes every moss cohort mature. It makes every moss cohort above 0.001 cm mature: a cohort at or below it, which has lost more than 99.95% of a 2 cm recruit's leaf, can survive (termination comes only at about 4 × 10⁻⁷ cm) and is then immature (overlay spec §5.2).)*
+
   *(Amended 2026-12-18. Moss recruitment is now capped: for a non-vascular PFT, `recruitment` limits the day's recruit count to the open area of the canopy layer recruits enter (`currentPatch%NCL_p`) divided by one recruit's crown area, the open area being the patch area less the crown area of every cohort already in that layer, recomputed from current state, and never below 0. A closed mat therefore stops recruiting. The cap draws from the germinated seed pool only the mass of the recruits it allows; the rest stays in that pool and decays to litter as unrecruited seed always does, except under prescribed physiology, where the whole pool is sent out whenever a cohort is created (overlay spec §5.4).)*
 - `fates_allom_dbh_maxheight` is **inherited from grass (20 cm), not made moss-specific.**
   An earlier version of this spec set it below 15 cm so germination would take the simple
