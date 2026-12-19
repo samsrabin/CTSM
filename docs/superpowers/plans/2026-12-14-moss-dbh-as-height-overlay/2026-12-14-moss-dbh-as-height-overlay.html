@@ -136,7 +136,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <header class="page">
 <p class="page-title">Moss dbh-as-height overlay: Implementation Plan</p>
 <p class="tally"><strong>3</strong> done · <strong>12</strong> in progress · <strong>1</strong> to do</p>
-<div class="overall"><span class="meter big" role="img" aria-label="72 of 103 steps ticked" title="72 of 103 steps ticked (70%)"><span class="fill" style="width:69.90%"></span></span><span class="count">72 of 103 steps ticked</span></div>
+<div class="overall"><span class="meter big" role="img" aria-label="73 of 103 steps ticked" title="73 of 103 steps ticked (71%)"><span class="fill" style="width:70.87%"></span></span><span class="count">73 of 103 steps ticked</span></div>
 <p class="source-links"><a href="plan">Plan sources</a> · <a href="../../specs/2026-12-14-moss-dbh-as-height-overlay-design.md">Spec</a></p>
 <div class="buttons"><button type="button" id="expand-all">Expand all</button><button type="button" id="collapse-all">Collapse all</button></div>
 </header>
@@ -358,11 +358,11 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 </ul>
 </li>
-<li class="in-progress"><a class="toc-link" href="#task-12-guards-at-the-sites-that-read-dbh"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 12: Guards at the sites that read dbh</span><span class="count">1/4</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-12-guards-at-the-sites-that-read-dbh"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 12: Guards at the sites that read dbh</span><span class="count">2/4</span></a>
 <ul>
 <li class="done"><a class="toc-link" href="#step-0-find-the-sites"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: find the sites</span><span class="count">1/1</span></a>
 </li>
-<li class="todo"><a class="toc-link" href="#step-1-write-the-guard-spec"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: write the guard spec</span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-1-write-the-guard-spec"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 1: write the guard spec</span><span class="count">1/1</span></a>
 </li>
 <li class="todo"><a class="toc-link" href="#step-2-sam-reviews-the-guard-spec"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 2: Sam reviews the guard spec</span><span class="count">0/1</span></a>
 </li>
@@ -1929,7 +1929,7 @@ echo 'hist_mfilt = 365' &gt;&gt; user_nl_clm
 </div>
 </details>
 <details class="sec" id="task-12-guards-at-the-sites-that-read-dbh" data-status="in-progress" open>
-<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 12: Guards at the sites that read dbh</h3><span class="count">1/4</span><span class="meter mini" role="img" aria-label="1 of 4 steps ticked" title="1 of 4 steps ticked (25%)"><span class="fill" style="width:25.00%"></span></span></summary>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 12: Guards at the sites that read dbh</h3><span class="count">2/4</span><span class="meter mini" role="img" aria-label="2 of 4 steps ticked" title="2 of 4 steps ticked (50%)"><span class="fill" style="width:50.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-12.md">plan/task-12.md</a></p>
 <p>A planning task followed by the implementation tasks it writes (Sam, 2026-12-14). The sites that read dbh, such as size-senescence mortality and the regeneration-model tests on <code>fates_allom_dbh_maxheight</code>, are safe for moss only because a parameter is unset, zero, or in range, so a parameter change could make one read mat height as a tree diameter (spec §7; 2026-11-12 review, finding 7). Each gets a guard that keeps it from being reached for a non-vascular PFT. Grazing is a separate case: <code>FatesGrazing</code> (<code>biogeochem/FatesLandUseChangeMod.F90</code>) reads height, not dbh, and only for woody PFTs, so for moss it reads no size, and it is safe only because every grazing rate is 0; it needs no guard (decided by the orchestrator in Sam's absence, 2026-12-18). The reproduction threshold is not a guard site either: it compares mat height with a moss parameter in mat-height units, and gets a startup check that it stays below the recruit's dbh (spec §5.7; decided by the orchestrator in Sam's absence, 2026-12-18). Plant hydraulics' rooting depth is not among them (spec, the same bullet). Whether new daily outputs are active by default is settled: they are, under the main plan's history rule (Sam, 2026-12-14).</p>
@@ -1953,12 +1953,12 @@ echo 'hist_mfilt = 365' &gt;&gt; user_nl_clm
 </ul>
 </div>
 </details>
-<details class="sec" id="step-1-write-the-guard-spec" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 1: write the guard spec</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-1-write-the-guard-spec" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 1: write the guard spec</h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-12-step-01.md">plan/task-12-step-01.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 1 (orchestrator).</strong> For each site: what it reads, why it is safe now, the guard, and whether the guard can change any answer (it must not, for any PFT, at the parameters and namelist settings in force; amended 2026-12-18, decided by the orchestrator in Sam's absence). Ask Sam the open questions in one batch; wait for answers before <a href="#step-2-sam-reviews-the-guard-spec" class="task-ref">Step 2</a>.</li>
+<li class="task-list-item checked"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 1 (orchestrator).</strong> For each site: what it reads, why it is safe now, the guard, and whether the guard can change any answer (it must not, for any PFT, at the parameters and namelist settings in force; amended 2026-12-18, decided by the orchestrator in Sam's absence). Ask Sam the open questions in one batch; wait for answers before <a href="#step-2-sam-reviews-the-guard-spec" class="task-ref">Step 2</a>.</li>
 </ul>
 </div>
 </details>
