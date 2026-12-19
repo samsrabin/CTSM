@@ -11,6 +11,7 @@ launches a suite, and nothing otherwise (which leaves normal permission handling
 in place). See .claude/skills/ctsm-system-tests/SKILL.md.
 """
 
+import ast
 import json
 import os
 import re
@@ -77,6 +78,34 @@ READ_ONLY = {
     "dirname",
 }
 
+# A Python interpreter: python, python3, python3.11, ...
+PYTHON = re.compile(r"^python[0-9.]*$")
+
+# Words that make a heredoc body shell code even when a Python interpreter is also named.
+SHELLS = {"bash", "sh", "zsh", "eval", "exec"}
+
+# What lets Python code run a command: modules, os functions, and builtins that run
+# code given as a string.
+PYTHON_RUNNER_MODULES = {
+    "subprocess",
+    "pty",
+    "pexpect",
+    "sh",
+    "plumbum",
+    "multiprocessing",
+    "asyncio",
+    "ctypes",
+    "importlib",
+    "runpy",
+    "commands",
+    "popen2",
+    "fabric",
+    "invoke",
+    "paramiko",
+}
+PYTHON_RUNNER_OS_FUNCTION = re.compile(r"^(?:system|popen[0-9]*|exec[lv]p?e?|spawn[lv]p?e?|posix_spawnp?|fork(?:pty)?)$")
+PYTHON_RUNNER_BUILTINS = {"eval", "exec", "compile", "__import__"}
+
 # Words that can come before the command itself.
 SHELL_KEYWORDS = {"if", "then", "else", "elif", "while", "until", "do", "!", "time"}
 
@@ -120,24 +149,92 @@ REASON = (
 )
 
 
-def drop_literal_heredocs(command):
-    """Remove the bodies of quoted heredocs that go to a command that does not run them.
+def python_may_launch(code):
+    """Whether Python code may launch a suite: True, False, or None if it does not parse.
 
-    Such a body is text - a commit message written as "$(cat <<'EOF' ... EOF)", or a file
-    written with cat - and reading it as commands would ask about every line of it that
-    starts with a launcher, or about any mention of one if it holds an odd apostrophe.
-    A body given to a wrapper (a shell, python, ssh, ...) is kept, as is one whose command
-    is piped on.
+    Python is not shell, so a launcher named in a string literal - text being written to a
+    file, say - launches nothing. The code may launch one only if it mentions a launcher
+    and can run a command at all: it imports a module that runs commands, calls an os
+    function that does, or runs code given as a string.
     """
+    if not mentions_launcher(code):
+        return False
+    try:
+        tree = ast.parse(code)
+    except (SyntaxError, ValueError):
+        return None
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            if any(alias.name.split(".")[0] in PYTHON_RUNNER_MODULES for alias in node.names):
+                return True
+        elif isinstance(node, ast.ImportFrom):
+            module = (node.module or "").split(".")[0]
+            if module in PYTHON_RUNNER_MODULES:
+                return True
+            if module == "os" and any(PYTHON_RUNNER_OS_FUNCTION.match(alias.name) for alias in node.names):
+                return True
+        elif isinstance(node, ast.Attribute):
+            if PYTHON_RUNNER_OS_FUNCTION.match(node.attr):
+                return True
+        elif isinstance(node, ast.Name):
+            if node.id in PYTHON_RUNNER_BUILTINS:
+                return True
+    return False
+
+
+def runs_as_python(words):
+    """True if a command made of these words runs Python code given to it, not shell."""
+    names = [os.path.basename(word) for word in words]
+    return any(PYTHON.match(name) for name in names) and not any(name in SHELLS for name in names)
+
+
+def handle_literal_heredocs(command):
+    """Remove the bodies of quoted heredocs that need no reading as shell commands.
+
+    Return the command without them, and whether a Python body among them may launch a
+    suite.
+
+    A body that goes to a command that does not run it is text - a commit message written
+    as "$(cat <<'EOF' ... EOF)", or a file written with cat - and reading it as commands
+    would ask about every line of it that starts with a launcher, or about any mention of
+    one if it holds an odd apostrophe. A body given to Python is judged as Python by
+    python_may_launch and then removed, unless it does not parse, in which case it is read
+    as shell as before. A body given to another wrapper (a shell, ssh, ...) is kept, as is
+    one whose command is piped on.
+    """
+    python_launch = False
 
     def replace(match):
+        nonlocal python_launch
+        if "|" in match.group("rest"):
+            return match.group(0)
         before = match.group("line").split("<<")[0]
-        words = re.split(r"[\s;&|()`$\"']+", before)
-        if "|" in match.group("rest") or any(os.path.basename(word) in WRAPPERS for word in words):
+        # Only the command the heredoc goes to, not those before it on the line.
+        segment = re.split(r"&&|\|\||[;&|(`]", before)[-1]
+        words = [word for word in re.split(r"[\s$\"']+", segment) if word]
+        if runs_as_python(words):
+            verdict = python_may_launch(match.group("body"))
+            if verdict is None:
+                return match.group(0)
+            python_launch = python_launch or verdict
+            return match.group("line")
+        if any(os.path.basename(word) in WRAPPERS for word in words):
             return match.group(0)
         return match.group("line")
 
-    return QUOTED_HEREDOC.sub(replace, command)
+    return QUOTED_HEREDOC.sub(replace, command), python_launch
+
+
+def python_code_argument(words):
+    """Return the index of the code given to `python -c` in these command words, or None."""
+    for index, word in enumerate(words[:-1]):
+        if PYTHON.match(os.path.basename(word)):
+            for option_index in range(index + 1, len(words) - 1):
+                if words[option_index] == "-c":
+                    return option_index + 1
+                if not words[option_index].startswith("-"):
+                    return None
+    return None
 
 
 def tokenize(command):
@@ -250,7 +347,7 @@ def launch_in(words):
     return None
 
 
-def embedded_commands(words, runs_strings):
+def embedded_commands(words, runs_strings, python_code=None):
     """Yield the words of one simple command that may hold a launch of their own.
 
     That is a word with shell syntax in it that mentions a launcher, and is either a
@@ -259,11 +356,11 @@ def embedded_commands(words, runs_strings):
     python, ssh, ...) may run one: `bash -c '...'`, or `echo '...' | bash`. A read-only
     command's arguments are followed only for command substitution. shlex has already
     removed the quotes, so single-quoted text is followed too, which can only add a
-    prompt.
+    prompt. The code given to `python -c` (python_code) has been judged as Python already.
     """
     read_only = is_read_only(command_words(strip_redirections(words)))
     for word in words:
-        if not mentions_launcher(word):
+        if not mentions_launcher(word) or word == python_code:
             continue
         if not any(char in EMBEDDED_COMMAND_CHARS for char in word):
             continue
@@ -276,7 +373,9 @@ def what_it_launches(command, depth=0):
     if depth > MAX_DEPTH:
         return "a command nested too deeply to check"
     # Join continued lines, as the shell does.
-    command = drop_literal_heredocs(command.replace("\\\n", ""))
+    command, python_launch = handle_literal_heredocs(command.replace("\\\n", ""))
+    if python_launch:
+        return "Python code that can run commands and names a launcher"
     try:
         tokens = tokenize(command)
     except ValueError:
@@ -290,7 +389,16 @@ def what_it_launches(command, depth=0):
 
     runs_strings = any(os.path.basename(token) in WRAPPERS for token in tokens)
     for words in simple_commands(tokens):
-        for embedded in embedded_commands(words, runs_strings):
+        python_code = None
+        stripped = command_words(strip_redirections(words))
+        code_index = python_code_argument(stripped)
+        if code_index is not None:
+            verdict = python_may_launch(stripped[code_index])
+            if verdict:
+                return "Python code that can run commands and names a launcher"
+            if verdict is False:
+                python_code = stripped[code_index]
+        for embedded in embedded_commands(words, runs_strings, python_code):
             what = what_it_launches(embedded, depth + 1)
             if what is not None:
                 return what
