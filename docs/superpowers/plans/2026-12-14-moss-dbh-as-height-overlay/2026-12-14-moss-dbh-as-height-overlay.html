@@ -135,8 +135,8 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 <aside class="side">
 <header class="page">
 <p class="page-title">Moss dbh-as-height overlay: Implementation Plan</p>
-<p class="tally"><strong>4</strong> done · <strong>11</strong> in progress · <strong>4</strong> to do</p>
-<div class="overall"><span class="meter big" role="img" aria-label="77 of 127 steps ticked" title="77 of 127 steps ticked (61%)"><span class="fill" style="width:60.63%"></span></span><span class="count">77 of 127 steps ticked</span></div>
+<p class="tally"><strong>4</strong> done · <strong>12</strong> in progress · <strong>3</strong> to do</p>
+<div class="overall"><span class="meter big" role="img" aria-label="78 of 127 steps ticked" title="78 of 127 steps ticked (61%)"><span class="fill" style="width:61.42%"></span></span><span class="count">78 of 127 steps ticked</span></div>
 <p class="source-links"><a href="plan">Plan sources</a> · <a href="../../specs/2026-12-14-moss-dbh-as-height-overlay-design.md">Spec</a></p>
 <div class="buttons"><button type="button" id="expand-all">Expand all</button><button type="button" id="collapse-all">Collapse all</button></div>
 </header>
@@ -358,7 +358,7 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 </ul>
 </li>
-<li class="in-progress"><a class="toc-link" href="#task-12-guards-at-the-sites-that-read-dbh"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 12: Guards at the sites that read dbh</span><span class="count">4/28</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-12-guards-at-the-sites-that-read-dbh"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 12: Guards at the sites that read dbh</span><span class="count">5/28</span></a>
 <ul>
 <li class="done"><a class="toc-link" href="#step-0-find-the-sites"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: find the sites</span><span class="count">1/1</span></a>
 </li>
@@ -368,9 +368,9 @@ li.task-list-item:not(.checked) { color: var(--ink); }
 </li>
 <li class="done"><a class="toc-link" href="#step-3-write-the-sub-tasks"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 3: write the sub-tasks</span><span class="count">1/1</span></a>
 </li>
-<li class="todo"><a class="toc-link" href="#task-12a-class-non-vascular-pfts-as-non-trees-in-the-tree-recruitment-scheme"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Task 12a: Class non-vascular PFTs as non-trees in the tree recruitment scheme</span><span class="count">0/8</span></a>
+<li class="in-progress"><a class="toc-link" href="#task-12a-class-non-vascular-pfts-as-non-trees-in-the-tree-recruitment-scheme"><span class="icon in-progress" role="img" aria-label="In progress" title="In progress"></span><span class="toc-title">Task 12a: Class non-vascular PFTs as non-trees in the tree recruitment scheme</span><span class="count">1/8</span></a>
 <ul>
-<li class="todo"><a class="toc-link" href="#step-0-check-the-sites-and-the-test-route"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 0: check the sites and the test route</span><span class="count">0/1</span></a>
+<li class="done"><a class="toc-link" href="#step-0-check-the-sites-and-the-test-route"><span class="icon done" role="img" aria-label="Done" title="Done"></span><span class="toc-title">Step 0: check the sites and the test route</span><span class="count">1/1</span></a>
 </li>
 <li class="todo"><a class="toc-link" href="#step-1-scaffold-4"><span class="icon todo" role="img" aria-label="To do" title="To do"></span><span class="toc-title">Step 1: scaffold</span><span class="count">0/1</span></a>
 </li>
@@ -1998,7 +1998,7 @@ echo 'hist_mfilt = 365' &gt;&gt; user_nl_clm
 </div>
 </details>
 <details class="sec" id="task-12-guards-at-the-sites-that-read-dbh" data-status="in-progress" open>
-<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 12: Guards at the sites that read dbh</h3><span class="count">4/28</span><span class="meter mini" role="img" aria-label="4 of 28 steps ticked" title="4 of 28 steps ticked (14%)"><span class="fill" style="width:14.29%"></span></span></summary>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 12: Guards at the sites that read dbh</h3><span class="count">5/28</span><span class="meter mini" role="img" aria-label="5 of 28 steps ticked" title="5 of 28 steps ticked (18%)"><span class="fill" style="width:17.86%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-12.md">plan/task-12.md</a></p>
 <p>A planning task followed by the implementation tasks it writes (Sam, 2026-12-14). The sites that read dbh, such as size-senescence mortality and the regeneration-model tests on <code>fates_allom_dbh_maxheight</code>, are safe for moss only because a parameter is unset, zero, or in range, so a parameter change could make one read mat height as a tree diameter (spec §7; 2026-11-12 review, finding 7). Each gets a guard that keeps it from being reached for a non-vascular PFT. Grazing is a separate case: <code>FatesGrazing</code> (<code>biogeochem/FatesLandUseChangeMod.F90</code>) reads height, not dbh, and only for woody PFTs, so for moss it reads no size, and it is safe only because every grazing rate is 0; it needs no guard (decided by the orchestrator in Sam's absence, 2026-12-18). The reproduction threshold is not a guard site either: it compares mat height with a moss parameter in mat-height units, and gets a startup check that it stays below the recruit's dbh (spec §5.7; decided by the orchestrator in Sam's absence, 2026-12-18). Plant hydraulics' rooting depth is not among them (spec, the same bullet). Whether new daily outputs are active by default is settled: they are, under the main plan's history rule (Sam, 2026-12-14).</p>
@@ -2050,8 +2050,8 @@ echo 'hist_mfilt = 365' &gt;&gt; user_nl_clm
 </ul>
 </div>
 </details>
-<details class="sec" id="task-12a-class-non-vascular-pfts-as-non-trees-in-the-tree-recruitment-scheme" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h3 class="sec-title">Task 12a: Class non-vascular PFTs as non-trees in the tree recruitment scheme</h3><span class="count">0/8</span><span class="meter mini" role="img" aria-label="0 of 8 steps ticked" title="0 of 8 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="task-12a-class-non-vascular-pfts-as-non-trees-in-the-tree-recruitment-scheme" data-status="in-progress" open>
+<summary><span class="chev" aria-hidden="true"></span><span class="pill in-progress"><span class="icon" aria-hidden="true"></span>In progress</span><h3 class="sec-title">Task 12a: Class non-vascular PFTs as non-trees in the tree recruitment scheme</h3><span class="count">1/8</span><span class="meter mini" role="img" aria-label="1 of 8 steps ticked" title="1 of 8 steps ticked (12%)"><span class="fill" style="width:12.50%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-12a.md">plan/task-12a.md</a></p>
 <p>Mostly mechanical: sixteen copies of the tree recruitment scheme's (TRS) tree and non-tree tests on <code>fates_allom_dbh_maxheight</code> are replaced by two shared PFT-only predicates that class a non-vascular PFT as a non-tree, and every answer must stay as it is for every vascular PFT under every regeneration model (guard spec <code>docs/superpowers/specs/2026-12-18-moss-dbh-site-guards-design.md</code>, §2 rows S2–S6 and S6c, and &quot;The TRS predicates&quot;). Under the dbh-as-height overlay a moss cohort's dbh is its mat height, so moss's 20 cm <code>fates_allom_dbh_maxheight</code> makes it a TRS tree today, read as a tree diameter wherever TRS is on. The predicates are <code>is_trs_tree(ipft)</code>, true for a vascular PFT with <code>fates_allom_dbh_maxheight &gt; min_max_dbh_for_trees</code>, and <code>is_trs_nontree(ipft)</code>, true for a non-vascular PFT or one with <code>fates_allom_dbh_maxheight &lt; min_max_dbh_for_trees</code>. Each site keeps its own regeneration-model clause, replacing only its size comparison: one shared function with a single regeneration-model set would change germination or recruitment for vascular trees under <code>TRS_no_seedling_dyn</code>, since the sites' sets differ. The predicates live in <code>FatesAllometryMod</code>, which <code>EDPhysiologyMod</code>, <code>PRTAllometricCarbonMod</code>, and <code>PRTAllometricCNPMod</code> already use, so no circular dependency arises (Claude's call, 2026-12-19, naming the module the guard spec leaves to this sub-task; Step 0 confirms). Line citations are to FATES <code>5cfdf3e67</code>, as in the guard spec.</p>
@@ -2059,19 +2059,19 @@ echo 'hist_mfilt = 365' &gt;&gt; user_nl_clm
 <li><strong>Both comparisons stay strict.</strong> A vascular PFT at exactly 15 cm still takes neither branch, as today. Making only the tree predicate false for moss would not be enough: with a maximum of 20 cm the <code>&lt; 15</code> test also fails, so under TRS moss would take neither branch and reach the &quot;unknown seed allocation&quot; endrun in <code>AllomCGrowthDeriv</code> (<code>parteh/PRTAllometricCarbonMod.F90:1118-1121</code>).</li>
 <li><strong>The one behavior change is under TRS, which no moss test runs.</strong> Once this lands, moss under either TRS model takes every non-tree branch (guard spec §1). No moss test runs TRS, and no vascular PFT's answer changes, so the vascular side of the sites is exercised only by tests that run a TRS model.</li>
 </ol>
-<p><strong>Files (FATES):</strong> <code>biogeochem/FatesAllometryMod.F90</code> (the two public predicates); <code>biogeochem/EDPhysiologyMod.F90</code> (eight copies, in <code>SeedUpdate</code>, <code>SeedDecay</code>, <code>SeedGermination</code>, and <code>recruitment</code>, and the comments above them); <code>parteh/PRTAllometricCarbonMod.F90</code> (two copies in <code>AllomCGrowthDeriv</code>, and the comment above them that designates a plant a shrub or grass by its maximum dbh); <code>parteh/PRTAllometricCNPMod.F90</code> (six copies); in each of those three modules, the <code>use FatesConstantsMod, only : min_max_dbh_for_trees</code> line if it is no longer used; <code>testing/tests/unit/moss_overlay_test/test_MossTrsPredicates.pf</code> and its entry in that directory's <code>CMakeLists.txt</code> (Step 2).</p>
-<p><strong>Files (CTSM):</strong> the <code>src/fates</code> pointer and <code>fxtag</code>; overlay spec §5.1 (the bullet &quot;Height caps at <code>fates_allom_dbh_maxheight</code>&quot;), and in the main spec the future-work bullet at <code>:442-447</code>, the sentence at <code>:513-515</code>, and the 2026-12-16 note at <code>:517</code> (orchestrator, Step 5).</p>
+<p><strong>Files (FATES):</strong> <code>biogeochem/FatesAllometryMod.F90</code> (the two public predicates); <code>biogeochem/EDPhysiologyMod.F90</code> (eight copies, in <code>SeedUpdate</code>, <code>SeedDecay</code>, <code>SeedGermination</code>, and <code>recruitment</code>, and the comments above them); <code>parteh/PRTAllometricCarbonMod.F90</code> (two copies in <code>AllomCGrowthDeriv</code>, and the comment above them that designates a plant a shrub or grass by its maximum dbh); <code>parteh/PRTAllometricCNPMod.F90</code> (six copies); in each of those three modules, the <code>use FatesConstantsMod, only : min_max_dbh_for_trees</code> line if it is no longer used; <code>testing/tests/unit/moss_overlay_test/test_MossTrsPredicates.pf</code> and its entry in that directory's <code>CMakeLists.txt</code>, and one case in <code>testing/tests/unit/moss_prt_phase3_test/test_MossPrtPhase3.pf</code> (Step 2).</p>
+<p><strong>Files (CTSM):</strong> the <code>src/fates</code> pointer and <code>fxtag</code>; overlay spec §5.1 (the bullet &quot;Height caps at <code>fates_allom_dbh_maxheight</code>&quot;), and in the main spec the sentence at <code>:79-80</code>, the future-work bullet at <code>:442-447</code>, the sentence at <code>:513-515</code>, and the 2026-12-16 note at <code>:517</code>, and the sentence at <code>:510-511</code> (orchestrator, Step 5).</p>
 <p><strong>Interfaces:</strong></p>
 <ul>
 <li>Produces: <code>pure logical function is_trs_tree(ipft)</code> and <code>pure logical function is_trs_nontree(ipft)</code>, each with <code>integer, intent(in) :: ipft</code>, public in <code>FatesAllometryMod</code>.</li>
 <li>Consumes: nothing from Tasks 12b or 12c.</li>
 </ul>
-<details class="sec" id="step-0-check-the-sites-and-the-test-route" data-status="todo">
-<summary><span class="chev" aria-hidden="true"></span><span class="pill todo"><span class="icon" aria-hidden="true"></span>To do</span><h4 class="sec-title">Step 0: check the sites and the test route</h4><span class="count">0/1</span><span class="meter mini" role="img" aria-label="0 of 1 steps ticked" title="0 of 1 steps ticked (0%)"><span class="fill" style="width:0.00%"></span></span></summary>
+<details class="sec" id="step-0-check-the-sites-and-the-test-route" data-status="done">
+<summary><span class="chev" aria-hidden="true"></span><span class="pill done"><span class="icon" aria-hidden="true"></span>Done</span><h4 class="sec-title">Step 0: check the sites and the test route</h4><span class="count">1/1</span><span class="meter mini" role="img" aria-label="1 of 1 steps ticked" title="1 of 1 steps ticked (100%)"><span class="fill" style="width:100.00%"></span></span></summary>
 <div class="sec-body">
 <p class="source"><a href="plan/task-12a-step-00.md">plan/task-12a-step-00.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 0 (Step 0 agent).</strong> Invoke <code>pfunit-tests</code> and <code>ctsm-system-tests</code> first. At the FATES branch head when this sub-task starts, re-check this sub-task's citations and the guard spec's for S2–S6 and S6c. Check that the list of sites is complete: every comparison of <code>allom_dbh_maxheight</code> with <code>min_max_dbh_for_trees</code>, or with 15 written as a literal, anywhere in FATES outside <code>testing/</code> and <code>functional_unit_testing/</code>, should be one of the sixteen the guard spec counts (eight in <code>EDPhysiologyMod</code>, two in <code>PRTAllometricCarbonMod</code>, six in <code>PRTAllometricCNPMod</code>). For each, record the routine, the regeneration-model set in its clause, and which predicate replaces its comparison, so that <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a>'s implementer and its reviewers work from one table. Confirm that <code>FatesAllometryMod</code> can host the predicates: that it is in the FATES unit-test library (<code>biogeochem/CMakeLists.txt</code>), that it already reads <code>prt_params</code>, and that none of the modules it uses, directly or through others, uses <code>EDPhysiologyMod</code>, <code>PRTAllometricCarbonMod</code>, or <code>PRTAllometricCNPMod</code>. Confirm that no site has a unit-test seam that isolates its predicate call (<code>AllomCGrowthDeriv</code> is private, and the <code>EDPhysiologyMod</code> routines need a full patch and litter state), so that the sites' wiring is covered by review and by <a href="#step-7-verify-with-the-system-tests" class="task-ref">Step 7</a>'s system tests; if a seam does exist, say what a test there would add, as a question for Sam. Confirm that the spec passages <a href="#step-5-correct-the-specs-and-commit-ctsm" class="task-ref">Step 5</a> corrects say what this sub-task makes false, at the lines cited.
+<li class="task-list-item checked"><input class="task-list-item-checkbox" checked="checked" disabled="disabled" type="checkbox"> <strong>Step 0 (Step 0 agent).</strong> Invoke <code>pfunit-tests</code> and <code>ctsm-system-tests</code> first. At the FATES branch head when this sub-task starts, re-check this sub-task's citations and the guard spec's for S2–S6 and S6c. Check that the list of sites is complete: every comparison of <code>allom_dbh_maxheight</code> with <code>min_max_dbh_for_trees</code>, or with 15 written as a literal, anywhere in FATES outside <code>testing/</code> and <code>functional_unit_testing/</code>, should be one of the sixteen the guard spec counts (eight in <code>EDPhysiologyMod</code>, two in <code>PRTAllometricCarbonMod</code>, six in <code>PRTAllometricCNPMod</code>). For each, record the routine, the regeneration-model set in its clause, and which predicate replaces its comparison, so that <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a>'s implementer and its reviewers work from one table. Confirm that <code>FatesAllometryMod</code> can host the predicates: that it is in the FATES unit-test library (<code>biogeochem/CMakeLists.txt</code>), that it already reads <code>prt_params</code>, and that none of the modules it uses, directly or through others, uses <code>EDPhysiologyMod</code>, <code>PRTAllometricCarbonMod</code>, or <code>PRTAllometricCNPMod</code>. Confirm that no site has a unit-test seam that isolates its predicate call (<code>AllomCGrowthDeriv</code> is private, and the <code>EDPhysiologyMod</code> routines need a full patch and litter state), so that the sites' wiring is covered by review and by <a href="#step-7-verify-with-the-system-tests" class="task-ref">Step 7</a>'s system tests; if a seam does exist, say what a test there would add, as a question for Sam. Confirm that the spec passages <a href="#step-5-correct-the-specs-and-commit-ctsm" class="task-ref">Step 5</a> corrects say what this sub-task makes false, at the lines cited.
 <ul>
 <li>
 <p><strong>A false claim is cut; a failed route is a stop.</strong> A citation or statement in this sub-task or the guard spec that turns out false is corrected, recorded in this step's result, and reported, and the work goes on. If <code>FatesAllometryMod</code> cannot host the predicates and no other module both builds in the unit-test library and is usable by all three callers, stop and report it to Sam; do not pick another place or drop the unit tests.</p>
@@ -2083,6 +2083,181 @@ echo 'hist_mfilt = 365' &gt;&gt; user_nl_clm
 <li><strong>The comparison,</strong> in <a href="#step-7-verify-with-the-system-tests" class="task-ref">Step 7</a>, run with CTSM at <a href="#step-5-correct-the-specs-and-commit-ctsm" class="task-ref">Step 5</a>'s commit or a later plan-only commit and <code>src/fates</code> at its recorded pointer: <code>--compare</code> naming the pre-task baseline as recorded, and <code>--generate moss-dbh-as-height-overlay.$(git rev-parse --short HEAD)</code>, written just so, so that the baseline name carries the hash of the commit checked out when Sam launches the tests.</li>
 </ul>
 <p>Also assess whether checking any of <a href="#step-7-verify-with-the-system-tests" class="task-ref">Step 7</a>'s expectations needs a new script; if so, add a separate paragraph to that step saying so and what the script must check.</p>
+</li>
+<li>
+<p><strong>Result (Step 0, sites and test route, 2026-12-19):</strong> checked at FATES <code>5cfdf3e67</code>, the head of <code>moss-dbh-as-height-overlay</code>, whose tree is clean apart from an untracked <code>_run_moss/</code>. The route works: <code>FatesAllometryMod</code> can host both predicates and all three callers can use them. Every citation of S2–S6 and S6c in this sub-task and in the guard spec is correct at <code>5cfdf3e67</code>, including the endrun at <code>parteh/PRTAllometricCarbonMod.F90:1118-1121</code> and the refusal of moss under CNP at <code>main/EDPftvarcon.F90:1024-1027</code>. Two statements are corrected below: this step's statement about the unit-test seams, and the main spec's statement at <code>:79-80</code>, which <a href="#step-5-correct-the-specs-and-commit-ctsm" class="task-ref">Step 5</a> now corrects too. Sam decided the two questions this left open: <a href="#step-2-tests-5" class="task-ref">Step 2</a> adds the seam test case below, and <a href="#step-5-correct-the-specs-and-commit-ctsm" class="task-ref">Step 5</a> also notes the main spec's <code>:510-511</code> (Sam, 2026-12-19).</p>
+<ul>
+<li>
+<p><strong>The sixteen sites are the whole list.</strong> Outside <code>testing/</code> and <code>functional_unit_testing/</code>, <code>min_max_dbh_for_trees</code> appears only at its definition (<code>main/FatesConstantsMod.F90:134</code>), at the three imports (<code>biogeochem/EDPhysiologyMod.F90:32</code>, <code>parteh/PRTAllometricCarbonMod.F90:49</code>, and <code>parteh/PRTAllometricCNPMod.F90:65</code>), and at the sixteen sites. No size is compared with a literal 15. The only local copy of the maximum dbh is the <code>dbh_maxh</code> associate name in <code>FatesAllometryMod</code>'s height, leaf, and crown-area wrappers (<code>:361</code>, <code>:476</code>, <code>:531</code>), and it is used only as an allometric cap, never compared with 15. <code>EDPftvarcon_inst</code> holds no copy of the parameter. Beyond the sites and those wrappers, only <code>PRTParamsFATESMod.F90</code> reads <code>prt_params%allom_dbh_maxheight</code> (the read at <code>:195-197</code>, a log write at <code>:422</code>, and the crown-depth check at <code>:889</code>), and none of those compares it with anything.</p>
+</li>
+<li>
+<p><strong>Site table.</strong> The index variable is <code>pft</code> in <code>SeedUpdate</code>, <code>SeedDecay</code>, and <code>SeedGermination</code>, <code>ft</code> in <code>recruitment</code>, and <code>ipft</code> in the PARTEH routines. A non-tree clause joins its model set to the size test with <code>.or.</code>, a tree clause with <code>.and.</code>. Each replacement swaps only the quoted comparison for the predicate call and keeps the model set as it is.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>Location at <code>5cfdf3e67</code></th>
+<th>Routine</th>
+<th>Comparison replaced</th>
+<th>Model set kept in the clause</th>
+<th>Predicate</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td><code>biogeochem/EDPhysiologyMod.F90:2188-2189</code></td>
+<td><code>SeedUpdate</code></td>
+<td><code>prt_params%allom_dbh_maxheight(pft) &gt; min_max_dbh_for_trees</code></td>
+<td><code>TRS_regeneration</code>, <code>TRS_no_seedling_dyn</code> (<code>.and.</code>)</td>
+<td><code>is_trs_tree(pft)</code></td>
+</tr>
+<tr>
+<td>2</td>
+<td><code>biogeochem/EDPhysiologyMod.F90:2279-2280</code></td>
+<td><code>SeedDecay</code></td>
+<td><code>prt_params%allom_dbh_maxheight(pft) &lt; min_max_dbh_for_trees</code></td>
+<td><code>default_regeneration</code> (<code>.or.</code>)</td>
+<td><code>is_trs_nontree(pft)</code></td>
+</tr>
+<tr>
+<td>3</td>
+<td><code>biogeochem/EDPhysiologyMod.F90:2291-2292</code></td>
+<td><code>SeedDecay</code></td>
+<td><code>prt_params%allom_dbh_maxheight(pft) &gt; min_max_dbh_for_trees</code></td>
+<td><code>TRS_regeneration</code>, <code>TRS_no_seedling_dyn</code> (<code>.and.</code>)</td>
+<td><code>is_trs_tree(pft)</code></td>
+</tr>
+<tr>
+<td>4</td>
+<td><code>biogeochem/EDPhysiologyMod.F90:2303-2304</code> (<code>if_trs_germ_decay</code>)</td>
+<td><code>SeedDecay</code></td>
+<td><code>prt_params%allom_dbh_maxheight(pft) &gt; min_max_dbh_for_trees</code></td>
+<td><code>TRS_regeneration</code> (<code>.and.</code>)</td>
+<td><code>is_trs_tree(pft)</code></td>
+</tr>
+<tr>
+<td>5</td>
+<td><code>biogeochem/EDPhysiologyMod.F90:2408-2410</code> (<code>if_tfs_or_def</code>)</td>
+<td><code>SeedGermination</code></td>
+<td><code>prt_params%allom_dbh_maxheight(pft) &lt; min_max_dbh_for_trees</code></td>
+<td><code>default_regeneration</code>, <code>TRS_no_seedling_dyn</code> (<code>.or.</code>)</td>
+<td><code>is_trs_nontree(pft)</code></td>
+</tr>
+<tr>
+<td>6</td>
+<td><code>biogeochem/EDPhysiologyMod.F90:2417-2418</code></td>
+<td><code>SeedGermination</code></td>
+<td><code>prt_params%allom_dbh_maxheight(pft) &gt; min_max_dbh_for_trees</code></td>
+<td><code>TRS_regeneration</code> (<code>.and.</code>)</td>
+<td><code>is_trs_tree(pft)</code></td>
+</tr>
+<tr>
+<td>7</td>
+<td><code>biogeochem/EDPhysiologyMod.F90:2664-2666</code></td>
+<td><code>recruitment</code></td>
+<td><code>prt_params%allom_dbh_maxheight(ft) &lt; min_max_dbh_for_trees</code></td>
+<td><code>default_regeneration</code>, <code>TRS_no_seedling_dyn</code> (<code>.or.</code>)</td>
+<td><code>is_trs_nontree(ft)</code></td>
+</tr>
+<tr>
+<td>8</td>
+<td><code>biogeochem/EDPhysiologyMod.F90:2672-2673</code></td>
+<td><code>recruitment</code></td>
+<td><code>prt_params%allom_dbh_maxheight(ft) &gt; min_max_dbh_for_trees</code></td>
+<td><code>TRS_regeneration</code> (<code>.and.</code>)</td>
+<td><code>is_trs_tree(ft)</code></td>
+</tr>
+<tr>
+<td>9</td>
+<td><code>parteh/PRTAllometricCarbonMod.F90:1098-1099</code></td>
+<td><code>AllomCGrowthDeriv</code></td>
+<td><code>prt_params%allom_dbh_maxheight(ipft) &lt; min_max_dbh_for_trees</code></td>
+<td><code>default_regeneration</code> (<code>.or.</code>)</td>
+<td><code>is_trs_nontree(ipft)</code></td>
+</tr>
+<tr>
+<td>10</td>
+<td><code>parteh/PRTAllometricCarbonMod.F90:1112-1113</code></td>
+<td><code>AllomCGrowthDeriv</code></td>
+<td><code>prt_params%allom_dbh_maxheight(ipft) &gt; min_max_dbh_for_trees</code></td>
+<td><code>TRS_regeneration</code>, <code>TRS_no_seedling_dyn</code> (<code>.and.</code>)</td>
+<td><code>is_trs_tree(ipft)</code></td>
+</tr>
+<tr>
+<td>11</td>
+<td><code>parteh/PRTAllometricCNPMod.F90:1499-1500</code></td>
+<td><code>CNPStatureGrowth</code></td>
+<td><code>prt_params%allom_dbh_maxheight(ipft) &lt; min_max_dbh_for_trees</code></td>
+<td><code>default_regeneration</code> (<code>.or.</code>)</td>
+<td><code>is_trs_nontree(ipft)</code></td>
+</tr>
+<tr>
+<td>12</td>
+<td><code>parteh/PRTAllometricCNPMod.F90:1511-1512</code></td>
+<td><code>CNPStatureGrowth</code></td>
+<td><code>prt_params%allom_dbh_maxheight(ipft) &gt; min_max_dbh_for_trees</code></td>
+<td><code>TRS_regeneration</code>, <code>TRS_no_seedling_dyn</code> (<code>.and.</code>)</td>
+<td><code>is_trs_tree(ipft)</code></td>
+</tr>
+<tr>
+<td>13</td>
+<td><code>parteh/PRTAllometricCNPMod.F90:2353-2354</code></td>
+<td><code>AllomCNPGrowthDeriv</code></td>
+<td><code>prt_params%allom_dbh_maxheight(ipft) &lt; min_max_dbh_for_trees</code></td>
+<td><code>default_regeneration</code> (<code>.or.</code>)</td>
+<td><code>is_trs_nontree(ipft)</code></td>
+</tr>
+<tr>
+<td>14</td>
+<td><code>parteh/PRTAllometricCNPMod.F90:2365-2366</code></td>
+<td><code>AllomCNPGrowthDeriv</code></td>
+<td><code>prt_params%allom_dbh_maxheight(ipft) &gt; min_max_dbh_for_trees</code></td>
+<td><code>TRS_regeneration</code>, <code>TRS_no_seedling_dyn</code> (<code>.and.</code>)</td>
+<td><code>is_trs_tree(ipft)</code></td>
+</tr>
+<tr>
+<td>15</td>
+<td><code>parteh/PRTAllometricCNPMod.F90:2489-2490</code></td>
+<td><code>EstimateGrowthNC</code></td>
+<td><code>prt_params%allom_dbh_maxheight(ipft) &lt; min_max_dbh_for_trees</code></td>
+<td><code>default_regeneration</code> (<code>.or.</code>)</td>
+<td><code>is_trs_nontree(ipft)</code></td>
+</tr>
+<tr>
+<td>16</td>
+<td><code>parteh/PRTAllometricCNPMod.F90:2501-2502</code></td>
+<td><code>EstimateGrowthNC</code></td>
+<td><code>prt_params%allom_dbh_maxheight(ipft) &gt; min_max_dbh_for_trees</code></td>
+<td><code>TRS_regeneration</code>, <code>TRS_no_seedling_dyn</code> (<code>.and.</code>)</td>
+<td><code>is_trs_tree(ipft)</code></td>
+</tr>
+</tbody>
+</table>
+<p>Site 1 has no <code>else</code>. Sites 2, 3, and 4 are separate <code>if</code> blocks, and site 4's <code>else</code> applies default decay to the seedling pool. At sites 5 through 16 each non-tree clause is followed by its tree clause as an <code>else if</code>. Sites 10, 12, 14, and 16 are followed by the &quot;unknown seed allocation&quot; endrun (<code>PRTAllometricCarbonMod.F90:1118-1121</code>; <code>PRTAllometricCNPMod.F90:1518-1522</code>, <code>:2371-2374</code>, and <code>:2507-2510</code>). At sites 13 and 15 the comparison line carries a trailing comment, <code>! The Tree Recruitment Scheme</code>, continued on the next line (<code>! is only for trees</code>, <code>:2355</code> and <code>:2491</code>); it stays true.</p>
+</li>
+<li>
+<p><strong>Comments <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a> must update.</strong> Three comments say that the size test alone decides: <code>EDPhysiologyMod.F90:2277-2278</code> (&quot;If the TRS is switched off or the pft can't get big enough to be considered a tree then use FATES default regeneration.&quot;), and the identical four lines at <code>PRTAllometricCarbonMod.F90:1093-1096</code> and <code>PRTAllometricCNPMod.F90:1494-1497</code> (&quot;If the TRS is switched off, or if the plant is a shrub or grass then we use FATES's default reproductive allocation. We designate a plant a shrub or grass if its dbh at maximum height is less than 15 cm&quot;). The other comments at the sites name the regeneration model, or say &quot;the pft is a tree&quot; without saying how that is decided, and stay true. The comment on <code>min_max_dbh_for_trees</code> itself (<code>main/FatesConstantsMod.F90:134-137</code>, &quot;If pfts have a max dbh less than this value FATES will use the default regeneration scheme&quot;) also stays true; that file is not in this sub-task's file list.</p>
+</li>
+<li>
+<p><strong><code>FatesAllometryMod</code> can host the predicates.</strong> It is in the unit-test library (<code>biogeochem/CMakeLists.txt</code>), and so are all three callers (<code>EDPhysiologyMod.F90</code> in the same list, and <code>PRTAllometricCarbonMod.F90</code> and <code>PRTAllometricCNPMod.F90</code> in <code>parteh/CMakeLists.txt</code>). It already uses <code>prt_params</code> (<code>:86</code>) and <code>itrue</code> (<code>:94</code>). It does not yet import <code>ifalse</code> or <code>min_max_dbh_for_trees</code>, so <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a> adds both to its <code>use FatesConstantsMod</code> lines, a module it already uses, which adds no dependency. Its direct uses are <code>PRTParametersMod</code>, <code>FatesConstantsMod</code>, <code>shr_log_mod</code>, <code>FatesGlobals</code>, <code>EDParamsMod</code>, <code>DamageMainMod</code>, <code>LeafBiophysicsMod</code>, and <code>FatesParameterDerivedMod</code>; through them it reaches <code>EDPftvarcon</code>, <code>FatesInterfaceTypesMod</code>, <code>FatesRadiationMemMod</code>, <code>PRTGenericMod</code>, <code>FatesLitterMod</code>, <code>SFParamsMod</code>, <code>JSONParameterUtilsMod</code>, <code>FatesParametersInterface</code>, <code>FatesUtilsMod</code>, and <code>TwoStreamMLPEMod</code>. None of these uses <code>EDPhysiologyMod</code>, <code>PRTAllometricCarbonMod</code>, or <code>PRTAllometricCNPMod</code>; the only modules that do are <code>EDMainMod</code>, <code>EDInitMod</code>, <code>FatesInterfaceMod</code>, <code>FatesHistoryInterfaceMod</code>, <code>EDCohortDynamicsMod</code>, <code>FatesCohortMod</code>, and <code>FatesSoilBGCFluxMod</code>, none in that closure. All three callers already use <code>FatesAllometryMod</code> through <code>only</code> lists (<code>EDPhysiologyMod.F90:48-49</code>, <code>:107-118</code>; <code>PRTAllometricCarbonMod.F90:28-37</code>; <code>PRTAllometricCNPMod.F90:32-40</code>), to which <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a> adds the predicates. Neither name is used anywhere in FATES today.</p>
+</li>
+<li>
+<p><strong>The <code>min_max_dbh_for_trees</code> import becomes unused in all three callers.</strong> Each module uses it only at its sites, so <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a> removes <code>EDPhysiologyMod.F90:32</code>, <code>PRTAllometricCarbonMod.F90:49</code>, and <code>PRTAllometricCNPMod.F90:65</code>. <code>FatesAllometryMod</code> becomes its only user.</p>
+</li>
+<li>
+<p><strong>Unit-test seams (correction).</strong> This step said that no site has a seam that isolates its predicate call. None isolates the call, but site 9's wiring, and today's tree branch at site 10, can be reached and observed from fixtures that exist: <code>AllomCGrowthDeriv</code> is private, yet it is the derivative that phase 3 of the public <code>DailyPRT</code> hands to <code>Euler</code> or <code>RKF45</code> (<code>PRTAllometricCarbonMod.F90:860</code>, <code>:864</code>), and two suites already run phase 3 on a moss cohort (<code>moss_prt_phase3_test/test_MossPrtPhase3.pf:326</code>, which asserts that reproduction takes 5% of the gain at <code>:337-339</code>; and <code>moss_overlay_test/test_MossDbhCorrection.pf:556-558</code>). With <code>hlm_regeneration_model</code> set to either TRS model, a moss cohort's reproduction increment is 0 today, through the tree branch with moss's <code>seed_alloc</code> of 0, and 5% once 12a lands, through the non-tree branch, so such a case fails before <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a> and passes after. What it would add: it would be the only test that a site routes moss as a non-tree under TRS (<a href="#step-2-tests-5" class="task-ref">Step 2</a>'s predicate tests check only that <code>is_trs_nontree</code> is true for moss), and it would catch a mis-wired site 9. It is blind to site 10, which after 12a a moss cohort never evaluates, since it leaves at site 9; only a vascular phase-3 case under TRS would reach site 10. The <code>EDPhysiologyMod</code> sites are not reachable this way: <code>SeedDecay</code> and <code>SeedGermination</code> are private and reached only through <code>PreDisturbanceLitterFluxes</code> (<code>:478</code>, <code>:483</code>), and no suite calls it, <code>SeedUpdate</code>, or <code>recruitment</code>. The CNP sites are not reachable either: the unit-test factory initializes only carbon-only PARTEH. <strong>Decided (Sam, 2026-12-19):</strong> <a href="#step-2-tests-5" class="task-ref">Step 2</a> adds such a case to <code>moss_prt_phase3_test</code>, and <a href="#step-4-mutation-evidence" class="task-ref">Step 4</a> shows it catching a mis-wired site 9.</p>
+</li>
+<li>
+<p><strong>The spec passages <a href="#step-5-correct-the-specs-and-commit-ctsm" class="task-ref">Step 5</a> corrects say what this sub-task says they say.</strong> Overlay spec §5.1, the bullet &quot;Height caps at <code>fates_allom_dbh_maxheight</code>&quot; (line 101 of the spec file), says that under TRS a maximum dbh above 15 cm would make FATES treat moss as a tree (<code>:1083-1084</code>) and that exactly 15 would abort (<code>:1089-1092</code>); both become false, and both citations are stale as stated. The main spec's future-work bullet at <code>:442-447</code>, its sentence at <code>:513-515</code>, and its 2026-12-16 note at <code>:517</code> say what the sub-task says. <strong>Correction:</strong> the main spec's <code>:79-80</code> says that the TRS branch, the other consumer of <code>fates_recruit_seed_alloc</code>, &quot;is unreachable for moss, being gated on <code>allom_dbh_maxheight &gt; 15 cm</code>&quot;. That is false today: moss's <code>fates_allom_dbh_maxheight</code> is 20 cm (<code>fates_params_moss.json</code>), and nothing refuses moss under TRS, so under either TRS model moss passes the <code>&gt; 15</code> test at site 10 (<code>PRTAllometricCarbonMod.F90:1112-1113</code>) and takes the tree branch, where <code>seed_alloc</code> is consumed (<code>:1115-1117</code>). It has been added to <a href="#step-5-correct-the-specs-and-commit-ctsm" class="task-ref">Step 5</a>'s corrections and to this sub-task's &quot;Files (CTSM)&quot; line. Separately, <code>:510-511</code> defers working out moss height &quot;without moving the TRS tree classification&quot;, a constraint 12a removes; it is a deferral note that 12a makes stale, not a false claim. <strong>Decided (Sam, 2026-12-19):</strong> <a href="#step-5-correct-the-specs-and-commit-ctsm" class="task-ref">Step 5</a> notes it too. Nothing in the guard spec becomes untrue.</p>
+</li>
+<li>
+<p><strong><a href="#step-2-tests-5" class="task-ref">Step 2</a>'s design is buildable as written.</strong> Column 12 of <code>fates_params_moss.json</code> is <code>arctic_c3_grass</code>, with <code>fates_vascular</code> = 1, <code>fates_woody</code> = 0, and <code>fates_allom_dbh_maxheight</code> = 20 cm; it is the first vascular non-woody column, which is how <code>test_MossDeficitDraw.pf:129</code> already finds a grass column, by <code>findloc</code> rather than a literal index. The moss column, 15, has a maximum of 20 cm. The two C3 grasses, at 20 cm, and the C4 grass, at 30 cm, are TRS trees today in both parameter files, as <a href="#step-2-tests-5" class="task-ref">Step 2</a> says. <code>MossOverlayFixtureMod</code> exists; a suite's <code>setUp</code> calls <code>InitMossOverlayGlobals</code>, which reads the moss file once and on every later call restores a snapshot that holds the whole of <code>prt_params</code> by deep copy, so <code>allom_dbh_maxheight</code> and <code>vascular</code> are both covered and <a href="#step-2-tests-5" class="task-ref">Step 2</a> adds nothing to the fixture. <code>hlm_regeneration_model</code> is not in the snapshot, which matters only if a TRS phase-3 case is added to <code>moss_overlay_test</code>.</p>
+</li>
+<li>
+<p><strong>No conflict with 12b or 12c.</strong> Neither consumes the predicates, and 12a adds no module dependency to <code>FatesAllometryMod</code>, only names from the <code>FatesConstantsMod</code> it already uses, so the dependency facts 12b and 12c rely on are unchanged.</p>
+</li>
+</ul>
 </li>
 </ul>
 </li>
@@ -2154,6 +2329,7 @@ echo 'hist_mfilt = 365' &gt;&gt; user_nl_clm
 </tbody>
 </table>
 <p>One further mutation keys both predicates on <code>prt_params%woody</code> instead of <code>prt_params%vascular</code> (<code>woody == itrue</code> in <code>is_trs_tree</code>, <code>woody == ifalse</code> in <code>is_trs_nontree</code>); it must redden the vascular cases of <code>is_trs_nontree</code> at 15 and 20 cm, and it leaves the vascular 20 cm case of <code>is_trs_tree</code>, red-first, red. For the non-vascular cases of <code>is_trs_tree</code> at 10 and 15 cm, every edit to one clause leaves the answer false, so the only mutation that reddens them is the crude one in the table; the hand-off says so. Each test's opening comment says what the predicate must answer and why, per <code>designing-unit-test-cases</code>, without numbers in its first sentence. Add the file to <code>moss_overlay_test/CMakeLists.txt</code>'s <code>pfunit_sources</code>, delete the suite's stale driver object before running, run <code>env -u __NCARENV_TMPDIR python run_unit_tests.py -t moss_overlay</code> from <code>src/fates/testing/</code>, confirm from the <code>MossOverlay</code> executable's test count that the new tests ran and that every red-first case fails on its assertion and every other case passes, and commit the tests alone in FATES. A new test that does not run, or a red-first case that passes against the scaffold, is a stop: report it to the orchestrator rather than adjusting the scaffold. Every mutation in the table, and the <code>woody</code> mutation, acts on code <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a> writes, so all of them run in <a href="#step-4-mutation-evidence" class="task-ref">Step 4</a>.</p>
+<p>Also add one case to <code>moss_prt_phase3_test/test_MossPrtPhase3.pf</code> that tests site 9's wiring (Sam, 2026-12-19): run phase 3 of <code>DailyPRT</code> on a moss cohort as the suite's existing case does, with <code>hlm_regeneration_model</code> set to a TRS model, and assert that reproduction takes the same share of the gain as under the default model, <code>seed_alloc_mature</code> of it. The TRS model is set in this case only, and the suite's <code>setUp</code> and <code>tearDown</code> set and restore <code>hlm_regeneration_model</code> so that no other case sees it. Either TRS model will do, since site 9's clause treats them alike; the opening comment says that a non-vascular PFT takes the default reproductive allocation under TRS because its dbh is mat height, not a stem diameter. Today moss passes the tree test at site 10 and takes the tree branch, where its <code>seed_alloc</code> of 0 gives reproduction nothing, so the case is red-first against <a href="#step-1-scaffold-4" class="task-ref">Step 1</a>'s scaffold, which touches no site, and must fail on its reproduction assertion, not abort; it goes green when <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a> rewires site 9. It is blind to site 10, which moss leaves before reaching once site 9 is rewired. Run <code>env -u __NCARENV_TMPDIR python run_unit_tests.py -t moss_prt_phase3</code> too, confirm from that suite's test count that the case ran, and commit it with the predicate tests.</p>
 </li>
 </ul>
 </div>
@@ -2172,7 +2348,7 @@ echo 'hist_mfilt = 365' &gt;&gt; user_nl_clm
 <div class="sec-body">
 <p class="source"><a href="plan/task-12a-step-04.md">plan/task-12a-step-04.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4 (test-writing agent, re-dispatched).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first. Do not edit any test file. Against <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a>'s commit, run each mutation in <a href="#step-2-tests-5" class="task-ref">Step 2</a>'s table, and its mutation keying both predicates on <code>woody</code>, on its own: commit it in FATES, run <code>env -u __NCARENV_TMPDIR python run_unit_tests.py -t moss_overlay</code> from <code>src/fates/testing/</code>, show the case or cases <a href="#step-2-tests-5" class="task-ref">Step 2</a> names red on their assertions, and <code>git revert</code> the mutation as the execution process says. Report which case caught which mutation, and any other case each one reddened. A mutation that fails to redden its case is a test defect and goes back to this agent, not to a reviewer. <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a>'s spec-compliance and code reviews then run, with this evidence in front of them; they see the union of <a href="#step-2-tests-5" class="task-ref">Step 2</a>'s test commit and <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a>'s commit, check <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a>'s sixteen sites against <a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>'s table, and run the anti-retrofit check of <code>writing-tests-before-the-implementer</code> from the top of <code>src/fates</code>, which must come back empty.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 4 (test-writing agent, re-dispatched).</strong> Invoke <code>writing-tests-before-the-implementer</code>, <code>pfunit-tests</code>, and <code>designing-unit-test-cases</code> first. Do not edit any test file. Against <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a>'s commit, run each mutation in <a href="#step-2-tests-5" class="task-ref">Step 2</a>'s table, and its mutation keying both predicates on <code>woody</code>, on its own: commit it in FATES, run <code>env -u __NCARENV_TMPDIR python run_unit_tests.py -t moss_overlay</code> from <code>src/fates/testing/</code>, show the case or cases <a href="#step-2-tests-5" class="task-ref">Step 2</a> names red on their assertions, and <code>git revert</code> the mutation as the execution process says. Also run, the same way but with <code>-t moss_prt_phase3</code>, the mutation that restores site 9's old comparison (<code>prt_params%allom_dbh_maxheight(ipft) &lt; min_max_dbh_for_trees</code> in place of <code>is_trs_nontree(ipft)</code> at <code>PRTAllometricCarbonMod.F90:1098-1099</code>), and show <a href="#step-2-tests-5" class="task-ref">Step 2</a>'s phase-3 TRS case red; under it moss falls through to site 10, which is false for moss once <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a> lands, and reaches the &quot;unknown seed allocation&quot; endrun, so the case may show red as an error rather than on its assertion. Report which case caught which mutation, and any other case each one reddened. A mutation that fails to redden its case is a test defect and goes back to this agent, not to a reviewer. <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a>'s spec-compliance and code reviews then run, with this evidence in front of them; they see the union of <a href="#step-2-tests-5" class="task-ref">Step 2</a>'s test commit and <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a>'s commit, check <a href="#step-3-implement-in-fates-2" class="task-ref">Step 3</a>'s sixteen sites against <a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>'s table, and run the anti-retrofit check of <code>writing-tests-before-the-implementer</code> from the top of <code>src/fates</code>, which must come back empty.</li>
 </ul>
 </div>
 </details>
@@ -2181,7 +2357,7 @@ echo 'hist_mfilt = 365' &gt;&gt; user_nl_clm
 <div class="sec-body">
 <p class="source"><a href="plan/task-12a-step-05.md">plan/task-12a-step-05.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 5 (orchestrator).</strong> Correct the spec text that says moss above 15 cm would be a TRS tree, which this sub-task makes false, each with an indented <code>*(Amended YYYY-MM-DD. ...)*</code> note in the style each spec already uses: in the overlay spec, <code>docs/superpowers/specs/2026-12-14-moss-dbh-as-height-overlay-design.md</code> §5.1, the bullet &quot;Height caps at <code>fates_allom_dbh_maxheight</code>&quot;, whose sentence that a maximum dbh above 15 cm would make FATES treat moss as a tree and that exactly 15 would abort becomes false, and whose citations are stale (the tree test cited at <code>:1083-1084</code> is at <code>:1112-1113</code> at <code>5cfdf3e67</code>, with the non-tree test at <code>:1098-1099</code>, and the endrun cited at <code>:1089-1092</code> is at <code>:1118-1121</code>); and in the main spec, <code>docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md</code>, the future-work bullet at <code>:442-447</code>, which says moss cannot be given a mat-scale ceiling without also being classed a non-tree, the sentence at <code>:513-515</code>, which says that under TRS moss would be classed a tree, and the 2026-12-16 note at <code>:517</code>, which says the TRS consequence still stands. Each note says that a non-vascular PFT is now a TRS non-tree whatever its maximum dbh. Commit CTSM with the <code>src/fates</code> pointer, <code>fxtag</code>, the spec corrections, and the ticks, and re-render this plan's page.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 5 (orchestrator).</strong> Correct the spec text on moss's TRS classification that this sub-task makes false or that is already false, each with an indented <code>*(Amended YYYY-MM-DD. ...)*</code> note in the style each spec already uses: in the overlay spec, <code>docs/superpowers/specs/2026-12-14-moss-dbh-as-height-overlay-design.md</code> §5.1, the bullet &quot;Height caps at <code>fates_allom_dbh_maxheight</code>&quot;, whose sentence that a maximum dbh above 15 cm would make FATES treat moss as a tree and that exactly 15 would abort becomes false, and whose citations are stale (the tree test cited at <code>:1083-1084</code> is at <code>:1112-1113</code> at <code>5cfdf3e67</code>, with the non-tree test at <code>:1098-1099</code>, and the endrun cited at <code>:1089-1092</code> is at <code>:1118-1121</code>); and in the main spec, <code>docs/superpowers/specs/2026-08-19-moss-grass-pft-design.md</code>, the sentence at <code>:79-80</code>, which says the TRS branch is unreachable for moss, &quot;being gated on <code>allom_dbh_maxheight &gt; 15 cm</code>&quot;, and is false before this sub-task too (moss's maximum dbh is 20 cm and nothing refuses moss under TRS, so under either TRS model moss takes the tree branch today; <a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>, 2026-12-19), the future-work bullet at <code>:442-447</code>, which says moss cannot be given a mat-scale ceiling without also being classed a non-tree, the sentence at <code>:513-515</code>, which says that under TRS moss would be classed a tree, and the 2026-12-16 note at <code>:517</code>, which says the TRS consequence still stands; and also the sentence at <code>:510-511</code>, which defers working out moss height &quot;without moving the TRS tree classification&quot;, a constraint this sub-task removes, though the sentence is not false (Sam, 2026-12-19). Each note says that a non-vascular PFT is now a TRS non-tree whatever its maximum dbh. Commit CTSM with the <code>src/fates</code> pointer, <code>fxtag</code>, the spec corrections, and the ticks, and re-render this plan's page.</li>
 </ul>
 </div>
 </details>
@@ -2199,7 +2375,49 @@ echo 'hist_mfilt = 365' &gt;&gt; user_nl_clm
 <div class="sec-body">
 <p class="source"><a href="plan/task-12a-step-07.md">plan/task-12a-step-07.md</a></p>
 <ul class="contains-task-list">
-<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 7 (Sam): system tests.</strong> This sub-task's guards cannot change any answer at the parameters and namelist settings in force, so every system test is expected unchanged: bit-for-bit against its baseline, with <code>lnd_in</code> and the history field lists unchanged. The one behavior change, moss under either TRS model, is in a configuration no test runs. The exact test list and the two <code>./run_sys_tests</code> commands, the pre-task baseline Sam runs before <a href="#step-1-scaffold-4" class="task-ref">Step 1</a> and the comparison Sam runs here, are written here by <a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>, together with whether the six CNP sites are reached by any test and whether a new script is needed; the orchestrator records here the name of the pre-task baseline once Sam has generated it.</li>
+<li class="task-list-item"><input class="task-list-item-checkbox" disabled="disabled" type="checkbox"> <strong>Step 7 (Sam): system tests.</strong> This sub-task's guards cannot change any answer at the parameters and namelist settings in force, so every system test is expected unchanged: bit-for-bit against its baseline, with <code>lnd_in</code> and the history field lists unchanged. The one behavior change, moss under either TRS model, is in a configuration no test runs. The exact test list and the two <code>./run_sys_tests</code> commands, the pre-task baseline Sam runs before <a href="#step-1-scaffold-4" class="task-ref">Step 1</a> and the comparison Sam runs here, are written here by <a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>, together with whether the six CNP sites are reached by any test and whether a new script is needed; the orchestrator records here the name of the pre-task baseline once Sam has generated it.
+<ul>
+<li>
+<p><strong>Tests (<a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>, 2026-12-19):</strong> five, chosen to serve Tasks 12a, 12b, and 12c, whose comparisons all use the pre-task baseline below: the four moss tests of <a href="#task-10-druels-conductance-for-moss-water-loss" class="task-ref">Task 10</a>'s command, and the one vascular test that runs a TRS model and is not an expected failure. Every vascular FATES run reaches <code>bagw_allom</code> (<a href="#task-12b-size-senescence-mortality-and-above-ground-woody-biomass-skip-non-vascular-pfts" class="task-ref">Task 12b</a>) and passes through <code>FatesCheckParams</code> and <code>PRTCheckParams</code> (<a href="#task-12c-refuse-moss-with-inventory-initialization-or-plant-hydraulics-and-check-the-moss-reproduction-threshold-at-startup" class="task-ref">Task 12c</a>), so the TRS test serves both.</p>
+<ul>
+<li><code>SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2MossClosedMat</code> (moss, the closed mat)</li>
+<li><code>SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss</code> (moss and grass, nocomp cold start)</li>
+<li><code>ERS_Ld731_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_gnu.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss</code> (moss and grass, restart)</li>
+<li><code>SMS_Ld5_D_Mmpi-serial.1x1_ALP2.I2000Clm60FatesSpRsGs.derecho_intel.clm-FatesColdSatPhen--clm-FatesNvp--clm-FatesALP2BareMoss</code> (moss, SP)</li>
+<li><code>ERS_Ld90.f45_f45_mg37.I2000Clm50FatesRs.derecho_gnu.clm-FatesColdTRSNoSeedDynamics</code> (vascular, all 14 PFTs of <code>fates_params_default.json</code>, <code>fates_regeneration_model = 'trs_no_seed_dyn'</code>, <code>TRS_no_seedling_dyn</code>; already in the testlist, category <code>fates</code>)</li>
+</ul>
+</li>
+<li>
+<p><strong>Regeneration-model coverage (<a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>, 2026-12-19).</strong> The four moss tests run the default regeneration model, under which every site's regeneration-model clause settles its branch whatever the size test answers. Under <code>TRS_no_seedling_dyn</code> the size test decides the branch at eleven of the sixteen sites: the six CNP sites, which no test reaches (see below), and five carbon-side sites, all reached by the ERS TRS test: <code>SeedUpdate</code> (<code>EDPhysiologyMod.F90:2188-2189</code>), both tests in <code>SeedDecay</code> (<code>:2279-2280</code>, <code>:2291-2292</code>), and both in <code>AllomCGrowthDeriv</code> (<code>PRTAllometricCarbonMod.F90:1098-1099</code>, <code>:1112-1113</code>); at the TRS-only seedling decay test in <code>SeedDecay</code> (<code>:2303-2304</code>) and the four in <code>SeedGermination</code> (<code>:2408-2410</code>, <code>:2417-2418</code>) and <code>recruitment</code> (<code>:2664-2666</code>, <code>:2672-2673</code>), the clause settles the branch under this model too. These last five sites (<code>:2303-2304</code>, <code>:2408-2410</code>, <code>:2417-2418</code>, <code>:2664-2666</code>, and <code>:2672-2673</code>) are decided by the size test only under <code>TRS_regeneration</code>.</p>
+</li>
+<li>
+<p><strong><code>TRS_regeneration</code> has no passing system test on this branch, so its five sites are covered by review against <a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>'s table alone (<a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>, 2026-12-19; decided by Sam, 2026-12-19).</strong> They use the same two predicates as the sites the ERS TRS test reaches, and <a href="#step-2-tests-5" class="task-ref">Step 2</a>'s unit tests check every case of those predicates. Its only test, <code>SMS_D_Ld180.f45_f45_mg37.I2000Clm60Fates.derecho_intel.clm-FatesColdTRS</code>, is an expected RUN fail in <code>ExpectedTestFails.xml</code> (FATES#1534, a floating overflow in <code>EDPhysiologyMod</code> under DEBUG), so it generates no baseline and has nothing to compare. FATES#1534 was fixed upstream in <code>sci.1.93.2_api.46.0.0</code>, which <code>src/fates</code> (based on <code>sci.1.91.1_api.43.1.0</code>) does not contain; FATES#1246, a mass-balance error under <code>TRS_regeneration</code> that a non-DEBUG run hits instead, is still open. The test is left out of the commands below.</p>
+</li>
+<li>
+<p><strong>No test runs CNP with a TRS model (<a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>, 2026-12-19).</strong> The only testmod setting <code>fates_parteh_mode = 2</code> is <code>clm/FatesColdPRT2</code>, which runs the default regeneration model, and the only testmods setting <code>fates_regeneration_model</code> are <code>clm/FatesColdTRS</code> and <code>clm/FatesColdTRSNoSeedDynamics</code>, which run carbon-only. The six sites in <code>PRTAllometricCNPMod</code> are therefore covered by review against <a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>'s table alone.</p>
+</li>
+<li>
+<p><strong>Pre-task baseline command (<a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>, 2026-12-19),</strong> run before <a href="#step-1-scaffold-4" class="task-ref">Step 1</a> is dispatched, from the top of the CTSM checkout, with CTSM at a commit that carries no code of this sub-task, normally the plan commit that records this step's result, and <code>src/fates</code> at the pointer that commit records: on its branch, clean, and with <code>git submodule status src/fates</code> showing no <code>+</code>. Sam reports the baseline name it generates.</p>
+<pre><code>./run_sys_tests -t SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2MossClosedMat SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss ERS_Ld731_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_gnu.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss SMS_Ld5_D_Mmpi-serial.1x1_ALP2.I2000Clm60FatesSpRsGs.derecho_intel.clm-FatesColdSatPhen--clm-FatesNvp--clm-FatesALP2BareMoss ERS_Ld90.f45_f45_mg37.I2000Clm50FatesRs.derecho_gnu.clm-FatesColdTRSNoSeedDynamics --skip-compare --generate moss-dbh-as-height-overlay.$(git rev-parse --short HEAD) --walltime 01:00:00
+</code></pre>
+<p>Every test must complete with every phase passing; the ERS tests must pass their restart comparisons. A test that fails here is a stop, reported to Sam before <a href="#step-1-scaffold-4" class="task-ref">Step 1</a> is dispatched, since a baseline it does not generate cannot show that this sub-task, 12b, or 12c changed nothing.</p>
+</li>
+<li>
+<p><strong>Pre-task baseline name:</strong> <em>(to be recorded by the orchestrator once Sam reports it)</em></p>
+</li>
+<li>
+<p><strong>Comparison command (<a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>, 2026-12-19),</strong> from the top of the CTSM checkout, with CTSM at <a href="#step-5-correct-the-specs-and-commit-ctsm" class="task-ref">Step 5</a>'s commit or a later plan-only commit and <code>src/fates</code> at its recorded pointer:</p>
+<pre><code>./run_sys_tests -t SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2MossClosedMat SMS_Ly2_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_intel.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss ERS_Ld731_D_Mmpi-serial.1x1_ALP2.I2000Clm60Fates.derecho_gnu.clm-FatesColdNoCompFixedBioGeo--clm-FatesNvp--clm-FatesALP2BareGrassMoss SMS_Ld5_D_Mmpi-serial.1x1_ALP2.I2000Clm60FatesSpRsGs.derecho_intel.clm-FatesColdSatPhen--clm-FatesNvp--clm-FatesALP2BareMoss ERS_Ld90.f45_f45_mg37.I2000Clm50FatesRs.derecho_gnu.clm-FatesColdTRSNoSeedDynamics --compare &lt;PRE-TASK BASELINE NAME, as recorded above&gt; --generate moss-dbh-as-height-overlay.$(git rev-parse --short HEAD) --walltime 01:00:00
+</code></pre>
+</li>
+<li>
+<p><strong>Expected outcome (<a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>, 2026-12-19):</strong> every test passes every phase, including NLCOMP (<code>lnd_in</code> unchanged) and the baseline comparison, which must be bit-for-bit with the history field lists unchanged; the two ERS tests also pass their restart comparisons. In the moss tests no site's size test is decisive, since all four run the default regeneration model. In the ERS TRS test every PFT is vascular, so each predicate returns what the comparison it replaces returned, and no PFT in <code>fates_params_default.json</code> (the file the <code>clm/Fates</code> chain leaves in force) has <code>fates_allom_dbh_maxheight</code> at exactly 15 cm: the trees have 1000, the shrubs 1.9 to 3, and the grasses 20, 20, and 30, so the grasses stay TRS trees and the shrubs non-trees.</p>
+</li>
+<li>
+<p><strong>No new script is needed (<a href="#step-0-check-the-sites-and-the-test-route" class="task-ref">Step 0</a>, 2026-12-19).</strong> Every expectation above is a phase status that <code>./run_sys_tests</code> reports: completion, NLCOMP, the restart comparisons, and the bit-for-bit baseline comparison.</p>
+</li>
+</ul>
+</li>
 </ul>
 </div>
 </details>
