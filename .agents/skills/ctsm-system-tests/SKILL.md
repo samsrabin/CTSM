@@ -39,6 +39,12 @@ launch turns into a permission prompt rather than running on an allow rule. That
 exists so a human sees the command before it runs; it is not a lane for getting a suite
 launched on your own judgment.
 
+Inside a subagent, the hook denies a suite launch rather than asking, since nobody may be
+there to answer the prompt. It checks only Bash commands, so write text that names a
+launcher with the Edit or Write tool or `cat > file <<'EOF'`, and read it with the Read
+tool or with cat, grep, head, or tail. Any other Bash command whose text names a launcher
+is treated as a launch.
+
 ## Symptom → cause → fix
 
 | Symptom | Cause | Fix |
