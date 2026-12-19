@@ -1,1 +1,3 @@
 ### Task 12: Moss science — diagnosis, parametrization and tuning
+
+Moss NPP at the ALP2 test site may be too low to parameterize against. In the moss dbh-as-height overlay plan's 20-year closed-mat run (`docs/superpowers/plans/2026-12-14-moss-dbh-as-height-overlay/plan/task-11-step-02.md`), moss annual NPP is negative in every year, with autotrophic respiration above GPP at every leaf amount, so the model never reaches the state many moss parameters are meant to control. Any step here whose choice depends on how the model behaves at a realistic moss NPP may need that NPP forced in its runs (Sam, 2026-12-19).
