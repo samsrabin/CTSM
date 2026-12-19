@@ -274,7 +274,9 @@ contains
           fates_moss_stress_peak_days,                  &
           fates_moss_stress_end_days,                   &
           fates_moss_selfshade_lai_lim,                 &
-          fates_moss_selfshade_coef
+          fates_moss_selfshade_coef,                    &
+          fates_moss_cond_vpd_a1,                       &
+          fates_moss_cond_vpd_b1
 
     ! Ozone vegetation stress method
     namelist / clm_inparm / o3_veg_stress_method
@@ -567,7 +569,8 @@ contains
 
        ! Range checks on the moss parameters with well-defined bounds:
        ! fates_moss_max_burn_frac, fates_moss_vcmax_fwet_thresh, fates_moss_co2_film_min,
-       ! the four fates_moss_stress_* parameters, and the two fates_moss_selfshade_* parameters.
+       ! the four fates_moss_stress_* parameters, the two fates_moss_selfshade_* parameters,
+       ! and the two fates_moss_cond_vpd_* parameters.
        ! The four fuel moisture coefficients are deliberately not checked: their form is
        ! moisture = max(0, intercept + slope*fwet), so a negative intercept is a legitimate
        ! way to express "dry until a wetness threshold" rather than an error.
@@ -640,6 +643,23 @@ contains
              write(iulog,*)'ERROR: fates_moss_selfshade_coef = ',fates_moss_selfshade_coef, &
                   ' is not supported, must be at least 0.0.'
              call endrun(msg=' ERROR: invalid value for fates_moss_selfshade_coef in CLM namelist. '//&
+                  errMsg(sourcefile, __LINE__))
+          endif
+          ! The moss conductance's VPD factor is x/(1-x), with x = a1 - b1*VPD and VPD
+          ! clamped at 0, so x never exceeds a1 when b1 >= 0. a1 < 1 then keeps 1 - x
+          ! positive (a1 = 1 would divide by zero at VPD 0), and a1 > 0 keeps the factor
+          ! positive at VPD 0. A negative b1 would make x rise toward 1 with VPD, and the
+          ! conductance grow without bound.
+          if (fates_moss_cond_vpd_a1 <= 0.0_r8 .or. fates_moss_cond_vpd_a1 >= 1.0_r8) then
+             write(iulog,*)'ERROR: fates_moss_cond_vpd_a1 = ',fates_moss_cond_vpd_a1, &
+                  ' is not supported, must be greater than 0.0 and less than 1.0.'
+             call endrun(msg=' ERROR: invalid value for fates_moss_cond_vpd_a1 in CLM namelist. '//&
+                  errMsg(sourcefile, __LINE__))
+          endif
+          if (fates_moss_cond_vpd_b1 < 0.0_r8) then
+             write(iulog,*)'ERROR: fates_moss_cond_vpd_b1 = ',fates_moss_cond_vpd_b1, &
+                  ' is not supported, must be at least 0.0.'
+             call endrun(msg=' ERROR: invalid value for fates_moss_cond_vpd_b1 in CLM namelist. '//&
                   errMsg(sourcefile, __LINE__))
           endif
        end if
@@ -961,6 +981,8 @@ contains
     call mpi_bcast (fates_moss_stress_end_days, 1, MPI_REAL8, 0, mpicom, ier)
     call mpi_bcast (fates_moss_selfshade_lai_lim, 1, MPI_REAL8, 0, mpicom, ier)
     call mpi_bcast (fates_moss_selfshade_coef, 1, MPI_REAL8, 0, mpicom, ier)
+    call mpi_bcast (fates_moss_cond_vpd_a1, 1, MPI_REAL8, 0, mpicom, ier)
+    call mpi_bcast (fates_moss_cond_vpd_b1, 1, MPI_REAL8, 0, mpicom, ier)
 
     call mpi_bcast (fates_parteh_mode, 1, MPI_INTEGER, 0, mpicom, ier)
     call mpi_bcast (fates_seeddisp_cadence, 1, MPI_INTEGER, 0, mpicom, ier)
@@ -1394,6 +1416,8 @@ contains
        write(iulog, *) '    fates_moss_stress_end_days = ', fates_moss_stress_end_days
        write(iulog, *) '    fates_moss_selfshade_lai_lim = ', fates_moss_selfshade_lai_lim
        write(iulog, *) '    fates_moss_selfshade_coef = ', fates_moss_selfshade_coef
+       write(iulog, *) '    fates_moss_cond_vpd_a1 = ', fates_moss_cond_vpd_a1
+       write(iulog, *) '    fates_moss_cond_vpd_b1 = ', fates_moss_cond_vpd_b1
     end if
   end subroutine control_print
 

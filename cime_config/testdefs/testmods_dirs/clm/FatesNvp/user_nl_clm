@@ -104,7 +104,7 @@ hist_fincl1 += 'FATES_SAI_PF'
 
 hist_fincl1 += 'FATES_NPLANT_SZPF'
 
-! RAIN is a CLM field rather than a FATES one, and the only non-FATES variable this
+! RAIN is a CLM field rather than a FATES one, and one of several non-FATES variables this
 ! testmod asks for. It is here because the moss wetness proxy's canopy ingredient is
 ! CTSM's canopy liquid content, which exists only because rain was intercepted by the canopy: whether
 ! that ingredient is event-driven, and whether its events are rain events, cannot be
@@ -226,6 +226,19 @@ hist_fincl1 += 'SOILPSI'
 ! tests where fire runs, empty their tapes through clm/Fates and so need it named.
 
 hist_fincl1 += 'FATES_MORTALITY_FIRE_CFLUX_PF'
+
+! Transpiration, total latent heat, and vegetation temperature: CLM fields rather than FATES
+! ones, requested so that the water moss loses through its conductance, and the vegetation temperature that loss changes, are on the tape. They
+! are registered active by default, so these lines change nothing on the FATES-SP tests; it
+! is the I2000Clm60Fates nocomp entries, where clm/Fates sets hist_empty_htapes, that need
+! them named. All three are gridcell means that mix every patch, the bare-ground patch
+! included (and, in the nocomp tests, grass with moss), so they show the direction of a
+! change in moss water loss rather than moss's own value. Moss conductance itself is in
+! FATES_STOMATAL_COND, which clm/Fates already requests.
+
+hist_fincl1 += 'QVEGT'
+hist_fincl1 += 'EFLX_LH_TOT'
+hist_fincl1 += 'TV'
 
 ! Second history tape (written as h1), 12-hourly with one model year per file, to check
 ! that the moss wetness proxies change within the day.

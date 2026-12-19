@@ -143,6 +143,8 @@ etc.), with these deliberate settings:
   layer 1 regardless, so year 1 of any cold-start run was already top-layer-only for every
   PFT.)*
 
+  *(Amended 2026-12-18. Moss's stomatal conductance is no longer inert. The dbh-as-height overlay gives moss a stomatal intercept of 83,000 µmol H₂O m⁻² s⁻¹, multiplied by btran, plus an assimilation-driven term (§5), so moss transpires wherever it is not covered by snow and its btran is above 0. The gate on `btran(p) > btran0` described above still applies.)*
+
   *(Amended 2026-09-08. The original text said "Shallow grass-style roots", left
   `fates_allom_l2fr` at the inherited grass value of 0.67, and attributed the water-budget
   constraint to roots in general. Two corrections. First, the profile and the carbon pool
@@ -223,6 +225,8 @@ All in FATES (`FatesPlantRespPhotosynthMod`, `LeafBiophysicsMod`):
 - **Moss CO₂ path** (harvest from NVP branch `LeafBiophysicsMod` `nvp_model=3`): no
   stomatal solve; CO₂ diffuses through the leaf boundary layer with a water-film
   resistance factor `(1 − fwet)^12` (Porada et al. 2013).
+
+  *(Amended 2026-12-18. Moss now has a conductance for water, though its carbon solve still has no stomatal term. Under the dbh-as-height overlay, moss's `fates_leaf_stomatal_intercept` is Druel et al.'s (2017) non-vascular g₀, 0.052 mol CO₂ m⁻² s⁻¹ bar⁻¹ × 1.6 for H₂O at 1 bar, rounded to 83,000 µmol H₂O m⁻² s⁻¹, and it is multiplied by btran as for every PFT. After the carbon solve, `LeafLayerPhotosynthesis` adds Druel's assimilation-driven term to moss `gs`: `1.6 × agross × can_press ÷ (ci − co2_cpoint) × max(0, x ÷ (1 − x))`, with `x = a₁ − b₁ × VPD`, VPD in kPa clamped at 0, and a₁ and b₁ on the namelist (§8). The term is 0 with no light or with `ci` at or below `co2_cpoint`, and it is not scaled by btran, since `agross` already carries the wetness scaler. Neither part enters the moss Ci residual, so neither feeds back on carbon within the leaf-level solve, except that the intercept, through `CiMinMax`, sets the first bracket `CiBisection` tries, so wherever bisection runs it can move the solved Ci, and so moss carbon, within the solver's Ci tolerance. Together the two parts set moss transpiration, so moss carbon also responds through leaf temperature and soil water.)*
 - **Wetness-limited capacity and respiration:** `vcmax × min(1, fwet/0.6)` (full capacity
   above 60% saturation; Porada et al. 2013), and the **same scaler applied to leaf
   maintenance respiration** (Sam, 2026-09-01). The respiration half is a deliberate
@@ -258,6 +262,8 @@ All in FATES (`FatesPlantRespPhotosynthMod`, `LeafBiophysicsMod`):
   The mortality is switched off for moss by a second parameter, so a zero btran under the
   surface-concentrated rooting profile now costs moss nothing (§9 validation), and what
   moss consequently cannot do is recorded in §12.
+
+  *(Amended 2026-12-18. btran now has a third consumer for moss. It multiplies moss's nonzero stomatal intercept (the moss CO₂ path bullet above), so it sets moss conductance and transpiration, and CTSM transpires nothing from a moss patch whose btran is 0. Through the intercept it also sets the first bracket of the moss Ci bisection, which can move moss carbon within the solver's Ci tolerance, but it still does not limit moss photosynthetic capacity.)*
 - Plant hydraulics is unsupported for moss (pre-existing FATES divide-by-zero for PFTs
   under ~10 cm); `use_fates_moss` + `use_fates_planthydro` is a fatal namelist error.
 
@@ -358,6 +364,7 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
   stay on the parameter file like other array parameters.)
 - Moss stress turnover settings: the peak daily fraction of leaf lost to prolonged carbon stress (`fates_moss_stress_turnover_max`, default 0.005 d⁻¹) and the counts of consecutive days with NPP at or below 0 at which that loss starts, peaks, and ends (`fates_moss_stress_onset_days`, `fates_moss_stress_peak_days`, and `fates_moss_stress_end_days`, defaults 20, 60, and 130). *(Amended 2026-12-17. Added with the dbh-as-height overlay's stress turnover, Druel et al.'s Eq. 3.)*
 - Moss self-shading turnover settings: the leaf area per crown area above which moss loses leaf to self-shading (`fates_moss_selfshade_lai_lim`, default 2.4 m² leaf m⁻² crown) and the coefficient on the excess in the exponent of that daily loss fraction (`fates_moss_selfshade_coef`, default 0.014 per unit LAI). *(Amended 2026-12-17. Added with the dbh-as-height overlay's self-shading turnover, Druel et al.'s Eq. 4.)*
+- Moss conductance settings: the coefficients of the VPD factor in moss's assimilation-driven conductance (§5), `fates_moss_cond_vpd_a1` (default 0.85, ORCHIDEE's default, dimensionless, 0 < a₁ < 1) and `fates_moss_cond_vpd_b1` (default 0.41 kPa⁻¹, ≥ 0, the value in Druel et al.'s (2017) Table 2 and in a run configuration from that work that A. Druel shared, probably slightly later than the paper's). *(Amended 2026-12-18. Added with the dbh-as-height overlay's moss conductance.)*
 
 ## 9. Diagnostics and validation
 
@@ -547,6 +554,8 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
   its inherited 1e-6 rather than also zeroed: the gate is `btran <= threshold`, which
   moss's exactly-zero `btran` still satisfies at a zero threshold, and the magnitude
   `(threshold − btran)/threshold` would then evaluate 0/0.
+
+  *(Amended 2026-12-18. `btran` no longer reaches moss through soil-water extraction and this mortality term alone. Under the dbh-as-height overlay it also multiplies moss's nonzero stomatal intercept (§5), so it sets moss conductance and transpiration. The mortality term is unaffected.)*
 
 ## 13. Harvest list from `ctsm5.4.028_nvp`
 

@@ -863,6 +863,16 @@ Coefficient of moss leaf loss to self-shading: above fates_moss_selfshade_lai_li
 (only relevant if use_fates_moss is true).
 </entry>
 
+<entry id="fates_moss_cond_vpd_a1" type="real" category="physics" group="clm_inparm">
+Intercept a1 of the VPD response of the moss assimilation-driven conductance, which FATES adds to the moss stomatal intercept, after Eq. 2 of Druel et al. (2017, Geosci. Model Dev.): that conductance is scaled by fvpd = max(0, x/(1-x)), where x = a1 - b1*VPD, with VPD the leaf-to-canopy-air vapor pressure deficit in kPa, clamped at 0, and b1 = fates_moss_cond_vpd_b1 (units: unitless; valid range: greater than 0 and less than 1). The default, 0.85, is ORCHIDEE's default value
+(only relevant if use_fates_moss is true).
+</entry>
+
+<entry id="fates_moss_cond_vpd_b1" type="real" category="physics" group="clm_inparm">
+Slope b1 of the VPD response of the moss assimilation-driven conductance; see fates_moss_cond_vpd_a1 (units: 1/kPa; valid range: at least 0). The default, 0.41, is the value in Table 2 of Druel et al. (2017, Geosci. Model Dev.) and in a run configuration from that work that A. Druel shared, probably slightly later than the paper's (personal communication, 2026). In their account, their optimization raised both g0 (the stomatal intercept) and b1, the larger b1 lowering fvpd and so the influence of VPD on conductance. In Eq. 2, fvpd at zero VPD is a1/(1-a1) whatever b1 is, and a larger b1 makes fvpd fall further as VPD rises, reaching 0 at VPD = a1/b1; where total moss conductance responds little to VPD, that comes from the large g0, not from this term
+(only relevant if use_fates_moss is true).
+</entry>
+
 <entry id="fates_harvest_mode" type="char*18" category="physics"
         group="clm_inparm" valid_values="no_harvest,event_code,landuse_timeseries,luhdata_area,luhdata_mass">
 Set FATES harvesting mode by setting fates_harvest_mode to a valid string option.

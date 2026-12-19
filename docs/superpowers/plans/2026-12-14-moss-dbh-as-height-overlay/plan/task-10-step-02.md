@@ -1,6 +1,6 @@
 #### Step 2: tests
 
-- [ ] **Step 2 (test-writing agent).** Invoke `writing-tests-before-the-implementer`, `pfunit-tests`, and `designing-unit-test-cases` first. With a₁ 0.8 and b₁ 0.3, `agross` 4, `ci` 30 Pa, `co2_cpoint` 4 Pa, `can_press` 90,000 Pa:
+- [x] **Step 2 (test-writing agent).** Invoke `writing-tests-before-the-implementer`, `pfunit-tests`, and `designing-unit-test-cases` first. With a₁ 0.8 and b₁ 0.3, `agross` 4, `ci` 30 Pa, `co2_cpoint` 4 Pa, `can_press` 90,000 Pa:
   - at VPD 2 kPa, `g = 1.6 × 4 × 90000 ÷ 26 × (0.2 ÷ 0.8)`; red-first;
   - at VPD 0, `fvpd = 0.8 ÷ 0.2`; red-first;
   - at VPD −1 kPa, the VPD-0 value; red-first; the mutation that removes the clamp on VPD inside the function turns it into a division-by-zero trap or a 0;

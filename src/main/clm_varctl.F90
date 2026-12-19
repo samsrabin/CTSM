@@ -403,6 +403,10 @@ module clm_varctl
   real(r8), public           :: fates_moss_selfshade_lai_lim = 2.4_r8
   ! exponential coefficient of moss leaf loss to self-shading (m2 crown/m2 leaf)
   real(r8), public           :: fates_moss_selfshade_coef = 0.014_r8
+  ! intercept a1 of the moss conductance's VPD response, x = a1 - b1*VPD (unitless)
+  real(r8), public           :: fates_moss_cond_vpd_a1 = 0.85_r8
+  ! slope b1 of the moss conductance's VPD response, x = a1 - b1*VPD (1/kPa)
+  real(r8), public           :: fates_moss_cond_vpd_b1 = 0.41_r8
   
   !----------------------------------------------------------
   !  LUNA switches		
