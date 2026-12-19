@@ -2,6 +2,8 @@
 
 Under the moss overlay, a moss plant's dbh is its mat height in cm, its leaf carbon is linear in that height, it keeps no storage, and its crown area is one footprint A at any height. `check_overlay_switch.py` judges, record by record on one moss run's daily history tape, the consequences of that which can be read from the tape. It takes its mode from `use_fates_sp` in `lnd_in`: a FATES-SP run gets the SP checks, any other run the nocomp checks. The module docstring gives the reasoning from the FATES code behind every rule below.
 
+`compare_to_pre_overlay.py` compares every record of a moss run's history with the run of the same test from before the overlay, and judges whether the test changed, whether every moss variable changed, whether every non-moss PFT in the run changed, and, in nocomp tests, whether the soil column changed. Its module docstring gives its reasoning in the same way.
+
 ## check_overlay_switch.py
 
 ### Running it
@@ -117,3 +119,66 @@ Exit status:
 ### Choosing the tolerance
 
 The default, 1e-9 relative on a double-precision tape, is far above the rounding of the few operations behind each value. Single-precision storage adds up to 6e-8 per value, so the default on such a tape is 1e-5; only the SP mode accepts one.
+
+## compare_to_pre_overlay.py
+
+Switching moss onto the overlay should change every test whose surface dataset has moss: every moss variable, other PFTs' values through the shared soil column and canopy, and, in the nocomp tests, the soil column itself through moss LAI and height. A test's BASELINE comparison sees only the last file of each history tape, so a field that changes during the run but matches on that record (for example, one that is 0 in both runs on a snow-covered day) is listed there as unchanged. `compare_to_pre_overlay.py` instead compares every record of the daily `h0a` and 12-hourly `h1a` tapes of one run (the new run) with the run of the same test from before the overlay (the reference).
+
+The two runs share test, machine, compiler, namelist, and every source file but the FATES code and the moss parameter file, so any difference comes from FATES. Values are therefore compared exactly: a tolerance would only hide small real changes, and "unchanged" has to mean bit-for-bit identical for a claim that something changes to be judged false.
+
+### Running it
+
+Use the `ctsm_pylib` conda environment (the script needs numpy, netCDF4, and cftime). From the new test's run directory:
+
+```
+conda run -n ctsm_pylib python /path/to/diagnostics/moss-overlay-switch/compare_to_pre_overlay.py . --reference REFDIR
+```
+
+where `REFDIR` is the run directory (`.../run`) of the same test from before the overlay, with every history file the run wrote.
+
+In each run directory the script reads `lnd_in`, every `lnd.log.*` (gzipped or not; an ERS run has one per leg), and the history files named exactly `*.clm2.h0a.YYYY-MM-DD-SSSSS.nc` and `*.clm2.h1a.YYYY-MM-DD-SSSSS.nc`, which leaves out restart-history files and the `.base` and `.cprnc.out` files CIME leaves beside a tape's last file. Files are paired by the part of their name after `.clm2.`, and one pair is open at a time. Every history field (every variable with a time dimension, apart from `time`, `time_bounds`, and the record bookkeeping variables `mcdate`, `mcsec`, `mdcur`, `mscur`, `nstep`, `date_written`, and `time_written`) is compared whole, record by record. A record is dated by the middle of its averaging interval.
+
+### What it compares
+
+- A field *changes* if any value differs between the runs on any record of any paired file, compared exactly, with NaN equal to NaN and the history fill value equal only to itself.
+- A field is *zero in both runs* if every value on every record of both runs is exactly 0.
+- *Moss variables* are the moss column (the PFT with `fates_vascular` 0) of every field with a `fates_levpft` dimension, on both tapes, and every field whose name begins `FATES_MOSS_`.
+- *Other PFTs' values* are the other columns of the `fates_levpft` fields. A non-moss PFT is *present* if its `FATES_NOCOMP_PATCHAREA_PF` is above 0 on any record of either run. Patch area is used, not plant number, because plants can die out while patch area stays fixed by the configuration; and not "any nonzero column", because some per-PFT fields are written for every PFT whether or not it is in the run (`FATES_ELONG_FACTOR_PF` and `FATES_DROUGHT_STATUS_PF` are site-level states copied to every PFT, and `FATES_BTRAN_PF` is accumulated for every PFT on every vegetated patch).
+- Fields on combined per-PFT dimensions (`fates_levscpf`, `fates_levlupft`, and the like) are not decoded; they count only toward (E1).
+
+### What it checks
+
+Each claim is a violation (exit 1) when it fails:
+
+- **(E1) The test changes:** at least one field on either tape changes.
+- **(E2) Every moss variable changes:** every moss variable changes, is zero in both runs, or is on the script's list of moss variables identical in both runs by construction. A moss variable that is unchanged, not zero in both runs, and not on the list is a violation, listed with its tape and whether it is constant in each run; whether it is another by-construction case is a judgment for a person, and if it is, it belongs on the list with its reason.
+  - Zero in both runs by construction: on the SP tapes, the moss mortality, recruitment, seed, and fire fields, since SP runs neither the demographic dynamics nor fire; in the nocomp tests, moss `FATES_MORTALITY_HYDRAULIC_PF`, since moss hydraulic-failure mortality is off in both moss parameter files.
+  - On the list, on the `h0a` tape of every test: moss `FATES_NOCOMP_PATCHAREA_PF`, the area of the patches labeled moss, fixed by the surface dataset's PFT fractions under fixed biogeography (nocomp hands disturbed area back to PFTs in those fractions, and SP has no disturbance); and moss `FATES_ELONG_FACTOR_PF`, which is 1 on every record for an evergreen PFT, as moss is in both parameter files.
+  - Also on the list, on the SP `h0a` tapes, where they are fixed by the prescribed SP inputs and the moss patch area: moss `FATES_NOCOMP_NPATCHES_PF` (an SP run keeps one moss patch); `FATES_DROUGHT_STATUS_PF` and `FATES_MEANLIQVOL_DROUGHTPHEN_PF`, which keep their cold-start values because SP never runs phenology; `FATES_CROWNAREA_PF` and `FATES_CANOPYCROWNAREA_PF`, since SP sets the moss cohort's crown area to the patch area and nothing recomputes it; and `FATES_SAI_PF` and `FATES_MOSS_HEIGHT`, which SP sets from the prescribed inputs.
+  - Moss `FATES_LAI_PF` on the SP tapes is deliberately not on the list: it is recomputed each step from leaf carbon that the overlay builds through a different SLA and crown area, so its last bits may differ.
+- **(E3) Other PFTs' values change:** in a test with a present non-moss PFT, each such PFT has at least one `fates_levpft` field whose column changes. In a test with no present non-moss PFT (a surface dataset with only bare ground and moss) the claim does not apply, and the report says so.
+- **(E4) Soil column fields change, nocomp only:** when `use_fates_sp` is false, each of `TSOI`, `SOILLIQ`, `SOILICE`, and `SOILPSI` changes. On SP tapes their status is reported for information only.
+
+### What it refuses
+
+The script refuses (exit 2) with the reason when:
+
+- either directory lacks `lnd_in`, an `lnd.log.*`, or any `h0a` file;
+- the two runs are not the same test: the test name, the first five dot-separated fields of the tapes' `case_id` attribute (test type and options, grid, compset, machine and compiler, testmods), differs, or a `case_id` has fewer than six fields or differs between files of one run. The compiler is part of the name, which matters because a gnu run compared with an intel run would differ everywhere;
+- the two `lnd_in` files differ in any namelist entry other than `fates_paramfile` (comments are ignored);
+- the two runs' sets of paired file names differ, or a pair differs in its variable names, types, dimensions and their sizes, `time` units or calendar, or `time` and `time_bounds` values. A field added or removed between the two runs is refused, naming it;
+- the moss parameters the runs read cannot be established, or do not show a new run on the overlay and a reference from before it. `fates_paramfile` may point into a checkout that has moved since the run, so the script reads what each run logged instead: the `Parameter: <name>` blocks of `fates_vascular`, `fates_allom_lmode`, `fates_allom_d2bl2`, and `fates_allom_blca_expnt_diff` in every `lnd.log.*`, with one `data:` line per PFT. It refuses if a block is missing, has a data-line count different from the tapes' `fates_levpft` size, or differs between the logs of one run; unless exactly one PFT has `fates_vascular` 0, at the same index in both runs; unless the new run's moss values are `fates_allom_lmode` 2, `fates_allom_d2bl2` 1, and `fates_allom_blca_expnt_diff` −1 (to the logs' six decimals); and unless the reference's moss values are not all three;
+- neither run has a record with moss plants (moss `FATES_NPLANT_PF` > 0 on the `h0a` tape), or only one does, since then the comparison says nothing about the overlay;
+- the `h0a` tape lacks a field the claims need: `FATES_NPLANT_PF` and `FATES_NOCOMP_PATCHAREA_PF`, and in nocomp mode the four soil fields;
+- an input cannot be read or parsed.
+
+### What it reports
+
+For each claim, its outcome. For every moss variable and every soil field, whether it changed and, if it did, the date and time of the first differing record and the largest absolute difference with its date (differences involving NaN or the fill value are counted separately). The moss variables zero in both runs, and those on the constant-by-construction list, each marked if it nevertheless changed (information, not a violation). For each present non-moss PFT, the fields whose column changed. For information, the numbers of other fields (neither per-PFT nor moss) that changed and that did not.
+
+Exit status:
+
+- 0: every applicable claim holds. The last line gives the numbers of moss variables changed, zero in both runs, and constant by construction, and says when (E3) did not apply.
+- 1: at least one claim fails; the last line names the failed claims and fields.
+- 2: the inputs were refused; the reason is printed.
+- 3: the script failed unexpectedly; the traceback is printed. This says nothing about the model either way.
