@@ -7,7 +7,7 @@ decision belongs to a human, so this hook turns a suite launch into a permission
 prompt rather than letting it through on an allow rule.
 
 Reads the PreToolUse payload on stdin; prints an "ask" decision when the command
-launches a suite, and nothing otherwise (which leaves normal permission handling
+launches a suite ("deny" when the call comes from a subagent), and nothing otherwise (which leaves normal permission handling
 in place). See .claude/skills/ctsm-system-tests/SKILL.md.
 """
 
@@ -146,6 +146,18 @@ REASON = (
     "launches it, and run for hours - so it is the human's call, not the "
     "assistant's. Assistant-side verification stops at the case build and the "
     "pFUnit unit tests. Approve only if you meant to launch this yourself."
+)
+
+# A subagent gets a deny rather than a prompt: its prompt waits in the main session until
+# someone answers, which can hang an unattended subagent indefinitely, and a deny's reason
+# reaches the subagent itself.
+SUBAGENT_REASON = (
+    "This looks like a CTSM system test suite launch ({what}). Suite launches are the "
+    "human's call, never a subagent's: if you meant to launch one, stop and report that "
+    "it needs launching. If you were only writing text that names the launcher into a "
+    "file, use the Edit or Write tool, or `cat > file <<'EOF'` (whose body this hook does "
+    "not read). Read such files with the Read tool or with cat, grep, head, or tail. Do "
+    "not put the launcher's name in any other Bash command, including python or sed edits."
 )
 
 
@@ -422,13 +434,20 @@ def main():
     if what is None:
         return 0
 
+    # agent_id is present only inside a subagent; agent_type alone also appears when the
+    # main session runs with --agent.
+    if payload.get("agent_id"):
+        decision, reason = "deny", SUBAGENT_REASON
+    else:
+        decision, reason = "ask", REASON
+
     print(
         json.dumps(
             {
                 "hookSpecificOutput": {
                     "hookEventName": "PreToolUse",
-                    "permissionDecision": "ask",
-                    "permissionDecisionReason": REASON.format(what=what),
+                    "permissionDecision": decision,
+                    "permissionDecisionReason": reason.format(what=what),
                 }
             }
         )
