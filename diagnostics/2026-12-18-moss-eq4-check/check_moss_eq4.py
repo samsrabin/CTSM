@@ -61,12 +61,13 @@ last year shows, and a year with fewer records than the calendar's days is marke
     recruits. Beside it, the NPP above which Eq. 4 acts on the annual mean,
         LAI_lim / (SLA x (1 - repro fraction) x longevity),
     from the run's own values: SLA the moss fates_leaf_slatop (m2 gC-1), the repro fraction
-    fates_recruit_seed_alloc + fates_recruit_seed_alloc_mature (every moss cohort is
-    mature), and the longevity the moss fates_turnover_leaf_canopy (yr). At steady state
+    fates_recruit_seed_alloc + fates_recruit_seed_alloc_mature (the value for a cohort whose dbh, its mat height in cm, is above the moss fates_recruit_seed_dbh_repro_threshold, under the default fates_regeneration_model),
+    and the longevity the moss fates_turnover_leaf_canopy (yr). At steady state
     leaf per m2 of mat is (1 - repro fraction) x NPP x longevity and its LAI that times SLA.
     The formula is exact only when fates_leaf_slamax equals fates_leaf_slatop and
     fates_turnover_leaf_ustory equals fates_turnover_leaf_canopy; the report says when they
-    differ.
+    differ, when fates_regeneration_model is not default, and when the moss
+    fates_recruit_seed_dbh_repro_threshold is at or above the smallest daily crown-area-weighted mean mat height on the tape (100 x FATES_MOSS_HEIGHT, cm, over days with moss crown area). That last note is one-sided: a cohort below the mean can be at or below the threshold while the mean is above it.
   - Leaf trend: the mean of FATES_LEAFC_PF / FATES_CROWNAREA_PF x 1000 (gC per m2 of moss
     crown, what Eq. 4 reads) over the year's days with moss crown area, and its change from
     the previous calendar year; beside it the means of FATES_LEAFC_PF, FATES_CROWNAREA_PF,
@@ -163,6 +164,16 @@ PARAM_SEED_ALLOC = "fates_recruit_seed_alloc"
 PARAM_SEED_ALLOC_MATURE = "fates_recruit_seed_alloc_mature"
 PARAM_LONGEVITY_CANOPY = "fates_turnover_leaf_canopy"
 PARAM_LONGEVITY_USTORY = "fates_turnover_leaf_ustory"
+PARAM_REPRO_THRESHOLD = "fates_recruit_seed_dbh_repro_threshold"
+
+NAMELIST_REGENERATION = "fates_regeneration_model"
+# The fates_regeneration_model under which a moss cohort's repro fraction is the fixed
+# fates_recruit_seed_alloc + fates_recruit_seed_alloc_mature split for every moss
+# fates_allom_dbh_maxheight; build-namelist's default.
+DEFAULT_REGENERATION = "default"
+
+# Under the moss overlay dbh is mat height in cm.
+CM_PER_M = 100.0
 
 
 class Refusal(Exception):
@@ -181,6 +192,7 @@ class MossParams:
     repro_fraction: float  # fates_recruit_seed_alloc + fates_recruit_seed_alloc_mature
     longevity_canopy: float  # yr
     longevity_ustory: float  # yr
+    dbh_repro_threshold: float  # cm; a cohort at or below it allocates only fates_recruit_seed_alloc to reproduction
 
     def threshold_npp(self, lai_lim):
         """Annual-mean NPP (gC m-2 of moss crown yr-1) above which Eq. 4 acts on the mean; None if not defined."""
@@ -232,7 +244,7 @@ def parse_args(argv):
         "lnd_in",
         help=(
             "the run's lnd_in (in the case's run directory or CaseDocs). use_fates_sp, use_fates_ed_st3, use_fates_moss, "
-            f"and {NAMELIST_LAI_LIM} are read from it, and so is fates_paramfile unless --paramfile is given"
+            f"{NAMELIST_LAI_LIM}, and {NAMELIST_REGENERATION} are read from it, and so is fates_paramfile unless --paramfile is given"
         ),
     )
     parser.add_argument(
@@ -301,7 +313,7 @@ def required(entries, path, name):
 
 
 def read_lnd_in(path, paramfile_override):
-    """Refuse runs the report does not cover; return LAI_lim and the parameter file path."""
+    """Refuse runs the report does not cover; return LAI_lim, the regeneration model, and the parameter file path."""
     if not os.path.isfile(path):
         raise Refusal(f"lnd_in not found: {path}")
     try:
@@ -316,11 +328,13 @@ def read_lnd_in(path, paramfile_override):
     if not fortran_logical("use_fates_moss", required(clm_inparm, path, "use_fates_moss")):
         raise Refusal("use_fates_moss is false in lnd_in, so the moss leaf-loss fields are never set")
     lai_lim = fortran_real(NAMELIST_LAI_LIM, required(clm_inparm, path, NAMELIST_LAI_LIM))
+    # build-namelist writes it under FATES; a missing entry means the model's default.
+    regeneration = fortran_string(clm_inparm.get(NAMELIST_REGENERATION, DEFAULT_REGENERATION))
 
     if paramfile_override:
-        return lai_lim, paramfile_override
+        return lai_lim, regeneration, paramfile_override
     paramfile = fortran_string(required(clm_inparm, path, "fates_paramfile"))
-    return lai_lim, os.path.join(os.path.dirname(os.path.abspath(path)), paramfile)
+    return lai_lim, regeneration, os.path.join(os.path.dirname(os.path.abspath(path)), paramfile)
 
 
 # --- parameter file ------------------------------------------------------------------------
@@ -377,6 +391,7 @@ def read_moss_params(path):
         repro_fraction=value(PARAM_SEED_ALLOC) + value(PARAM_SEED_ALLOC_MATURE),
         longevity_canopy=value(PARAM_LONGEVITY_CANOPY),
         longevity_ustory=value(PARAM_LONGEVITY_USTORY),
+        dbh_repro_threshold=value(PARAM_REPRO_THRESHOLD),
     )
 
 
@@ -633,7 +648,7 @@ def print_table(header, rows):
         print("  " + "  ".join(cells))
 
 
-def report(records, nfiles, moss, lai_lim):
+def report(records, nfiles, moss, lai_lim, regeneration):
     """Print the report; return the exit status."""
     years = by_year(records, lai_lim)
     threshold = moss.threshold_npp(lai_lim)
@@ -642,7 +657,7 @@ def report(records, nfiles, moss, lai_lim):
     print(f"Moss PFT {moss.pft}")
     print(f"LAI_lim ({NAMELIST_LAI_LIM} in lnd_in): {lai_lim:g}")
     print(
-        f"Moss {PARAM_SLATOP} {moss.slatop:g} m2 gC-1; repro fraction ({PARAM_SEED_ALLOC} + {PARAM_SEED_ALLOC_MATURE}) "
+        f"Moss {PARAM_SLATOP} {moss.slatop:g} m2 gC-1; repro fraction ({PARAM_SEED_ALLOC} + {PARAM_SEED_ALLOC_MATURE}, for dbh above {PARAM_REPRO_THRESHOLD} {moss.dbh_repro_threshold:g} cm) "
         f"{moss.repro_fraction:g}; {PARAM_LONGEVITY_CANOPY} {moss.longevity_canopy:g} yr"
     )
     if threshold is None:
@@ -658,6 +673,21 @@ def report(records, nfiles, moss, lai_lim):
         print(
             f"  Not exact: moss {PARAM_LONGEVITY_USTORY} ({moss.longevity_ustory:g} yr) differs from "
             f"{PARAM_LONGEVITY_CANOPY} ({moss.longevity_canopy:g} yr)."
+        )
+    # FATES_MOSS_HEIGHT is 0 on a day without moss crown area, so only days with it count.
+    # It is a crown-area-weighted mean, so a mean at or below the threshold means some
+    # cohort was immature, while a mean above it does not rule one out.
+    min_mat_cm = CM_PER_M * min(r.height for r in records if r.has_crown)
+    if moss.dbh_repro_threshold >= min_mat_cm:
+        print(
+            f"  Not exact: moss {PARAM_REPRO_THRESHOLD} ({moss.dbh_repro_threshold:g} cm) is at or above the smallest daily "
+            f"crown-area-weighted mean moss mat height on the tape (100 x {FIELD_HEIGHT}, {min_mat_cm:g} cm); moss cohorts "
+            f"at or below it allocate only {PARAM_SEED_ALLOC} to reproduction."
+        )
+    if regeneration != DEFAULT_REGENERATION:
+        print(
+            f"  Not exact: {NAMELIST_REGENERATION} is '{regeneration}'; the repro fraction above holds only for the "
+            "default model or a moss fates_allom_dbh_maxheight below 15 cm."
         )
     print(f"Records: {len(records)} from {nfiles} file(s), {records[0].label} to {records[-1].label}, dated by time_bounds")
     print(f"Records with moss crown area ({FIELD_CROWNAREA} > 0): {sum(r.has_crown for r in records)}")
@@ -783,7 +813,7 @@ def report(records, nfiles, moss, lai_lim):
 def main(argv=None):
     args = parse_args(argv)
     try:
-        lai_lim, paramfile = read_lnd_in(args.lnd_in, args.paramfile)
+        lai_lim, regeneration, paramfile = read_lnd_in(args.lnd_in, args.paramfile)
         moss = read_moss_params(paramfile)
         records = read_records(args.history_files, moss)
         nfiles = len(args.history_files)
@@ -794,7 +824,7 @@ def main(argv=None):
                 f"no record in the {nfiles} history file(s) has moss crown area ({FIELD_CROWNAREA} > 0), so there is "
                 "nothing to measure; is this a moss run?"
             )
-        return report(records, nfiles, moss, lai_lim)
+        return report(records, nfiles, moss, lai_lim, regeneration)
     except Refusal as refusal:
         print(f"REFUSED: {refusal}", file=sys.stderr)
         return EXIT_REFUSED

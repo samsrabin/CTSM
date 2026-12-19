@@ -10,14 +10,14 @@ Use the `ctsm_pylib` conda environment (the script needs numpy, xarray, netCDF4,
 conda run -n ctsm_pylib python check_moss_eq4.py LND_IN HISTORY_FILE [HISTORY_FILE ...] [--paramfile FILE]
 ```
 
-- `LND_IN` is the run's `lnd_in`, for a case its `CaseDocs/lnd_in`. The script reads `use_fates_sp`, `use_fates_ed_st3`, `use_fates_moss`, and LAI_lim (`fates_moss_selfshade_lai_lim`) from its `&clm_inparm` group and, unless `--paramfile` is given, the FATES parameter file from `fates_paramfile`.
-- From the parameter file (JSON or netCDF) it takes the moss PFT, the one PFT with `fates_vascular` = 0, and that PFT's `fates_leaf_slatop`, `fates_leaf_slamax`, `fates_recruit_seed_alloc`, `fates_recruit_seed_alloc_mature`, `fates_turnover_leaf_canopy`, and `fates_turnover_leaf_ustory`.
+- `LND_IN` is the run's `lnd_in`, for a case its `CaseDocs/lnd_in`. The script reads `use_fates_sp`, `use_fates_ed_st3`, `use_fates_moss`, LAI_lim (`fates_moss_selfshade_lai_lim`), and `fates_regeneration_model` from its `&clm_inparm` group and, unless `--paramfile` is given, the FATES parameter file from `fates_paramfile`.
+- From the parameter file (JSON or netCDF) it takes the moss PFT, the one PFT with `fates_vascular` = 0, and that PFT's `fates_leaf_slatop`, `fates_leaf_slamax`, `fates_recruit_seed_alloc`, `fates_recruit_seed_alloc_mature`, `fates_recruit_seed_dbh_repro_threshold`, `fates_turnover_leaf_canopy`, and `fates_turnover_leaf_ustory`.
 - The history files must hold one day's values per record and carry `FATES_MOSS_SELFSHADE_TURNOVER_PF`, `FATES_MOSS_LONGEVITY_TURNOVER_PF`, `FATES_MOSS_STRESS_TURNOVER_PF`, `FATES_MORTALITY_CFLUX_PF`, `FATES_NPP_PF`, `FATES_MOSS_TREELAI_PF`, `FATES_LEAFC_PF`, `FATES_CROWNAREA_PF`, and `FATES_MOSS_HEIGHT`. With the `FatesNvp` testmod these are the daily `*.clm2.h0a.*.nc` files. A file may hold any number of records, and the files may be given in any order; the records are sorted by date.
 
-For example, for a case with short-term archiving on:
+For example, with `CASE` set to the case directory and short-term archiving on:
 
 ```
-conda run -n ctsm_pylib python /path/to/diagnostics/2026-12-18-moss-eq4-check/check_moss_eq4.py $CASE/CaseDocs/lnd_in $DOUT_S_ROOT/lnd/hist/*.clm2.h0a.*.nc
+conda run -n ctsm_pylib python /path/to/diagnostics/2026-12-18-moss-eq4-check/check_moss_eq4.py $CASE/CaseDocs/lnd_in $(cd $CASE && ./xmlquery --value DOUT_S_ROOT)/lnd/hist/*.clm2.h0a.*.nc
 ```
 
 ## Years and records
@@ -47,7 +47,7 @@ At steady state, leaf per m² of moss mat is (1 − repro fraction) × NPP × lo
 
 LAI_lim ÷ (SLA × (1 − repro fraction) × longevity)
 
-with SLA the moss `fates_leaf_slatop` (m² gC⁻¹), the repro fraction `fates_recruit_seed_alloc` + `fates_recruit_seed_alloc_mature` (every moss cohort is mature), and the longevity the moss `fates_turnover_leaf_canopy` (yr). The script computes it from the run's own `lnd_in` and parameter file. It is exact only when the moss `fates_leaf_slamax` equals `fates_leaf_slatop` and `fates_turnover_leaf_ustory` equals `fates_turnover_leaf_canopy`; the report says when either pair differs. Since Eq. 3, Eq. 4, mortality, and the deficit draw also remove leaf, and NPP varies through the year, Eq. 4 can act on some days below the threshold and need not act on every day above it.
+with SLA the moss `fates_leaf_slatop` (m² gC⁻¹), the repro fraction `fates_recruit_seed_alloc` + `fates_recruit_seed_alloc_mature` (the value for a cohort whose dbh, its mat height in cm, is above the moss `fates_recruit_seed_dbh_repro_threshold`, under the default `fates_regeneration_model`), and the longevity the moss `fates_turnover_leaf_canopy` (yr). The script computes it from the run's own `lnd_in` and parameter file. It is exact only when the moss `fates_leaf_slamax` equals `fates_leaf_slatop` and `fates_turnover_leaf_ustory` equals `fates_turnover_leaf_canopy`; the report says when either pair differs. It also says when `fates_regeneration_model` is not `default`, and when the repro threshold is at or above the smallest daily crown-area-weighted mean mat height on the tape (100 × `FATES_MOSS_HEIGHT`, over days with moss crown area), which a smaller cohort below that mean can escape. Since Eq. 3, Eq. 4, mortality, and the deficit draw also remove leaf, and NPP varies through the year, Eq. 4 can act on some days below the threshold and need not act on every day above it.
 
 ## What the figures cannot tell
 
