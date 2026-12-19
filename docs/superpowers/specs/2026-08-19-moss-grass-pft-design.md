@@ -93,6 +93,8 @@ etc.), with these deliberate settings:
   *(Amended 2026-12-18 (orchestrator, Sam away). The 2026-12-16 note above says the 0.001 cm maturity threshold makes every moss cohort mature. It makes every moss cohort above 0.001 cm mature: a cohort at or below it, which has lost more than 99.95% of a 2 cm recruit's leaf, can survive (termination comes only at about 4 × 10⁻⁷ cm) and is then immature (overlay spec §5.2).)*
 
   *(Amended 2026-12-18. Moss recruitment is now capped: for a non-vascular PFT, `recruitment` limits the day's recruit count to the open area of the canopy layer recruits enter (`currentPatch%NCL_p`) divided by one recruit's crown area, the open area being the patch area less the crown area of every cohort already in that layer, recomputed from current state, and never below 0. A closed mat therefore stops recruiting. The cap draws from the germinated seed pool only the mass of the recruits it allows; the rest stays in that pool and decays to litter as unrecruited seed always does, except under prescribed physiology, where the whole pool is sent out whenever a cohort is created (overlay spec §5.4).)*
+
+  *(Amended 2026-12-19. The reason given above was false: moss's `fates_allom_dbh_maxheight` is 20 cm and nothing refused moss under TRS, so under either TRS model moss passed the `> 15 cm` test and took the TRS branch, where `seed_alloc` is consumed. The conclusion now holds for a different reason: a non-vascular PFT is a TRS non-tree whatever its maximum dbh, because the TRS tree and non-tree tests are the predicates `is_trs_tree` and `is_trs_nontree` (`biogeochem/FatesAllometryMod.F90`), which class every non-vascular PFT as a non-tree, so moss never reaches the TRS reproductive-allocation branch.)*
 - `fates_allom_dbh_maxheight` is **inherited from grass (20 cm), not made moss-specific.**
   An earlier version of this spec set it below 15 cm so germination would take the simple
   non-tree path rather than the tree-recruitment-scheme (TRS) machinery. That reason does
@@ -446,6 +448,8 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
   grass's 1.2 m ceiling (§12). Upstream, splitting the tree test onto `woody` or its own
   parameter would decouple these; see the upstream-observations note in the plan.
 
+  *(Amended 2026-12-19. The collision is gone for moss: a non-vascular PFT is now a TRS non-tree whatever its maximum dbh, because the TRS tree and non-tree tests are the predicates `is_trs_tree` and `is_trs_nontree` (`biogeochem/FatesAllometryMod.F90`), which class every non-vascular PFT as a non-tree. `fates_allom_dbh_maxheight` is still the saturation diameter, but it no longer classifies moss, so moss can be given a mat-scale ceiling without consequence for TRS.)*
+
 ## 12. Accepted fictions and limitations
 
 - Moss "roots" in soil layer 1 and a carbon pool labeled sapwood: conserving carbon/water
@@ -515,6 +519,8 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
   tree and routed through the tree-recruitment path.
 
   *(Amended 2026-12-16. The unbounded height no longer holds under the dbh-as-height overlay: height is dbh ÷ 100 m, so the 20 cm `dbh_maxheight` caps moss at a 0.2 m mat, and leaf carbon is tied to height through the footprint and mat carbon density rather than through `dh2blmax_3pwr_grass` (§4; `docs/superpowers/specs/2026-12-14-moss-dbh-as-height-overlay-design.md` §5.1). The TRS consequence still stands, because moss's maximum dbh is still 20 cm.)*
+
+  *(Amended 2026-12-19. The TRS consequence no longer stands, and moss height can now be worked out without regard to the TRS tree classification: a non-vascular PFT is now a TRS non-tree whatever its maximum dbh, because the TRS tree and non-tree tests are the predicates `is_trs_tree` and `is_trs_nontree` (`biogeochem/FatesAllometryMod.F90`), which class every non-vascular PFT as a non-tree. If TRS is enabled, moss takes the default regeneration and reproductive-allocation branches, not the tree-recruitment path.)*
 - **Moss displaces an existing HLM PFT rather than adding one.** The host's `natpft`
   dimension is bare ground plus 14 natural PFTs, and `fates_hlm_pftno` stays 14, so there
   is no free HLM index to give moss. `fates_params_moss.json` therefore hands HLM PFT 4
