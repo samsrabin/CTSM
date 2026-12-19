@@ -137,8 +137,30 @@ PYTHON_SAFE_DUNDERS = {"__name__", "__file__", "__doc__"}
 PYTHON_FLAGS = set("bBdEhiIOPqsSuvVx")
 PYTHON_FLAGS_WITH_ARGUMENT = set("WX")
 
-# Commands that, at the start of a simple command, run a script file.
+# Commands that, at the start of a simple command, run a script file, or one read from
+# stdin when given no argument.
 SCRIPT_RUNNERS = {"bash", "sh", "zsh", "source", "."}
+# Commands that run the command given in their arguments, so that a script run through
+# them may appear in any later word.
+PASS_THROUGH_WRAPPERS = {
+    "qcmd",
+    "nohup",
+    "time",
+    "env",
+    "sudo",
+    "timeout",
+    "nice",
+    "srun",
+    "mpirun",
+    "mpiexec",
+    "exec",
+    "command",
+    "xargs",
+    "watch",
+}
+
+# Openers of command and process substitution, whose output the shell may run.
+SUBSTITUTION_OPENERS = ("$(", "<(", ">(")
 
 # Words that can come before the command itself.
 SHELL_KEYWORDS = {"if", "then", "else", "elif", "while", "until", "do", "!", "time"}
@@ -305,32 +327,114 @@ def runs_code(word):
     return name in WRAPPERS or name == "source" or bool(PYTHON.match(name))
 
 
+class Frame:
+    """A level of nesting in shell text: the top level, a group, or a substitution."""
+
+    def __init__(self, kind, opened_at, command_start):
+        self.kind = kind  # "top", "group", "substitution", or "`"
+        self.opened_at = opened_at  # where its opener starts
+        self.command_start = command_start  # where its current command starts
+        self.quote = None  # the quote character open in it, if any
+
+    def is_substitution(self):
+        return self.kind in ("substitution", "`")
+
+
+def open_frames(text):
+    """Scan shell text and return the frames still open at its end, outermost first.
+
+    This follows quotes, backslash escapes, command and process substitution, backticks,
+    and parenthesized groups, and notes where each frame's current command starts: after
+    its last command separator outside quotes.
+    """
+    frames = [Frame("top", 0, 0)]
+    index = 0
+    while index < len(text):
+        frame = frames[-1]
+        char = text[index]
+        pair = text[index : index + 2]
+        step = 1
+        if frame.quote == "'":
+            if char == "'":
+                frame.quote = None
+        elif char == "\\":
+            step = 2
+        elif frame.quote == '"':
+            if char == '"':
+                frame.quote = None
+            elif pair == "$(":
+                frames.append(Frame("substitution", index, index + 2))
+                step = 2
+            elif char == "`":
+                frames.append(Frame("`", index, index + 1))
+        elif char in "'\"":
+            frame.quote = char
+        elif pair in SUBSTITUTION_OPENERS:
+            frames.append(Frame("substitution", index, index + 2))
+            step = 2
+        elif char == "`":
+            if frame.kind == "`":
+                frames.pop()
+            else:
+                frames.append(Frame("`", index, index + 1))
+        elif char == "(":
+            frames.append(Frame("group", index, index + 1))
+        elif char == ")":
+            if frame.kind in ("substitution", "group"):
+                frames.pop()
+        elif pair in ("&&", "||"):
+            frame.command_start = index + 2
+            step = 2
+        elif char in ";&|\n":
+            frame.command_start = index + 1
+        index += step
+    return frames
+
+
 def heredoc_command(line):
     """Read the line a heredoc starts on, up to its <<.
 
     Return the words of the command the heredoc goes to, and, if that command sits inside
-    a command or process substitution ("$(...)", "<(...)", or backticks), the words of
-    everything before the substitution on the line, or else None. Everything is taken,
-    not just the enclosing command, because quoting can hide where that command starts.
+    a command or process substitution ("$(...)", "<(...)", or backticks), the words of the
+    commands that enclose it, or else None.
     """
     before = line.split("<<")[0]
-    parts = re.split(r"(&&|\|\||[;&|(`])", before)
+    frames = open_frames(before)
 
     def words_of(text):
         return [word for word in re.split(r"[\s$\"'<>]+", text) if word]
 
-    words = words_of(parts[-1])
-    if len(parts) >= 3 and (parts[-2] == "`" or (parts[-2] == "(" and parts[-3].endswith(("$", "<", ">")))):
-        return words, words_of("".join(parts[:-2]))
-    return words, None
+    # The heredoc's own command is found by a split that ignores quotes, so that it also
+    # finds the Python in `sh -c 'cd x; python3 -' <<'EOF'`.
+    innermost = before[frames[-1].command_start :]
+    words = words_of(re.split(r"&&|\|\||[;&|(`]", innermost)[-1])
+    if not any(frame.is_substitution() for frame in frames):
+        return words, None
+    enclosing = []
+    for outer, inner in zip(frames, frames[1:]):
+        enclosing += words_of(before[outer.command_start : inner.opened_at])
+    return words, enclosing
+
+
+def runs_a_script(word, after_wrapper):
+    """True if word, as a command or (after_wrapper) as one given to a wrapper, runs a script.
+
+    That is a path starting with `./` or ending in `.sh`, or a shell or `source`, with or
+    without arguments: given none, it runs the script on its stdin. After a wrapper, `.`
+    is too likely to be a directory to count.
+    """
+    if word.startswith("./") or word.endswith(".sh"):
+        return True
+    name = os.path.basename(word)
+    return name in SCRIPT_RUNNERS and not (after_wrapper and name == ".")
 
 
 def runs_a_script_after(command, mark):
     """True if a simple command after the one holding mark runs a script file.
 
-    That is one that starts with `./`, or with a shell or `source` given an argument.
-    Commands that only run another program, such as `python3 render.py` after a plan file
-    is written, do not count.
+    That is one that starts with a word for which runs_a_script holds, or a wrapper such as
+    `nohup` or `qcmd` followed anywhere by one. Commands that only run another program,
+    such as `python3 render.py` after a plan file is written, do not count.
     """
     try:
         tokens = tokenize(command)
@@ -341,7 +445,9 @@ def runs_a_script_after(command, mark):
         words = command_words(strip_redirections(words))
         if not words:
             continue
-        if words[0].startswith("./") or (os.path.basename(words[0]) in SCRIPT_RUNNERS and len(words) > 1):
+        if runs_a_script(words[0], after_wrapper=False):
+            return True
+        if os.path.basename(words[0]) in PASS_THROUGH_WRAPPERS and any(runs_a_script(word, after_wrapper=True) for word in words[1:]):
             return True
     return False
 
@@ -358,8 +464,9 @@ def handle_heredocs(command):
     program and that python_may_launch finds to be text handling. Such bodies are removed,
     but one that names a launcher is a launch if a later command in the same call runs a
     script, which may be the file just written. Inside a command or process substitution,
-    whose output may itself be run, a body that names a launcher is a launch if anything
-    on its line before it can run code. A quoted body given to another command that runs
+    whose output may itself be run, a body that names a launcher is a launch if its own
+    command or one enclosing the substitution can run code. A quoted body given to another
+    command that runs
     code (a shell, ssh, ...) is kept to be read as shell, as is one whose command is piped
     on. An unquoted body is always kept, and is also judged by python_may_launch when
     Python reads it as its program.
@@ -598,7 +705,14 @@ def main():
     if not isinstance(command, str) or not command.strip():
         return 0
 
-    what = what_it_launches(command)
+    try:
+        what = what_it_launches(command)
+    except Exception:
+        # A hook that crashes lets the command run. Fail closed only where a launch is
+        # possible, so that a bug hit by ordinary commands does not block every one of them.
+        if not mentions_launcher(command):
+            return 0
+        what = "a command this hook could not check"
     if what is None:
         return 0
 
