@@ -165,10 +165,10 @@ my $testType="namelistTest";
 #
 # Figure out number of tests that will run
 #
-my $ntests = 3408;
+my $ntests = 3411;
 
 if ( defined($opts{'compare'}) ) {
-   $ntests += 2061;
+   $ntests += 2063;
 }
 plan( tests=>$ntests );
 
@@ -597,6 +597,7 @@ foreach my $options (
                       "-bgc fates  -use_case 20thC_transient -no-megan",
                       "-bgc fates  -use_case 20thC_transient -no-megan -no-crop --res 4x5",
                       "-bgc fates  -use_case 1850_control -no-megan -namelist \"&a use_fates_sp=T, soil_decomp_method='None'/\"",
+                      "-bgc fates  -use_case 2000_control -no-megan -namelist \"&a use_fates_moss=T/\"",
                       "-bgc sp  -use_case 2000_control -res 0.9x1.25 -namelist '&a use_soil_moisture_streams = T/'",
                       "-namelist \"&a dust_emis_method='Zender_2003', zender_soil_erod_source='lnd' /'\"",
                       "-bgc bgc -use_case 2000_control -namelist \"&a fire_method='nofire'/\" -crop",
