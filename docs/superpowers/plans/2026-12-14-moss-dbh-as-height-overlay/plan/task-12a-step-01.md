@@ -1,0 +1,3 @@
+#### Step 1: scaffold
+
+- [ ] **Step 1 (implementer): scaffold.** Not dispatched until Sam has run the pre-task baseline command Step 0 wrote into Step 7 and the orchestrator has recorded its name there, for the reason Step 0 gives. Invoke `pfunit-tests` first. Add `is_trs_tree` and `is_trs_nontree` to `FatesAllometryMod` as public pure functions with the signatures this sub-task's Interfaces give, each returning `.false.`, so that Step 2's tests compile. Touch no site or its comments; Step 3 changes both. Run `env -u __NCARENV_TMPDIR python run_unit_tests.py -t moss_overlay` from `src/fates/testing/`, build CTSM-FATES as the Global Constraints say, and commit FATES. The step changes no answer.

@@ -1,0 +1,3 @@
+#### Step 7: verify with the system tests
+
+- [ ] **Step 7 (Sam): system tests.** This sub-task's guards cannot change any answer at the parameters and namelist settings in force, so every system test is expected unchanged: bit-for-bit against its baseline, with `lnd_in` and the history field lists unchanged. The one behavior change, moss under either TRS model, is in a configuration no test runs. The exact test list and the two `./run_sys_tests` commands, the pre-task baseline Sam runs before Step 1 and the comparison Sam runs here, are written here by Step 0, together with whether the six CNP sites are reached by any test and whether a new script is needed; the orchestrator records here the name of the pre-task baseline once Sam has generated it.
