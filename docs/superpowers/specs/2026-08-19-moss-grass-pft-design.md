@@ -173,6 +173,8 @@ etc.), with these deliberate settings:
 
   *(Amended 2026-12-16. Moss no longer uses grass allometry. The dbh-as-height overlay sets `allom_lmode = 2`, so leaf carbon is linear in dbh, fixes crown area at a 0.005 m² footprint, and sets `fates_allom_agb1 = 0`, which zeroes woody mass and with it the sapwood target, so the allocation sink above no longer exists; `fates_allom_sai_scaler = 0` zeroes stem area too. Every pool but leaf and reproduction is zero by parameter. The percentages above describe the column before the overlay (overlay spec §5.1, §5.2, §5.7).)*
 
+  *(Amended 2026-12-19. Moss's woody mass, and with it its sapwood target, is now also zero by an in-code skip, not only through `fates_allom_agb1 = 0`: `bagw_allom` returns zero above-ground woody mass and derivative for a non-vascular PFT whatever `agb1` is (overlay spec §5.2).)*
+
 ## 4. Height allometry
 
 Moss height is dynamic for free (height = allometric function of dbh; dbh is continuously
