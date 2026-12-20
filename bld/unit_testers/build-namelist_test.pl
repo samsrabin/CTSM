@@ -1193,7 +1193,7 @@ my %failtest = (
                                      phys=>"clm5_0",
                                    },
      "usefatesmossuseinventory"  =>{ options=>"-envxml_dir . --bgc fates -no-megan",
-                                     namelst=>"use_fates_moss=.true.,use_fates_inventory_init=.true.,fates_inventory_ctrl_filename='zztop'",
+                                     namelst=>"use_fates_moss=.true.,use_fates_inventory_init=.true.,fates_inventory_ctrl_filename='$cwd/build-namelist_test.pl'",
                                      phys=>"clm5_0",
                                    },
      "useloggingButNOTFATES"     =>{ options=>"-envxml_dir . -no-megan",
