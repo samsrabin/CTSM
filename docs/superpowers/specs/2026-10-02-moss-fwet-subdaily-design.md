@@ -40,6 +40,7 @@ capacity.
   off-filter defect (§5, Task A).
 - Capacity and respiration see **liquid water only**: frozen moss is inactive.
 - The CO₂ water film sees **total water**: ice blocks diffusion as a water film does.
+  *(Amended 2026-12-19. The film now reads the total proxy's canopy ingredient alone, not the combined total proxy, so soil water no longer reaches it (main spec §5; Sam, 2026-12-15).)*
 - Fuel moisture keeps **total water** (the Task 8 decision: frozen moss damps fire), read
   **instantaneously at the daily fire call**: the value refreshed earlier in that timestep (§3.3). Basing it on a daily mean, as every other fuel class's weather is, is out of scope here and recorded in main spec §11.
 - The total-water ingredient comes from a new coupler field carrying **total** volumetric
@@ -66,6 +67,7 @@ Both are patch members, both in [0, 1], both `max(soil ingredient, canopy ingred
   of §3.2, canopy ingredient CTSM's `fwet` (canopy snow plus liquid). Consumers: the CO₂
   water-film factor (`MossCO2FilmFactor`, via the argument threaded into the moss Ci
   solve) and moss fuel moisture (`UpdateFuelMoisture`).
+  *(Amended 2026-12-19. The CO₂ water-film factor now reads only this proxy's canopy ingredient, `fwet_moss_canopy_tot`, through the patch function `MossFilmWetness` (main spec §5; Sam, 2026-12-15). Fuel moisture still reads `fwet_moss_tot`.)*
 
 `fwet_moss` and its ingredient members `fwet_moss_soil` / `fwet_moss_canopy` are replaced by
 `fwet_moss_liq`, `fwet_moss_tot`, `fwet_moss_soil_liq`, `fwet_moss_soil_tot`,
@@ -75,11 +77,13 @@ Both are patch members, both in [0, 1], both `max(soil ingredient, canopy ingred
 `fwet_moss_vascular` is removed. The NaN check in photosynthesis stays and covers both
 proxies. Its job becomes catching a proxy that was never set, since a NaN can no longer
 select the wrong physics. Every other site that names `fwet_moss` follows the new names.
+*(Amended 2026-12-19. The argument threaded through `LeafBiophysicsMod` is now `fwet_moss_film`, since it no longer carries the total proxy (Claude's call, 2026-12-15). The NaN check in photosynthesis now covers the two members photosynthesis reads, `fwet_moss_liq` and `fwet_moss_canopy_tot`.)*
 
 Under freezing, CTSM's effective-porosity clamp already hands FATES zero liquid for a
 fully frozen layer (main plan, upstream-observations bullet on that clamp). So
 `fwet_moss_liq` falls toward the canopy ingredient, capacity collapses, and the film
 resistance from `fwet_moss_tot` stays high. Both terms suppress frozen-moss GPP.
+*(Amended 2026-12-19. The film no longer reads `fwet_moss_tot`. Under a frozen top layer it now suppresses moss GPP only as far as the canopy holds water or snow, and the liquid proxy does the rest.)*
 
 ### 3.2 One new coupler field: total volumetric soil water
 

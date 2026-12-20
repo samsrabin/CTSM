@@ -246,11 +246,12 @@ All in FATES (`FatesPlantRespPhotosynthMod`, `LeafBiophysicsMod`):
   the moss patch, in two variants that differ only in the soil ingredient's water phase
   (Sam, 2026-10-02; design in `2026-10-02-moss-fwet-subdaily-design.md`). The **liquid**
   proxy drives the capacity and respiration scaler: frozen moss is inactive. The **total**
-  (liquid + ice) proxy drives the CO₂ water-film term and moss fuel moisture (§6). Both are
+  (liquid + ice) proxy drives moss fuel moisture (§6), and the CO₂ water-film term reads the total proxy's canopy ingredient alone (Sam, 2026-12-15). Both are
   refreshed every timestep ahead of photosynthesis on exposed patches; the total proxy is
   also refreshed in the daily sequence ahead of fire. The liquid soil part comes from the
   liquid water already in `bc_in`, the total soil part from a new total-water `bc_in`
   field; the canopy ingredient's water and storage capacities are new `bc_in` fields too (§7).
+  *(Amended 2026-12-19. The original text said the total proxy drove the CO₂ water-film term as well as fuel moisture. The film then read the combined total proxy, so a wet top soil layer alone could set it however dry the moss canopy was.)*
 - **Interception supplies the thallus-wetness signal.** Moss interception comes free and
   unchanged from CTSM (`CanopyHydrologyMod`, no FATES branch): intercepted water enters
   the patch canopy store (`liqcan`/`snocan`, capacity ~ LAI+SAI) and exits only by
@@ -390,6 +391,7 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
     applied to photosynthetic capacity and to leaf maintenance respiration. Its long name
     must also say it is *not* applied to moss fuel moisture or the CO₂ film, which read the
     total-water proxy;
+    *(Amended 2026-12-19. The CO₂ film no longer reads the total-water proxy: it reads that proxy's canopy ingredient alone (§5). Fuel moisture still reads the total-water proxy.)*
   - fuel load and fuel moisture for the live-moss and dead-moss classes
     (fuel-class-dimensioned history variables extend automatically when the dimension
     grows to 8);
@@ -566,6 +568,7 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
   its inherited 1e-6 rather than also zeroed: the gate is `btran <= threshold`, which
   moss's exactly-zero `btran` still satisfies at a zero threshold, and the magnitude
   `(threshold − btran)/threshold` would then evaluate 0/0.
+  *(Amended 2026-12-19. Drying no longer reaches the CO₂ film: the film reads the canopy's water alone (§5), so soil drying suppresses moss through the fwet scaler on capacity only.)*
 
   *(Amended 2026-12-18. `btran` no longer reaches moss through soil-water extraction and this mortality term alone. Under the dbh-as-height overlay it also multiplies moss's nonzero stomatal intercept (§5), so it sets moss conductance and transpiration. The mortality term is unaffected.)*
 
