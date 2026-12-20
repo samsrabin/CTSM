@@ -86,6 +86,7 @@ would say nothing about the overlay:
     only one does, since then the comparison says nothing about the overlay;
   - a field the claims need is missing from the h0a tape (FATES_NPLANT_PF and
     FATES_NOCOMP_PATCHAREA_PF, and in nocomp mode the four soil fields);
+  - a history file has no records;
   - inputs that cannot be read or parsed.
 
 Report: per claim, the outcome; for every moss variable and every soil field, whether it
@@ -533,15 +534,62 @@ class Comparison:
     files: dict = field(default_factory=lambda: {tape: 0 for tape in TAPES})
 
 
-def structure(dataset):
-    variables = {name: (str(var.dtype), tuple(var.dimensions)) for name, var in dataset.variables.items()}
-    dimensions = {name: len(dim) for name, dim in dataset.dimensions.items()}
-    return variables, dimensions
+@dataclass
+class TapeFile:
+    """Everything the comparison uses from one history file, read before any comparing."""
+
+    path: str
+    case_id: str  # None if the file has no case_id attribute
+    variables: dict  # name -> (dtype, dimensions)
+    dimensions: dict  # name -> size
+    time_attributes: dict  # "units" and "calendar" -> value, or None if absent
+    time: np.ndarray  # None if there is no time variable
+    time_bounds: np.ndarray  # None if there is no time_bounds variable
+    fields: dict  # name -> (values, dimensions, fill value or None), for every compared field
+
+
+def compared(variable):
+    """Whether a variable is a history field to compare: numeric, with a time dimension, not bookkeeping."""
+    return "time" in variable.dimensions and variable.name not in BOOKKEEPING and getattr(variable.dtype, "kind", "") in "fiu"
+
+
+def read_tape_file(dataset, path):
+    """Read every value and attribute the comparison uses from one open history file."""
+    dataset.set_auto_maskandscale(False)
+    variables = dataset.variables
+    time = variables.get("time")
+    return TapeFile(
+        path=path,
+        case_id=str(dataset.getncattr("case_id")) if "case_id" in dataset.ncattrs() else None,
+        variables={name: (str(var.dtype), tuple(var.dimensions)) for name, var in variables.items()},
+        dimensions={name: len(dim) for name, dim in dataset.dimensions.items()},
+        time_attributes={
+            attribute: (time.getncattr(attribute) if time is not None and attribute in time.ncattrs() else None)
+            for attribute in ("units", "calendar")
+        },
+        time=None if time is None else np.asarray(time[:]),
+        time_bounds=np.asarray(variables["time_bounds"][:]) if "time_bounds" in variables else None,
+        fields={
+            name: (np.asarray(var[:]), tuple(var.dimensions), var.getncattr("_FillValue") if "_FillValue" in var.ncattrs() else None)
+            for name, var in variables.items()
+            if compared(var)
+        },
+    )
+
+
+def read_pair(key, new_path, reference_path):
+    """Both files of a pair, read whole. Only netCDF reading is inside the try, so an error in
+    the comparison itself is not mistaken for an unreadable file."""
+    try:
+        with netCDF4.Dataset(new_path) as ours, netCDF4.Dataset(reference_path) as theirs:
+            return read_tape_file(ours, new_path), read_tape_file(theirs, reference_path)
+    except READ_ERRORS as error:
+        raise Refusal(f"cannot read *.clm2.{key} in one of the runs: {error}") from error
 
 
 def refuse_different_structure(key, ours, theirs):
-    variables, dimensions = structure(ours)
-    other_variables, other_dimensions = structure(theirs)
+    variables, dimensions = ours.variables, ours.dimensions
+    other_variables, other_dimensions = theirs.variables, theirs.dimensions
     if set(variables) != set(other_variables):
         only_new = set(variables) - set(other_variables)
         only_reference = set(other_variables) - set(variables)
@@ -563,34 +611,34 @@ def refuse_different_structure(key, ours, theirs):
     if "time" not in variables:
         raise Refusal(f"*.clm2.{key} has no time variable")
     for attribute in ("units", "calendar"):
-        values = [ds["time"].getncattr(attribute) if attribute in ds["time"].ncattrs() else None for ds in (ours, theirs)]
+        values = [tape_file.time_attributes[attribute] for tape_file in (ours, theirs)]
         if values[0] != values[1]:
             raise Refusal(f"*.clm2.{key}: time {attribute} differ between the runs ({values[0]!r} and {values[1]!r})")
     for name in ("time", "time_bounds"):
-        if name in variables and not equal(ours[name][:], theirs[name][:]).all():
+        if name in variables and not equal(getattr(ours, name), getattr(theirs, name)).all():
             raise Refusal(f"*.clm2.{key}: {name} values differ between the runs")
 
 
-def record_labels(dataset):
+def refuse_no_records(tape_file):
+    """A file with no records would have nothing to compare, and an empty record axis breaks the comparison."""
+    if tape_file.dimensions.get("time") == 0:
+        raise Refusal(f"{tape_file.path} has no records (its time dimension has length 0)")
+
+
+def record_labels(tape_file):
     """Each record dated by the middle of its averaging interval (or its time, without time_bounds)."""
-    time = dataset["time"]
-    units = time.getncattr("units") if "units" in time.ncattrs() else None
-    calendar = time.getncattr("calendar") if "calendar" in time.ncattrs() else "standard"
+    units = tape_file.time_attributes["units"]
+    calendar = tape_file.time_attributes["calendar"] or "standard"
     if units is None:
-        raise Refusal(f"{dataset.filepath()}: time has no units")
-    if "time_bounds" in dataset.variables:
-        bounds = np.asarray(dataset["time_bounds"][:], dtype=float).reshape(-1, 2)
-        moments = bounds.mean(axis=1)
+        raise Refusal(f"{tape_file.path}: time has no units")
+    if tape_file.time_bounds is not None:
+        moments = np.asarray(tape_file.time_bounds, dtype=float).reshape(-1, 2).mean(axis=1)
     else:
-        moments = np.asarray(time[:], dtype=float).reshape(-1)
+        moments = np.asarray(tape_file.time, dtype=float).reshape(-1)
     try:
         return [when.strftime("%Y-%m-%d %H:%M") for when in cftime.num2date(moments, units, calendar)]
     except ValueError as error:
-        raise Refusal(f"{dataset.filepath()}: cannot parse time units {units!r} with calendar {calendar!r}: {error}") from error
-
-
-def fill_value(variable):
-    return variable.getncattr("_FillValue") if "_FillValue" in variable.ncattrs() else None
+        raise Refusal(f"{tape_file.path}: cannot parse time units {units!r} with calendar {calendar!r}: {error}") from error
 
 
 def positive(values, fill):
@@ -602,47 +650,40 @@ def positive(values, fill):
 
 def compare_pair(key, new_path, reference_path, test, moss, npft, comparison):
     tape = key[:3]
-    try:
-        with netCDF4.Dataset(new_path) as ours, netCDF4.Dataset(reference_path) as theirs:
-            for dataset, path, role in ((ours, new_path, "new run"), (theirs, reference_path, "reference")):
-                dataset.set_auto_maskandscale(False)
-                identifier = str(dataset.getncattr("case_id")) if "case_id" in dataset.ncattrs() else None
-                if identifier != test[role]:
-                    raise Refusal(f"{path} has case_id {identifier!r}, but the {role}'s first h0a file has {test[role]!r}")
-            refuse_different_structure(key, ours, theirs)
-            labels = record_labels(ours)
-            comparison.records[tape] += len(labels)
-            comparison.files[tape] += 1
-            for name, variable in ours.variables.items():
-                dims = tuple(variable.dimensions)
-                if "time" not in dims or name in BOOKKEEPING or variable.dtype.kind not in "fiu":
-                    continue
-                a, rest = records_first(np.asarray(variable[:]), dims)
-                b, _ = records_first(np.asarray(theirs[name][:]), dims)
-                fill = fill_value(variable)
-                comparison.whole[(tape, name)] = comparison.whole.get((tape, name), False) or not equal(a, b).all()
+    ours, theirs = read_pair(key, new_path, reference_path)
+    for tape_file, role in ((ours, "new run"), (theirs, "reference")):
+        if tape_file.case_id != test[role]:
+            raise Refusal(f"{tape_file.path} has case_id {tape_file.case_id!r}, but the {role}'s first h0a file has {test[role]!r}")
+    for tape_file in (ours, theirs):
+        refuse_no_records(tape_file)
+    refuse_different_structure(key, ours, theirs)
+    labels = record_labels(ours)
+    comparison.records[tape] += len(labels)
+    comparison.files[tape] += 1
+    for name, (values, dims, fill) in ours.fields.items():
+        a, rest = records_first(values, dims)
+        b, _ = records_first(theirs.fields[name][0], dims)
+        comparison.whole[(tape, name)] = comparison.whole.get((tape, name), False) or not equal(a, b).all()
 
-                if DIM_PFT in rest:
-                    comparison.pft_fields.add((tape, name))
-                    axis = 1 + rest.index(DIM_PFT)
-                    same = np.moveaxis(equal(a, b), axis, -1).reshape(-1, npft).all(axis=0)
-                    for pft in np.flatnonzero(~same):
-                        comparison.columns.setdefault(int(pft), set()).add((tape, name))
-                    stat = comparison.moss.setdefault((tape, name), Stat())
-                    stat.update(np.take(a, moss, axis=axis), np.take(b, moss, axis=axis), labels, fill)
-                    if tape == "h0a" and name == F_NPLANT:
-                        for run, values in enumerate((a, b)):
-                            comparison.moss_plants[run] |= bool(positive(np.take(values, moss, axis=axis), fill).any())
-                    if tape == "h0a" and name == F_PATCHAREA:
-                        for values in (a, b):
-                            columns = positive(np.moveaxis(values, axis, -1).reshape(-1, npft), fill).any(axis=0)
-                            comparison.present |= {int(p) for p in np.flatnonzero(columns) if p != moss}
-                elif name.startswith(MOSS_PREFIX):
-                    comparison.moss.setdefault((tape, name), Stat()).update(a, b, labels, fill)
-                if tape == "h0a" and name in SOIL_FIELDS:
-                    comparison.soil.setdefault(name, Stat()).update(a, b, labels, fill)
-    except READ_ERRORS as error:
-        raise Refusal(f"cannot read *.clm2.{key} in one of the runs: {error}") from error
+        if DIM_PFT in rest:
+            comparison.pft_fields.add((tape, name))
+            axis = 1 + rest.index(DIM_PFT)
+            same = np.moveaxis(equal(a, b), axis, -1).reshape(-1, npft).all(axis=0)
+            for pft in np.flatnonzero(~same):
+                comparison.columns.setdefault(int(pft), set()).add((tape, name))
+            stat = comparison.moss.setdefault((tape, name), Stat())
+            stat.update(np.take(a, moss, axis=axis), np.take(b, moss, axis=axis), labels, fill)
+            if tape == "h0a" and name == F_NPLANT:
+                for run, values_run in enumerate((a, b)):
+                    comparison.moss_plants[run] |= bool(positive(np.take(values_run, moss, axis=axis), fill).any())
+            if tape == "h0a" and name == F_PATCHAREA:
+                for values_run in (a, b):
+                    columns = positive(np.moveaxis(values_run, axis, -1).reshape(-1, npft), fill).any(axis=0)
+                    comparison.present |= {int(p) for p in np.flatnonzero(columns) if p != moss}
+        elif name.startswith(MOSS_PREFIX):
+            comparison.moss.setdefault((tape, name), Stat()).update(a, b, labels, fill)
+        if tape == "h0a" and name in SOIL_FIELDS:
+            comparison.soil.setdefault(name, Stat()).update(a, b, labels, fill)
 
 
 # --- claims and report ---------------------------------------------------------------------

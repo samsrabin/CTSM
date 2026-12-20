@@ -171,6 +171,7 @@ The script refuses (exit 2) with the reason when:
 - the moss parameters the runs read cannot be established, or do not show a new run on the overlay and a reference from before it. `fates_paramfile` may point into a checkout that has moved since the run, so the script reads what each run logged instead: the `Parameter: <name>` blocks of `fates_vascular`, `fates_allom_lmode`, `fates_allom_d2bl2`, and `fates_allom_blca_expnt_diff` in every `lnd.log.*`, with one `data:` line per PFT. It refuses if a block is missing, has a data-line count different from the tapes' `fates_levpft` size, or differs between the logs of one run; unless exactly one PFT has `fates_vascular` 0, at the same index in both runs; unless the new run's moss values are `fates_allom_lmode` 2, `fates_allom_d2bl2` 1, and `fates_allom_blca_expnt_diff` −1 (to the logs' six decimals); and unless the reference's moss values are not all three;
 - neither run has a record with moss plants (moss `FATES_NPLANT_PF` > 0 on the `h0a` tape), or only one does, since then the comparison says nothing about the overlay;
 - the `h0a` tape lacks a field the claims need: `FATES_NPLANT_PF` and `FATES_NOCOMP_PATCHAREA_PF`, and in nocomp mode the four soil fields;
+- a history file has no records;
 - an input cannot be read or parsed.
 
 ### What it reports
