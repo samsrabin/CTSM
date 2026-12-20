@@ -79,14 +79,17 @@ Judged on every record:
       FATES_RECRUITMENT_CFLUX_PF / FATES_RECRUITMENT_PF equals k x h_min to the relative
       tolerance. The numerator sums plant number x total biomass over cohorts still new at
       the history write, the denominator counts the plants recruitment made that day, both
-      x 365, and a recruit's only nonzero pool is its leaf. The day's recruits can leave the
-      count before history only when fire burns their leaf (spawn_patches, after
-      recruitment) or when canopy_structure splits or demotes their cohort, which it does
-      only on a day with a demotion or promotion carbon flux. So records with
-      FATES_BURNFRAC > 0, and records with moss FATES_MORTALITY_TERMINATION_PF > 0 together
-      with FATES_DEMOTION_CARBONFLUX > 0 or FATES_PROMOTION_CARBONFLUX > 0, are skipped and
-      counted. A recruit at trim 0.8 would give 0.8 of the value, and any non-leaf pool would
-      raise it. On a judged record whose previous calendar day has a record with no moss
+      x 365, and a recruit's only nonzero pool is its leaf. Two things can change the
+      ratio before the history write. Fire kills no moss plants (fire mortality is 0 for
+      a non-woody PFT), but it burns leaf from the surviving non-woody cohorts, the day's
+      recruits included (spawn_patches, after recruitment), which lowers the carbon per
+      recruit. And the day's recruits can leave the count only when canopy_structure
+      splits or demotes their cohort, which it does only on a day with a demotion or
+      promotion carbon flux. So records with FATES_BURNFRAC > 0, and records with moss
+      FATES_MORTALITY_TERMINATION_PF > 0 together with FATES_DEMOTION_CARBONFLUX > 0 or
+      FATES_PROMOTION_CARBONFLUX > 0, are skipped and counted. A recruit at trim 0.8 would
+      give 0.8 of the value, and any non-leaf pool would raise it. On a judged record whose
+      previous calendar day has a record with no moss
       plants, every moss plant is that day's recruit, so FATES_MOSS_HEIGHT must also equal
       h_min; the report counts these records.
 
@@ -194,6 +197,7 @@ Refusals (exit 2, with the reason)
   - not exactly one PFT with fates_vascular 0, a moss footprint that is not a single value,
     or a moss crown-area exponent that is not 0 (fates_allom_lmode 2, fates_allom_d2bl2 1,
     fates_allom_blca_expnt_diff -1);
+  - history files with no records;
   - two records on one date, a record that is not one day's values, a tape with more than
     one grid cell or a PFT count different from the parameter file's, a missing field, or a
     non-finite or fill value in a field read;
@@ -794,6 +798,8 @@ def read_tape(history_files, moss, pft_fields, site_fields):
         for t, day in enumerate(days):
             rows.append((day, lowers[t], path, {n: pft[n][t] for n in pft_fields}, {n: site[n][t] for n in site_fields}))
     rows.sort(key=lambda row: row[0])
+    if not rows:
+        raise Refusal("the history files given have no records")
 
     labels = [row[0].strftime("%Y-%m-%d") for row in rows]
     for i in range(1, len(rows)):
