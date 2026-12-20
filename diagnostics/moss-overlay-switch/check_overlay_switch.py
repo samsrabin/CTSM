@@ -143,7 +143,8 @@ extension day, where the height is H_mat and leaf per plant is the mat's:
        |leaf per plant - k x H| <= tolerance x k x H, since the draw resets dbh from the leaf
        left after the day's turnover and the draw (dbh_from_bleaf) and nothing grows after
        it; and on every deficit day whose previous calendar day is in the window with moss,
-       height falls, by at least the day's turnover share of the leaf. A deficit day without
+       height falls (by at least the day's turnover share of its height, which is far above
+       the tolerance). A deficit day without
        such a previous day (often the run's first record) has its identity judged but not
        its fall, and the report counts these days.
   (G)  On every window pair, and on the extension day, seeds per plant,
@@ -212,7 +213,8 @@ Refusals (exit 2, with the reason)
     a moss fates_recruit_seed_supplement other than 0 (with either, FATES_SEEDS_IN_PF is not
     moss's own production); a moss column without fates_allom_hmode 3 and fates_allom_d2h2
     1, fates_phen_leaf_habit 1, fates_trim_limit 1, and fates_alloc_store_priority_frac 0;
-    r >= 1; or a single-precision tape, since (G) differences consecutive heights.
+    r >= 1; k (fates_allom_d2bl1 / (fates_c2b x fates_allom_d2h1)) not finite and positive;
+    or a single-precision tape, since (G) differences consecutive heights.
   - in SP mode, a moss fates_leaf_slatop different from fates_leaf_slamax;
   - inputs that cannot be read or parsed.
 A missing finidat or nrevsn counts as blank, and a missing use_fates_inventory_init as false.
@@ -369,7 +371,10 @@ class MossParams:
     def k(self):
         """Leaf carbon per plant per m of height on the overlay, kgC m-1."""
         v = self.values
-        return v["fates_allom_d2bl1"] / (v["fates_c2b"] * v["fates_allom_d2h1"])
+        # numpy division, so that a zero denominator gives a non-finite k, which is refused,
+        # rather than an exception.
+        with np.errstate(divide="ignore", invalid="ignore"):
+            return float(np.float64(v["fates_allom_d2bl1"]) / (np.float64(v["fates_c2b"]) * np.float64(v["fates_allom_d2h1"])))
 
     @property
     def h_min(self):
@@ -667,7 +672,10 @@ def read_moss_params(path, sp):
 
     moss = MossParams(path=path, pft=pft, npft=npft, footprint=footprint_max, values=values)
     if not sp and not (np.isfinite(moss.k) and moss.k > 0):
-        raise Refusal(f"moss PFT {pft}: leaf per m of height, d2bl1 / (c2b x d2h1) = {moss.k:g}, is not positive")
+        raise Refusal(
+            f"moss PFT {pft}: k, the leaf per plant per m of height, fates_allom_d2bl1 / (fates_c2b x fates_allom_d2h1) "
+            f"= {moss.k:g}, is not finite and positive"
+        )
     return moss
 
 
@@ -836,8 +844,8 @@ def check_storage(tape):
 class CullRecord:
     label: str
     culled: float  # moss plants culled per m2 that day
-    d: float  # D, kg m-2 s-1, or None if skipped
-    c: float  # kgC per culled moss plant, or None if skipped
+    d: float  # D, kg m-2 s-1 (not judged on a skipped record)
+    c: float  # kgC per culled moss plant (not judged on a skipped record)
     outcome: str  # "pass", "violation", "undecidable", or "skipped"
 
 
@@ -876,12 +884,12 @@ def check_cstarv(tape):
         if not cstarv[i] > 0:
             continue
         culled = cstarv[i] / DAYS_PER_YEAR
-        if term[i] != 0:
-            result.records.append(CullRecord(tape.labels[i], culled, None, None, "skipped"))
-            continue
         d = canopy[i] + ustory[i] - np.sum(by_pft[i])
         s = abs(canopy[i]) + abs(ustory[i]) + np.sum(np.abs(by_pft[i]))
         c = max(0.0, d - CFLUX_ROUNDING * s) * SEC_PER_DAY / culled
+        if term[i] != 0:
+            result.records.append(CullRecord(tape.labels[i], culled, d, c, "skipped"))
+            continue
         if c < CSTARV_CARBON_THRESHOLD:
             outcome = "pass"
         elif np.any(other_cstarv[i] > 0) or np.any(other_term[i] > 0):
@@ -1187,8 +1195,8 @@ def report_storage_and_cstarv(tape):
     for r in cstarv.records:
         if r.outcome == "skipped":
             print(
-                f"    {r.label}  culled moss plants {r.culled:.6e} m-2; skipped, since moss {F_TERM} is nonzero and "
-                "terminations of other types add their carbon to D"
+                f"    {r.label}  culled moss plants {r.culled:.6e} m-2, D {r.d:.6e} kg m-2 s-1, c {r.c:.6e} kgC per plant: "
+                f"skipped, not judged, since moss {F_TERM} is nonzero and terminations of other types add their carbon to D"
             )
         else:
             print(f"    {r.label}  culled moss plants {r.culled:.6e} m-2, D {r.d:.6e} kg m-2 s-1, c {r.c:.6e} kgC per plant: {r.outcome}")
