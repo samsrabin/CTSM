@@ -165,7 +165,7 @@ Each claim is a violation (exit 1) when it fails:
 
 The script refuses (exit 2) with the reason when:
 
-- either directory lacks `lnd_in`, an `lnd.log.*`, or any `h0a` file;
+- either directory lacks `lnd_in`, an `lnd.log.*`, or any `h0a` file, or has two history files whose names share the part after `.clm2.`;
 - the two runs are not the same test: the test name, the first five dot-separated fields of the tapes' `case_id` attribute (test type and options, grid, compset, machine and compiler, testmods), differs, or a `case_id` has fewer than six fields or differs between files of one run. The compiler is part of the name, which matters because a gnu run compared with an intel run would differ everywhere;
 - the two `lnd_in` files differ in any namelist entry other than `fates_paramfile` (comments are ignored);
 - the two runs' sets of paired file names differ, or a pair differs in its variable names, types, dimensions and their sizes, `time` units or calendar, or `time` and `time_bounds` values. A field added or removed between the two runs is refused, naming it;

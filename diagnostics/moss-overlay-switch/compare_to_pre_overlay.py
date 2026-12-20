@@ -46,8 +46,8 @@ Definitions
 Claims, each a violation (exit 1) when it fails:
   (E1) The test changes: at least one field on either tape changes.
   (E2) Every moss variable changes, is zero in both runs, or is on the list of moss
-       variables identical in both runs by construction (CONSTANT_BY_CONSTRUCTION below,
-       with the reasons). A moss variable that is unchanged, not zero in both runs, and not
+       variables identical in both runs by construction (CONSTANT_BY_CONSTRUCTION_ALL and
+       CONSTANT_BY_CONSTRUCTION_SP below, with the reasons). A moss variable that is unchanged, not zero in both runs, and not
        on the list is a violation, listed with its tape and whether it is constant in each
        run. Fields that are zero by construction in both runs cannot change: on SP tapes
        moss mortality, recruitment, seed, and fire fields, since SP runs neither the
@@ -62,7 +62,8 @@ Claims, each a violation (exit 1) when it fails:
 
 Refusals (exit 2, with the reason), when the two runs are not comparable or the comparison
 would say nothing about the overlay:
-  - either directory lacks lnd_in, an lnd.log.*, or any h0a file;
+  - either directory lacks lnd_in, an lnd.log.*, or any h0a file, or has two history files
+    whose names share the part after ".clm2.";
   - the two runs are not the same test: the test name, the first five dot-separated fields
     of the tapes' case_id attribute (test type and options, grid, compset, machine and
     compiler, testmods), differs, or a case_id has fewer than six fields or differs between
@@ -550,7 +551,7 @@ class TapeFile:
 
 def compared(variable):
     """Whether a variable is a history field to compare: numeric, with a time dimension, not bookkeeping."""
-    return "time" in variable.dimensions and variable.name not in BOOKKEEPING and getattr(variable.dtype, "kind", "") in "fiu"
+    return "time" in variable.dimensions and variable.name not in BOOKKEEPING and getattr(variable.dtype, "kind", None) in ("f", "i", "u")
 
 
 def read_tape_file(dataset, path):
