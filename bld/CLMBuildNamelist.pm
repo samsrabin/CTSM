@@ -5017,6 +5017,11 @@ sub setup_logic_fates {
            if ( &value_is_true($nl->get_value($var)) && &value_is_true($nl->get_value('use_fates_planthydro')) ) {
               $log->fatal_error("use_fates_moss is incompatible with use_fates_planthydro" );
            }
+           # An inventory gives tree diameters, which FATES would store as moss dbh, and moss
+           # dbh is mat height, not a diameter.
+           if ( &value_is_true($nl->get_value($var)) && &value_is_true($nl->get_value('use_fates_inventory_init')) ) {
+              $log->fatal_error("use_fates_moss is incompatible with use_fates_inventory_init" );
+           }
            # Moss has no stem area (fates_allom_sai_scaler is 0 for the moss PFT), and FATES's
            # two-stream photosynthesis path gives such a cohort no leaf area (the per-cohort
            # leaf-area profile in FatesPlantRespPhotosynthDrive, FatesPlantRespPhotosynthMod.F90,
