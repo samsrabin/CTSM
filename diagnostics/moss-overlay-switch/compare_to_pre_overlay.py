@@ -50,7 +50,7 @@ Claims, each a violation (exit 1) when it fails:
        CONSTANT_BY_CONSTRUCTION_SP below, with the reasons). A moss variable that is unchanged, not zero in both runs, and not
        on the list is a violation, listed with its tape and whether it is constant in each
        run. Fields that are zero by construction in both runs cannot change: on SP tapes
-       moss mortality, recruitment, seed, and fire fields, since SP runs neither the
+       moss mortality, recruitment, seed-production (e.g. FATES_SEEDS_IN_PF; not the seed pools, which are on CONSTANT_BY_CONSTRUCTION_SP), and fire fields, since SP runs neither the
        demographic dynamics nor fire; in nocomp tests moss FATES_MORTALITY_HYDRAULIC_PF, since
        moss hydraulic-failure mortality is off in both parameter files.
   (E3) Other PFTs' values change: in a test with a present non-moss PFT, each such PFT has at
@@ -150,7 +150,7 @@ CONSTANT_BY_CONSTRUCTION_ALL = {
     "FATES_ELONG_FACTOR_PF": "1 for an evergreen PFT",
 }
 # and these on the SP h0a tape, where they are fixed functions of the prescribed SP inputs
-# and the moss patch area, which are the same in both runs:
+# and the moss patch area, which are the same in both runs, or are never computed:
 CONSTANT_BY_CONSTRUCTION_SP = {
     # An SP run keeps one moss patch.
     "FATES_NOCOMP_NPATCHES_PF": "one moss patch under SP",
@@ -167,6 +167,16 @@ CONSTANT_BY_CONSTRUCTION_SP = {
     # UpdateCohortLAI recomputes SAI only outside SP.
     "FATES_SAI_PF": "prescribed under SP",
     "FATES_MOSS_HEIGHT": "prescribed under SP",
+    # Under SP a cold start (init_patches) sets every litter and seed pool to the unset
+    # sentinel fates_unset_r8 (-1e36, not the history fill value), and nothing integrates
+    # them: ed_integrate_state_variables, recruitment, and patch dynamics are all skipped
+    # under SP. terminate_cohorts can still add a culled moss cohort's leaf and reproductive tissue to moss_fines
+    # (SendCohortToLitter), but any such addend is lost to rounding against -1e36. So these
+    # carry a sum of sentinels in both runs.
+    "FATES_MOSS_FINES": "unset sentinel under SP: litter and seed pools are never integrated",
+    "FATES_SEED_BANK_PF": "unset sentinel under SP: litter and seed pools are never integrated",
+    "FATES_SEEDLING_POOL_PF": "unset sentinel under SP: litter and seed pools are never integrated",
+    "FATES_UNGERM_SEED_BANK_PF": "unset sentinel under SP: litter and seed pools are never integrated",
 }
 # Moss FATES_LAI_PF on the SP tapes is deliberately not on the list: it is recomputed each
 # step from leaf carbon that the overlay builds through a different SLA and crown area, so
