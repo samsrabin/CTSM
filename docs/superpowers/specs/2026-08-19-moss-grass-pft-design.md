@@ -348,6 +348,8 @@ defaults, `CLMBuildNamelist.pm` logic, `clm_varctl`, `controlMod` read/broadcast
   and moss physiology dispatch. Fatal errors: `use_fates_moss` true with
   no `vascular==0` PFT on the parameter file (and vice versa); `use_fates_moss` with
   `use_fates_planthydro`.
+
+  *(Amended 2026-12-19. The list above is not exhaustive. Build-namelist also refuses `use_fates_moss` with `use_fates_inventory_init` and with two-stream radiation; FATES itself refuses moss with plant hydraulics, with inventory initialization, and under CNP, in `FatesCheckParams`, so that a host or a hand-edited `lnd_in` cannot bypass the namelist refusals; and FATES stops a run in which a non-vascular PFT's reproduction threshold is not below its recruit dbh.)*
 - Moss science scalars: at minimum, the
   fuel-moisture coefficient pairs for the live-moss and dead-moss classes (`a`, `b` each;
   §6), and the live-moss maximum burn fraction (§6; default 1.0).
